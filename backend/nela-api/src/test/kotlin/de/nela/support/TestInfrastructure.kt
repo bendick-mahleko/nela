@@ -16,9 +16,10 @@ import tools.jackson.databind.node.ObjectNode
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 
 /**
- * PostgreSQL and S3 (SeaweedFS) containers shared by all integration tests in a JVM.
+ * PostgreSQL, S3 (SeaweedFS), SMTP (Mailpit) and ClamAV containers shared by all integration tests in a JVM.
  *
  * They use the same bootstrap files as the local Docker Compose stack, so tests exercise the
  * real role set-up (nela_owner / nela_app) and the real bucket policy. Both containers also
@@ -58,8 +59,18 @@ object TestInfrastructure {
             .withExposedPorts(SMTP_PORT, MAILPIT_API_PORT)
             .waitingFor(Wait.forHttp("/livez").forPort(MAILPIT_API_PORT))
 
+    // Real ClamAV (Stage 5 exit gate: EICAR is rejected), as in ERIKA. Signatures ship with the image;
+    // freshclam is off so tests don't depend on the internet. clamd opens its port only after loading
+    // the signatures (about a minute).
+    private val clamav: GenericContainer<*> =
+        GenericContainer("clamav/clamav:1.4.7")
+            .withEnv("CLAMAV_NO_FRESHCLAMD", "true")
+            .withEnv("CLAMAV_NO_MILTERD", "true")
+            .withExposedPorts(CLAMAV_PORT)
+            .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofMinutes(5)))
+
     init {
-        Startables.deepStart(postgres, s3, mailpit).join()
+        Startables.deepStart(postgres, s3, mailpit, clamav).join()
         createBuckets()
     }
 
@@ -88,6 +99,8 @@ object TestInfrastructure {
             "nela.storage.access-key" to NELA_ACCESS_KEY,
             "nela.storage.secret-key" to NELA_SECRET_KEY,
             "nela.storage.bucket" to BUCKET,
+            "nela.clamav.host" to clamav.host,
+            "nela.clamav.port" to clamav.getMappedPort(CLAMAV_PORT).toString(),
             "spring.mail.host" to mailpit.host,
             "spring.mail.port" to mailpit.getMappedPort(SMTP_PORT).toString(),
             "spring.mail.properties[mail.smtp.starttls.enable]" to "false",
@@ -138,4 +151,5 @@ object TestInfrastructure {
     private const val S3_PORT = 8333
     private const val SMTP_PORT = 1025
     private const val MAILPIT_API_PORT = 8025
+    private const val CLAMAV_PORT = 3310
 }

@@ -80,13 +80,23 @@ interface UnitDirectory {
     fun find(unitId: UUID): UnitRow?
 }
 
+/** Published interface for other modules (periods): a property of the current account. */
+interface PropertyDirectory {
+    /** The property if it exists in the current account (RLS), else null. */
+    fun findProperty(propertyId: UUID): PropertyRow?
+
+    /** The property's units, oldest first. */
+    fun unitsOf(propertyId: UUID): List<UnitRow>
+}
+
 /** Properties and units (PT-01, PT-02). Runs in the request's tenant transaction; RLS scopes every query. */
 @Service
 @Profile(RuntimeInstance.PROFILE_API)
 class PropertiesService(
     private val repository: PropertyRepository,
     private val events: ApplicationEventPublisher,
-) : UnitDirectory {
+) : UnitDirectory,
+    PropertyDirectory {
     fun list(): List<PropertyRow> = repository.list()
 
     fun get(id: UUID): PropertyRow = repository.find(id) ?: throw notFound("PROPERTY")
@@ -125,6 +135,10 @@ class PropertiesService(
     }
 
     override fun find(unitId: UUID): UnitRow? = repository.unit(unitId)
+
+    override fun findProperty(propertyId: UUID): PropertyRow? = repository.find(propertyId)
+
+    override fun unitsOf(propertyId: UUID): List<UnitRow> = repository.units(propertyId)
 
     fun unit(unitId: UUID): UnitRow = repository.unit(unitId) ?: throw notFound("UNIT")
 

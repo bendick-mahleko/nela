@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CostsStep } from "@/components/wizard/CostsStep";
 import { PropertyStep } from "@/components/wizard/PropertyStep";
 import { TenanciesStep } from "@/components/wizard/TenanciesStep";
 import { WizardSteps } from "@/components/wizard/WizardSteps";
@@ -9,7 +10,7 @@ import { requireSession } from "@/lib/requireSession";
 
 /**
  * One step of the statement wizard, behind sign-in. "objekt" and "mieter" have their forms
- * (Stage 4); the other steps arrive with the stages named in steps.ts.
+ * (Stage 4), "kosten" since Stage 5; the other steps arrive with the stages named in steps.ts.
  */
 export default async function WizardStepPage({ params }: { params: Promise<{ schritt: string }> }) {
   const { schritt } = await params;
@@ -36,6 +37,8 @@ export default async function WizardStepPage({ params }: { params: Promise<{ sch
           <PropertyStep />
         ) : step.slug === "mieter" ? (
           <TenanciesStep />
+        ) : step.slug === "kosten" ? (
+          <CostsStep />
         ) : (
           <div className="rounded border border-dashed border-slate-400 bg-slate-50 px-4 py-6 text-slate-800">
             <p>{t("comingSoon")}</p>

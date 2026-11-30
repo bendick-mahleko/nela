@@ -30,3 +30,7 @@ nela:
     endpoint: ${NELA_S3_ENDPOINT:http://localhost:9100}
     access-key: ${NELA_S3_ACCESS_KEY:nela-dev}
     secret-key: ${NELA_S3_SECRET_KEY:nela-dev-secret}
+  # NELA's own ClamAV on 3320, so it runs next to ERIKA's local stack (3310).
+  clamav:
+    host: ${NELA_CLAMAV_HOST:localhost}
+    port: ${NELA_CLAMAV_PORT:3320}

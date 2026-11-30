@@ -95,6 +95,13 @@ nela:
     access-key: ${NELA_S3_ACCESS_KEY}
     secret-key: ${NELA_S3_SECRET_KEY}
     path-style: ${NELA_S3_PATH_STYLE:true}
+    # Endpoint in the pre-signed links the browser uses, if it differs from the endpoint above.
+    public-endpoint: ${NELA_S3_PUBLIC_ENDPOINT:}
+  # Virus scanner for receipts (clamd over TCP). Fail closed: no answer, no receipt.
+  clamav:
+    host: ${NELA_CLAMAV_HOST:clamav}
+    port: ${NELA_CLAMAV_PORT:3310}
+    timeout: 60s
   jobs:
     batch-size: 10
     lease: 5m

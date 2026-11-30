@@ -7,7 +7,9 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 function contentSecurityPolicy(nonce: string): string {
   const dev = process.env.NODE_ENV === "development";
-  const connect = ["'self'", ...(process.env.NELA_CSP_CONNECT_SRC ?? "").split(/\s+/).filter(Boolean)];
+  // `pnpm dev` runs against the local SeaweedFS (infra/local, port 9100) unless told otherwise.
+  const extra = process.env.NELA_CSP_CONNECT_SRC ?? (dev ? "http://localhost:9100" : "");
+  const connect = ["'self'", ...extra.split(/\s+/).filter(Boolean)];
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,

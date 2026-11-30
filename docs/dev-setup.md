@@ -26,6 +26,7 @@ NELA's local stack uses its own ports so it can run next to ERIKA's:
 | nela-api | 8180 (management 8181 inside the container only) |
 | nela-web | 3100 |
 | Mailpit (local mail) | SMTP 1035, UI http://localhost:8035 |
+| ClamAV (receipt virus scan) | 3320 |
 
 ## Commands
 
@@ -50,6 +51,10 @@ E2E_BASE_URL=http://localhost:3100 E2E_EXPECT_API=true pnpm test:e2e   # from fr
 ```
 
 All credentials in `infra/local/` and `application-local.yml` are development-only.
+
+Receipts (Stage 5) are uploaded by the browser straight to SeaweedFS (`http://localhost:9100`, CORS set by
+`s3-init`) and scanned by the local ClamAV, which needs about a minute and 1.2 GB of memory to load its signatures.
+The worker retries until ClamAV answers; nothing is stored unscanned.
 
 Every email NELA sends locally (address confirmation, password reset, invitations) lands in Mailpit.
 

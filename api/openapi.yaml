@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.4.0
+  version: 0.5.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -40,6 +40,12 @@ tags:
     description: Properties and their units (PT-01, PT-02, UC-01)
   - name: tenancies
     description: Tenancies, prepayments and the cost items agreed in the lease (PT-03, PT-04, UC-02)
+  - name: periods
+    description: Statement periods and their rule sets
+  - name: costs
+    description: Cost lines by BetrKV category (CE-01 to CE-06, UC-03)
+  - name: receipts
+    description: Receipt files, virus-scanned, e-invoices read with invoice-core (CE-02)
 paths:
   /health:
     get:
@@ -750,6 +756,289 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /rule-sets:
+    get:
+      tags: [periods]
+      operationId: listRuleSets
+      summary: Released rule sets and the statement periods they cover
+      responses:
+        "200":
+          description: Rule sets, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RuleSetInfo"
+        default:
+          $ref: "#/components/responses/Problem"
+  /properties/{propertyId}/periods:
+    parameters:
+      - $ref: "#/components/parameters/PropertyId"
+    get:
+      tags: [periods]
+      operationId: listPeriods
+      summary: Statement periods of a property, newest first
+      responses:
+        "200":
+          description: Periods.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [periods]
+      operationId: createPeriod
+      summary: Start a statement period (at most 12 months; the rule set follows from its end date)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeriodInput"
+            example:
+              dateFrom: "2027-01-01"
+              dateTo: "2027-12-31"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [periods]
+      operationId: getPeriod
+      summary: A statement period
+      responses:
+        "200":
+          description: The period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/cost-categories:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [costs]
+      operationId: listCostCategories
+      summary: The cost categories of the period's rule set, with plain-language explanations (CE-01)
+      responses:
+        "200":
+          description: Categories in BetrKV order, then the non-passable kinds.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CostCategoryInfo"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/costs:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [costs]
+      operationId: listCosts
+      summary: The period's cost lines with their hints
+      responses:
+        "200":
+          description: Costs, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Cost"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [costs]
+      operationId: createCost
+      summary: Add a cost line (draft periods only)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CostInput"
+            example:
+              category: WASSERVERSORGUNG
+              description: Wasser 2027
+              supplier: Stadtwerke Leipzig
+              costDate: "2028-01-15"
+              amount: "1240.00"
+              passableAmount: "1240.00"
+              labourAmount: "0.00"
+              key:
+                type: LIVING_AREA
+      responses:
+        "201":
+          description: Created.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cost"
+        default:
+          $ref: "#/components/responses/Problem"
+  /costs/{costId}:
+    parameters:
+      - $ref: "#/components/parameters/CostId"
+    get:
+      tags: [costs]
+      operationId: getCost
+      summary: A cost line
+      responses:
+        "200":
+          description: The cost.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cost"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [costs]
+      operationId: updateCost
+      summary: Change a cost line (draft periods only)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CostInput"
+            example:
+              category: HAUSWART
+              description: Hausmeister 2027
+              amount: "1000.00"
+              passableAmount: "700.00"
+              labourAmount: "600.00"
+              labourType: HOUSEHOLD_SERVICES
+              key:
+                type: LIVING_AREA
+      responses:
+        "200":
+          description: Updated.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cost"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [costs]
+      operationId: deleteCost
+      summary: Delete a cost line (draft periods only)
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /receipts:
+    post:
+      tags: [receipts]
+      operationId: startReceiptUpload
+      summary: Announce a receipt file and get a pre-signed URL to upload it to
+      description: |
+        The browser sends the file straight to object storage (the API never holds the bytes), then
+        calls /complete. The worker scans it for viruses and reads e-invoices (CE-02).
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptUploadRequest"
+            example:
+              fileName: wasser-2027.xml
+              size: 14320
+              contentType: application/xml
+      responses:
+        "201":
+          description: Upload started.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptUpload"
+        default:
+          $ref: "#/components/responses/Problem"
+  /receipts/{receiptId}:
+    parameters:
+      - $ref: "#/components/parameters/ReceiptId"
+    get:
+      tags: [receipts]
+      operationId: getReceipt
+      summary: A receipt, with the values read from an e-invoice once it is processed
+      responses:
+        "200":
+          description: The receipt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+        default:
+          $ref: "#/components/responses/Problem"
+  /receipts/{receiptId}/complete:
+    parameters:
+      - $ref: "#/components/parameters/ReceiptId"
+    post:
+      tags: [receipts]
+      operationId: completeReceiptUpload
+      summary: Confirm that the file was uploaded; queues the scan
+      responses:
+        "200":
+          description: Queued (repeating it changes nothing).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+        default:
+          $ref: "#/components/responses/Problem"
+  /receipts/{receiptId}/file:
+    parameters:
+      - $ref: "#/components/parameters/ReceiptId"
+    get:
+      tags: [receipts]
+      operationId: downloadReceipt
+      summary: Download the receipt file (redirect to a short-lived link)
+      responses:
+        "303":
+          description: Redirect to a pre-signed link, valid for 5 minutes.
+          headers:
+            Location:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+
 components:
   securitySchemes:
     session:
@@ -796,6 +1085,27 @@ components:
         format: uuid
     TenancyId:
       name: tenancyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PeriodId:
+      name: periodId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CostId:
+      name: costId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReceiptId:
+      name: receiptId
       in: path
       required: true
       schema:
@@ -1314,3 +1624,250 @@ components:
             version:
               type: integer
               format: int32
+
+    RuleSetInfo:
+      type: object
+      required: [version, periodsEndingFrom, periodsEndingTo, reviewStatus]
+      properties:
+        version:
+          type: string
+          examples: ["2027.1.0"]
+        periodsEndingFrom:
+          type: string
+          format: date
+        periodsEndingTo:
+          type: string
+          format: date
+        reviewStatus:
+          type: string
+    PeriodState:
+      type: string
+      enum: [DRAFT, FINAL, SENT]
+    PeriodInput:
+      type: object
+      required: [dateFrom, dateTo]
+      properties:
+        dateFrom:
+          type: string
+          format: date
+        dateTo:
+          type: string
+          format: date
+    Period:
+      type: object
+      required: [id, propertyId, dateFrom, dateTo, state, ruleSetVersion, statementDue]
+      properties:
+        id:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        dateFrom:
+          type: string
+          format: date
+        dateTo:
+          type: string
+          format: date
+        state:
+          $ref: "#/components/schemas/PeriodState"
+        ruleSetVersion:
+          type: string
+        statementDue:
+          type: string
+          format: date
+          description: The statement must reach the tenants by this day (BR-01).
+    CostCategoryInfo:
+      type: object
+      required: [category, label, explanation, passable]
+      properties:
+        category:
+          $ref: "#/components/schemas/CostCategory"
+        label:
+          type: string
+        explanation:
+          type: string
+        betrKvNumber:
+          type: integer
+          format: int32
+        passable:
+          type: boolean
+    KeyType:
+      type: string
+      enum: [LIVING_AREA, OCCUPANTS, UNITS, OWNERSHIP_SHARE, CUSTOM, CONSUMPTION]
+    AllocationKey:
+      type: object
+      required: [type]
+      properties:
+        type:
+          $ref: "#/components/schemas/KeyType"
+        name:
+          type: string
+          maxLength: 60
+          description: Name of a custom key (the units' customKeys).
+        values:
+          type: object
+          description: 'Consumption per tenancy id or "vacancy:<unitId>" (CONSUMPTION only).'
+          maxProperties: 40
+          additionalProperties:
+            $ref: "#/components/schemas/Decimal4"
+    LabourType:
+      type: string
+      description: § 35a EStG, household-related services (Abs. 2) or trades work (Abs. 3).
+      enum: [HOUSEHOLD_SERVICES, TRADES]
+    CostInput:
+      type: object
+      required: [category, description, amount, passableAmount, labourAmount, key]
+      properties:
+        category:
+          $ref: "#/components/schemas/CostCategory"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+        supplier:
+          type: string
+          maxLength: 200
+        costDate:
+          type: string
+          format: date
+        amount:
+          $ref: "#/components/schemas/Decimal2"
+        passableAmount:
+          $ref: "#/components/schemas/Decimal2"
+        labourAmount:
+          $ref: "#/components/schemas/Decimal2"
+        labourType:
+          $ref: "#/components/schemas/LabourType"
+        billedFrom:
+          type: string
+          format: date
+          description: Start of the period the cost is for, if it differs from the statement period (CE-04).
+        billedTo:
+          type: string
+          format: date
+        key:
+          $ref: "#/components/schemas/AllocationKey"
+        receiptId:
+          type: string
+          format: uuid
+    CostHint:
+      type: object
+      required: [code, rule, message]
+      properties:
+        code:
+          type: string
+          examples: ["COST_NOT_PASSABLE"]
+        rule:
+          type: string
+          examples: ["BR-04"]
+        message:
+          type: string
+    CostSource:
+      type: string
+      enum: [MANUAL, ERIKA, OCR]
+    Cost:
+      allOf:
+        - $ref: "#/components/schemas/CostInput"
+        - type: object
+          required: [id, periodId, source, version, hints]
+          properties:
+            id:
+              type: string
+              format: uuid
+            periodId:
+              type: string
+              format: uuid
+            source:
+              $ref: "#/components/schemas/CostSource"
+            version:
+              type: integer
+              format: int32
+            hints:
+              type: array
+              items:
+                $ref: "#/components/schemas/CostHint"
+    ReceiptUploadRequest:
+      type: object
+      required: [fileName, size, contentType]
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        size:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 20971520
+        contentType:
+          type: string
+          enum: [application/pdf, application/xml, text/xml, image/jpeg, image/png, image/heic, image/webp]
+    ReceiptState:
+      type: string
+      enum: [AWAITING_FILE, RECEIVED, READY, REJECTED]
+    ReceiptPrefill:
+      type: object
+      description: Values read from an e-invoice (XRechnung, ZUGFeRD) to pre-fill the cost.
+      required: [format]
+      properties:
+        format:
+          type: string
+          examples: ["XRECHNUNG"]
+        supplier:
+          type: string
+        invoiceNumber:
+          type: string
+        issueDate:
+          type: string
+          format: date
+        amount:
+          $ref: "#/components/schemas/Decimal2"
+        billedFrom:
+          type: string
+          format: date
+        billedTo:
+          type: string
+          format: date
+        suggestedCategory:
+          $ref: "#/components/schemas/CostCategory"
+    Receipt:
+      type: object
+      required: [id, fileName, mediaType, size, state]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        mediaType:
+          type: string
+        size:
+          type: integer
+          format: int64
+        state:
+          $ref: "#/components/schemas/ReceiptState"
+        reason:
+          type: string
+          description: Why a receipt was rejected, e.g. INFECTED.
+        duplicateOf:
+          type: string
+          format: uuid
+          description: An earlier receipt with the same content.
+        prefill:
+          $ref: "#/components/schemas/ReceiptPrefill"
+    ReceiptUpload:
+      type: object
+      required: [receipt, uploadUrl, uploadHeaders, expiresAt]
+      properties:
+        receipt:
+          $ref: "#/components/schemas/Receipt"
+        uploadUrl:
+          type: string
+        uploadHeaders:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time

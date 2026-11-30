@@ -26,5 +26,8 @@ public object RuleSet2027 : TableRuleSet(
  * scope (build plan Stage 3 or 13).
  */
 public object NelaRuleSets {
-    public val all: RuleSets = RuleSets(listOf(RuleSet2026, RuleSet2027))
+    /** Released rule sets, oldest first. */
+    public val released: List<RuleSet> = listOf(RuleSet2026, RuleSet2027)
+
+    public val all: RuleSets = RuleSets(released)
 }

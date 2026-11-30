@@ -19,6 +19,14 @@ export type Prepayment = components["schemas"]["Prepayment"];
 export type CostCategory = components["schemas"]["CostCategory"];
 export type Member = components["schemas"]["Member"];
 export type Invitation = components["schemas"]["Invitation"];
+export type Period = components["schemas"]["Period"];
+export type Cost = components["schemas"]["Cost"];
+export type CostInput = components["schemas"]["CostInput"];
+export type CostCategoryInfo = components["schemas"]["CostCategoryInfo"];
+export type KeyType = components["schemas"]["KeyType"];
+export type LabourType = components["schemas"]["LabourType"];
+export type Receipt = components["schemas"]["Receipt"];
+export type ReceiptPrefill = components["schemas"]["ReceiptPrefill"];
 
 function readCookie(name: string): string | undefined {
   return document.cookie

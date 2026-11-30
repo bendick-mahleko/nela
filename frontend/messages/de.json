@@ -145,7 +145,14 @@
       "TENANCY_ENDS_BEFORE_START": "Das Ende liegt vor dem Beginn.",
       "VALIDATION_FAILED": "Bitte prüfen Sie die Eingaben.",
       "UNAUTHORIZED": "Sie sind nicht mehr angemeldet. Bitte melden Sie sich erneut an.",
-      "generic": "Nicht gespeichert. Bitte versuchen Sie es noch einmal."
+      "generic": "Nicht gespeichert. Bitte versuchen Sie es noch einmal.",
+      "COST_PASSABLE_EXCEEDS_AMOUNT": "Der umlagefähige Teil kann nicht höher sein als der Betrag.",
+      "COST_LABOUR_EXCEEDS_PASSABLE": "Der Lohnanteil kann nicht höher sein als der umlagefähige Teil.",
+      "COST_LABOUR_TYPE_REQUIRED": "Bitte wählen Sie, ob es eine haushaltsnahe Dienstleistung oder Handwerkerleistung ist.",
+      "COST_OUTSIDE_PERIOD": "Der Leistungszeitraum hat keinen Tag im Abrechnungszeitraum.",
+      "COST_BILLING_PERIOD_INVALID": "Der Leistungszeitraum endet vor seinem Beginn.",
+      "PERIOD_NOT_DRAFT": "Diese Abrechnung ist abgeschlossen und kann nicht mehr geändert werden.",
+      "RECEIPT_NOT_FOUND": "Der Beleg wurde nicht gefunden. Bitte laden Sie ihn erneut hoch."
     }
   },
   "Property": {
@@ -266,7 +273,7 @@
       },
       "kosten": {
         "title": "Kosten und Belege",
-        "help": "Die Kosten des Jahres nach Kostenart, mit Foto, PDF oder E-Rechnung als Beleg."
+        "help": "Tragen Sie die Kosten des Jahres nach Kostenart ein. Laden Sie dazu den Beleg hoch: Aus einer E-Rechnung (XRechnung, ZUGFeRD) übernimmt NELA Betrag, Datum und Anbieter."
       },
       "verteilung": {
         "title": "Verteilung, Heizung und CO2",
@@ -281,5 +288,93 @@
         "help": "Die fertige PDF-Abrechnung mit Anschreiben, per E-Mail oder zum Ausdrucken, innerhalb der 12-Monats-Frist."
       }
     }
+  },
+  "Costs": {
+    "noProperty": "Bitte legen Sie zuerst im Schritt „Objekt“ Ihr Haus an.",
+    "period": "Abrechnungszeitraum",
+    "periodOption": "{from} bis {to}",
+    "newPeriod": "Neuen Abrechnungszeitraum anlegen",
+    "periodHeading": "Abrechnungszeitraum",
+    "periodHelp": "Meist ist das ein Kalenderjahr. Der Zeitraum darf höchstens 12 Monate umfassen (§ 556 Abs. 3 BGB).",
+    "periodFrom": "Von",
+    "periodTo": "Bis",
+    "createPeriod": "Zeitraum anlegen",
+    "periodError": {
+      "NO_RULE_SET": "Für Zeiträume mit diesem Ende kann NELA noch keine Abrechnung erstellen.",
+      "PERIOD_OVERLAP": "Für diese Tage gibt es schon einen Abrechnungszeitraum.",
+      "PERIOD_TOO_LONG": "Der Zeitraum ist länger als 12 Monate.",
+      "PERIOD_ENDS_BEFORE_START": "Das Ende liegt vor dem Beginn.",
+      "generic": "Der Zeitraum konnte nicht angelegt werden. Bitte versuchen Sie es noch einmal."
+    },
+    "periodInfo": "Zeitraum {from} bis {to}. Die Abrechnung muss den Mietern bis zum {due} zugehen. Regelwerk {rules}.",
+    "locked": "Diese Abrechnung ist abgeschlossen. Die Kosten können nicht mehr geändert werden.",
+    "none": "Noch keine Kosten erfasst.",
+    "add": "Kosten hinzufügen",
+    "totals": "Summen nach Kostenart",
+    "category": "Kostenart",
+    "amount": "Betrag",
+    "passableColumn": "Davon umlagefähig",
+    "sum": "Summe",
+    "missingReceipts": "{count, plural, one {Bei einer Position fehlt noch der Beleg.} other {Bei # Positionen fehlt noch der Beleg.}}",
+    "costLabel": "Position {number}",
+    "categoryHint": "Wählen Sie die Kostenart. Darunter erklären wir, was dazugehört.",
+    "choose": "Bitte wählen",
+    "passableGroup": "Betriebskosten (§ 2 BetrKV)",
+    "otherGroup": "Nicht umlagefähig",
+    "description": "Bezeichnung",
+    "supplier": "Anbieter",
+    "amountLabel": "Betrag in Euro (brutto)",
+    "amountHint": "Der Gesamtbetrag laut Rechnung, z. B. 1.240,00.",
+    "costDate": "Rechnungsdatum",
+    "partial": "Ein Teil des Betrags ist nicht umlagefähig (z. B. Reparaturen in einer Hausmeisterrechnung)",
+    "passable": "Umlagefähiger Teil in Euro",
+    "passableHint": "Nur dieser Teil wird auf die Mieter verteilt; den Rest trägt der Vermieter.",
+    "labour": "Die Rechnung enthält Lohnkosten (für die Steuerermäßigung nach § 35a EStG)",
+    "labourAmount": "Lohnanteil in Euro",
+    "labourHint": "Arbeits- und Fahrtkosten ohne Material, wie auf der Rechnung ausgewiesen.",
+    "labourType": "Art der Leistung",
+    "labourTypes": {
+      "HOUSEHOLD_SERVICES": "Haushaltsnahe Dienstleistung (z. B. Reinigung, Gartenpflege, Hausmeister)",
+      "TRADES": "Handwerkerleistung (z. B. Wartung, Schornsteinfeger)"
+    },
+    "ownPeriod": "Die Rechnung gilt für einen anderen Zeitraum als die Abrechnung",
+    "billedFrom": "Leistungszeitraum von",
+    "billedTo": "Leistungszeitraum bis",
+    "billedHint": "NELA rechnet nur den Teil an, der in den Abrechnungszeitraum fällt (nach Tagen).",
+    "key": "Verteilerschlüssel",
+    "keyHint": "Ohne Vereinbarung im Mietvertrag gilt die Wohnfläche (§ 556a BGB).",
+    "keys": {
+      "LIVING_AREA": "Wohnfläche",
+      "OCCUPANTS": "Personen",
+      "UNITS": "Wohneinheiten",
+      "OWNERSHIP_SHARE": "Miteigentumsanteile",
+      "CUSTOM": "Eigener Schlüssel"
+    },
+    "keyName": "Name des eigenen Schlüssels",
+    "receipt": {
+      "heading": "Beleg",
+      "missing": "Noch kein Beleg hinterlegt.",
+      "open": "Beleg ansehen",
+      "upload": "Beleg hochladen (PDF, E-Rechnung, Foto)",
+      "photo": "Foto aufnehmen",
+      "checking": "Beleg wird geprüft …",
+      "prefilled": "Werte aus der E-Rechnung übernommen. Bitte prüfen Sie sie.",
+      "stored": "Beleg gespeichert.",
+      "duplicate": "Diesen Beleg haben Sie schon einmal hochgeladen.",
+      "error": {
+        "UNSUPPORTED_TYPE": "Bitte laden Sie ein PDF, eine XML-E-Rechnung oder ein Foto (JPEG, PNG, HEIC, WebP) hoch.",
+        "EMPTY": "Die Datei ist leer.",
+        "RECEIPT_TOO_LARGE": "Die Datei ist größer als 20 MB.",
+        "UPLOAD_FAILED": "Das Hochladen hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+        "SCAN_TIMEOUT": "Die Prüfung dauert ungewöhnlich lange. Bitte laden Sie die Seite später neu.",
+        "generic": "Der Beleg konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
+      },
+      "rejected": {
+        "INFECTED": "Der Virenscanner hat in der Datei Schadsoftware gefunden. Sie wurde nicht gespeichert.",
+        "UNSUPPORTED_TYPE": "Der Inhalt der Datei passt nicht zu ihrem Dateityp. Sie wurde nicht gespeichert.",
+        "generic": "Die Datei konnte nicht verarbeitet werden."
+      }
+    },
+    "delete": "Position löschen"
   }
 }

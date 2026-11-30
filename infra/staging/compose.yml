@@ -21,6 +21,10 @@ x-backend: &backend
     NELA_S3_ACCESS_KEY: ${NELA_S3_ACCESS_KEY:?}
     NELA_S3_SECRET_KEY: ${NELA_S3_SECRET_KEY:?}
     NELA_S3_PATH_STYLE: ${NELA_S3_PATH_STYLE:-false}
+    # Receipt virus scan (Stage 5): ERIKA's stateless clamd on the shared network; it keeps no
+    # NELA data (ADR 0008).
+    NELA_CLAMAV_HOST: ${NELA_CLAMAV_HOST:-clamav}
+    NELA_CLAMAV_PORT: ${NELA_CLAMAV_PORT:-3310}
     # Identity and account emails (Stage 4).
     NELA_TOTP_ENCRYPTION_KEY: ${NELA_TOTP_ENCRYPTION_KEY:?}
     NELA_WEB_BASE_URL: https://${NELA_DOMAIN:?}
@@ -53,6 +57,8 @@ services:
     networks: [shared]
     environment:
       NELA_API_INTERNAL_URL: http://nela-api:8080
+      # The browser uploads receipts straight to the bucket (pre-signed PUT).
+      NELA_CSP_CONNECT_SRC: ${NELA_CSP_CONNECT_SRC:?the bucket origin, e.g. https://nela-staging.fsn1.your-objectstorage.com}
 
 networks:
   # ERIKA's Compose network (project "erika"): Caddy reaches nela-web and nela-api by their

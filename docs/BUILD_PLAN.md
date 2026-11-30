@@ -9,7 +9,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 2 | Calculation engine core (`nela-calc`) | mid Jan – Mar 2027 | Done (engine conventions in ADR 0005; ⚖ items for the Stage 3 review) |
 | 3 | Rule sets and reference cases | Apr 2027 | Done; lawyer review package ready, BR-08 question to send |
 | 4 | Accounts, property and tenancy setup | May 2027 | Done (ADR 0007) |
-| 5 | Cost entry and receipts | Jun 2027 | Not started |
+| 5 | Cost entry and receipts | Jun 2027 | Done (ADR 0008) |
 | 6 | Calculation, heating import and draft review | Jul 2027 | Not started |
 | 7 | Finalise, PDFs and delivery | Aug 2027 | Not started |
 | 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Not started |
@@ -70,6 +70,21 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 | Idempotency-Key and ETags (from Stage 1) | `PropertiesAndTenanciesIT` |
 
 186 back-end tests and 16 browser tests (desktop and 375 px, axe on every page) pass.
+
+## Stage 5 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| All 17 BetrKV items selectable with a plain-language explanation (CE-01) | `CostsAndReceiptsIT`; the explanation shows under the category picker (`costs.spec.ts`) |
+| An XRechnung pre-fills amount, date and supplier (CE-02) | `CostsAndReceiptsIT`: a file written with invoice-core's `InvoiceWriter` pre-fills supplier, number, date, gross amount, invoicing period and the suggested category |
+| Only the passable part is allocated (CE-03) | `CostsAndReceiptsIT`: 1,000 € with 700 € passable → the tenant's line is 700 €, 300 € non-passable in the landlord summary |
+| Labour share by type (CE-05) | Stored and validated (labour ≤ passable, type required) |
+| A July–June invoice is spread into a calendar-year statement (CE-04) | `CostsAndReceiptsIT` through the engine: 730 € × 181/365 = 362.00 € |
+| A repair invoice shows the "not passable" hint (CE-06) | `CostsAndReceiptsIT`, `costs.spec.ts` |
+| Receipt upload with phone camera; EICAR rejected | Pre-signed upload, ClamAV in the worker (fail closed); `CostsAndReceiptsIT` with real ClamAV rejects EICAR and stores nothing; photo upload in `costs.spec.ts` (desktop and 375 px) |
+| Account isolation | `CostsAndReceiptsIT` (periods, costs, receipts; a foreign receipt can't be attached); RLS on the new tables (`TenancyDatabaseIT`) |
+
+200 back-end tests and 20 browser tests (desktop and 375 px, axe on every page) pass.
 
 ## Deviations from the plan
 

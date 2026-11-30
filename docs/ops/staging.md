@@ -17,7 +17,10 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
    superuser (the command is in the file's header). Its last query must print `f | f`: ERIKA's app role can't open
    `nela`, and NELA's can't open `erika`.
 4. **Bucket.** Create the bucket `nela-staging` at the object-storage provider with versioning on, and an access
-   key that may read and write only this bucket. Never reuse ERIKA's key.
+   key that may read and write only this bucket. Never reuse ERIKA's key. Since Stage 5 the bucket also needs a
+   CORS rule allowing `PUT` from `https://staging.nela-app.de` (browser receipt uploads) and a lifecycle rule
+   expiring objects under `upload/` after one day (unscanned uploads); see `infra/local/seaweedfs/init.sh` for
+   the JSON. Receipts are scanned by ERIKA's `clamav` service on the shared network (ADR 0008).
 5. **Server directory.** Create `/opt/nela/.env` from `infra/staging/.env.example` with the values from steps 3 and
    4. Keep a copy of the secrets encrypted outside the repository.
 6. **GitHub.** In NELA's repository set the secrets `ERIKA_READ_TOKEN` (read-only access to ERIKA's repository, for

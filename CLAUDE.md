@@ -42,6 +42,9 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
 - Platform code is adapted from ERIKA (ADR 0002); each such file names its origin. Keep behaviour in step.
 - invoice-core comes from ERIKA's source at the commit in `invoice-core.pin` (ADR 0003).
 - Jobs: `JobHandler` implementations must be idempotent; enqueue inside the creating transaction.
+- Receipts (ADR 0008): the browser uploads to `upload/<account>/<id>` with a pre-signed PUT; only the worker reads it,
+  ClamAV first (fail closed), then type check, store under `acc/<account>/<sha256>`, invoice-core pre-fill. Keep only
+  pre-fill values, never invoice content. `costs` reaches periods only through `PeriodLookup`.
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.

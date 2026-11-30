@@ -13,14 +13,20 @@ import software.amazon.awssdk.core.checksums.ResponseChecksumValidation
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.S3Configuration
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.S3Exception
+import software.amazon.awssdk.services.s3.presigner.S3Presigner
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
 import java.net.URI
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -40,6 +46,8 @@ data class StorageProperties(
     /** Path-style addressing (`endpoint/bucket/key`); needed for SeaweedFS. */
     val pathStyle: Boolean = true,
     val apiCallTimeout: Duration = Duration.ofSeconds(10),
+    /** Endpoint the browser uses for pre-signed links, if it differs from [endpoint] (e.g. localhost vs. the compose name). */
+    val publicEndpoint: URI? = null,
 )
 
 @Configuration(proxyBeanMethods = false)
@@ -58,7 +66,25 @@ class StorageConfiguration {
             .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
             .overrideConfiguration { it.apiCallTimeout(props.apiCallTimeout) }
             .build()
+
+    @Bean(destroyMethod = "close")
+    fun s3Presigner(props: StorageProperties): S3Presigner =
+        S3Presigner
+            .builder()
+            .region(Region.of(props.region))
+            .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(props.accessKey, props.secretKey)))
+            .apply {
+                (props.publicEndpoint ?: props.endpoint)?.takeIf { it.toString().isNotBlank() }?.let { endpointOverride(it) }
+            }.serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(props.pathStyle).build())
+            .build()
 }
+
+/** A pre-signed PUT the browser sends the file with; [headers] must be sent exactly as signed. */
+data class PresignedUpload(
+    val url: String,
+    val headers: Map<String, String>,
+    val expiresAt: Instant,
+)
 
 /** Object keys inside the NELA bucket. All account data lives below `acc/<account>/`. */
 object ObjectKeys {
@@ -72,6 +98,15 @@ object ObjectKeys {
         require(SHA256_HEX.matches(sha256)) { "Not a lower-case SHA-256 hex digest" }
         return "acc/$accountId/$sha256"
     }
+
+    /**
+     * Quarantine for a browser upload before the virus scan (Stage 5). Nothing reads it except the
+     * scanning job, which deletes it; a lifecycle rule removes leftovers after a day.
+     */
+    fun upload(
+        accountId: UUID,
+        id: UUID,
+    ): String = "upload/$accountId/$id"
 
     /** Operational objects that belong to no account (e.g. the deploy probe). */
     fun system(name: String): String {
@@ -96,11 +131,31 @@ interface ObjectStorage {
 
     /** Size of an object, or null if it doesn't exist. */
     fun size(key: String): Long?
+
+    /** Deletes an object; no error if it doesn't exist. */
+    fun delete(key: String)
+
+    /** A link the browser can PUT exactly [size] bytes of [contentType] to, valid for [validFor]. */
+    fun presignUpload(
+        key: String,
+        contentType: String,
+        size: Long,
+        validFor: Duration,
+    ): PresignedUpload
+
+    /** A short-lived link to download an object under [fileName]. */
+    fun presignDownload(
+        key: String,
+        fileName: String,
+        contentType: String,
+        validFor: Duration,
+    ): String
 }
 
 @Component
 class S3ObjectStorage(
     private val s3: S3Client,
+    private val presigner: S3Presigner,
     private val props: StorageProperties,
 ) : ObjectStorage {
     override fun checkAccess() {
@@ -152,4 +207,71 @@ class S3ObjectStorage(
         } catch (e: S3Exception) {
             if (e.statusCode() == 404) null else throw e
         }
+
+    override fun delete(key: String) {
+        s3.deleteObject(
+            DeleteObjectRequest
+                .builder()
+                .bucket(props.bucket)
+                .key(key)
+                .build(),
+        )
+    }
+
+    override fun presignUpload(
+        key: String,
+        contentType: String,
+        size: Long,
+        validFor: Duration,
+    ): PresignedUpload {
+        val put =
+            PutObjectRequest
+                .builder()
+                .bucket(props.bucket)
+                .key(key)
+                .contentType(contentType)
+                .contentLength(size)
+                .build()
+        val signed =
+            presigner.presignPutObject(
+                PutObjectPresignRequest
+                    .builder()
+                    .signatureDuration(validFor)
+                    .putObjectRequest(put)
+                    .build(),
+            )
+        // The browser sets Host and Content-Length itself; it must send the rest as signed.
+        val headers =
+            signed
+                .signedHeaders()
+                .filterKeys { !it.equals("host", ignoreCase = true) && !it.equals("content-length", ignoreCase = true) }
+                .mapValues { (_, values) -> values.joinToString(",") }
+        return PresignedUpload(signed.url().toString(), headers, signed.expiration())
+    }
+
+    override fun presignDownload(
+        key: String,
+        fileName: String,
+        contentType: String,
+        validFor: Duration,
+    ): String {
+        val ascii = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val get =
+            GetObjectRequest
+                .builder()
+                .bucket(props.bucket)
+                .key(key)
+                .responseContentDisposition("attachment; filename=\"$ascii\"")
+                .responseContentType(contentType)
+                .build()
+        return presigner
+            .presignGetObject(
+                GetObjectPresignRequest
+                    .builder()
+                    .signatureDuration(validFor)
+                    .getObjectRequest(get)
+                    .build(),
+            ).url()
+            .toString()
+    }
 }

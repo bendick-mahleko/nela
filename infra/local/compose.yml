@@ -4,7 +4,8 @@
 #   docker compose -f infra/local/compose.yml --profile app up -d --build    # + nela-api, nela-worker, nela-web
 #
 # Ports (localhost only) are chosen so NELA runs next to ERIKA's local stack:
-# Postgres 5442, S3 (SeaweedFS) 9100, Mailpit SMTP 1035 / UI 8035, nela-api 8180, nela-web 3100. Override with NELA_*_PORT.
+# Postgres 5442, S3 (SeaweedFS) 9100, Mailpit SMTP 1035 / UI 8035, ClamAV 3320, nela-api 8180, nela-web 3100.
+# Override with NELA_*_PORT.
 # All credentials in this file are DEV-ONLY.
 #
 # The app build needs ERIKA's invoice-core (ADR 0003): set NELA_INVOICE_CORE_DIR if your ERIKA
@@ -50,8 +51,20 @@ services:
       AWS_DEFAULT_REGION: eu-central-1
       S3_ENDPOINT: http://s3:8333
       BUCKET: nela
+      WEB_ORIGIN: http://localhost:${NELA_WEB_PORT:-3100}
     volumes: [./seaweedfs/init.sh:/init.sh:ro]
     entrypoint: ["/bin/sh", "/init.sh"]
+
+  # Virus scanner for receipts. The image ships with signatures; loading them takes about a
+  # minute and ~1.2 GB of memory.
+  clamav:
+    image: clamav/clamav:1.4.7
+    ports: ["127.0.0.1:${NELA_CLAMAV_PORT:-3320}:3310"]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 10s
+      retries: 30
+      start_period: 120s
 
   # Catches every email locally (UI on http://localhost:8035).
   mailpit:
@@ -70,6 +83,10 @@ services:
       SPRING_PROFILES_ACTIVE: api,local
       NELA_DB_URL: jdbc:postgresql://postgres:5432/nela?currentSchema=nela
       NELA_S3_ENDPOINT: http://s3:8333
+      # The browser uploads receipts with pre-signed links to the host port.
+      NELA_S3_PUBLIC_ENDPOINT: http://localhost:${NELA_S3_PORT:-9100}
+      NELA_CLAMAV_HOST: clamav
+      NELA_CLAMAV_PORT: "3310"
       NELA_SMTP_HOST: mailpit
       NELA_SMTP_PORT: "1025"
       NELA_WEB_BASE_URL: http://localhost:${NELA_WEB_PORT:-3100}
@@ -93,6 +110,7 @@ services:
       SPRING_PROFILES_ACTIVE: worker,local
     depends_on:
       nela-api: { condition: service_healthy }
+      clamav: { condition: service_healthy }
 
   nela-web:
     profiles: [app]
@@ -100,6 +118,7 @@ services:
     image: nela-frontend:local
     environment:
       NELA_API_INTERNAL_URL: http://nela-api:8080
+      NELA_CSP_CONNECT_SRC: http://localhost:${NELA_S3_PORT:-9100}
     ports: ["127.0.0.1:${NELA_WEB_PORT:-3100}:3000"]
     depends_on:
       nela-api: { condition: service_healthy }
