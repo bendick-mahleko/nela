@@ -153,6 +153,8 @@ const SAVE_ERRORS = [
   "HEATING_UNKNOWN_UNIT",
   "HEATING_UNKNOWN_TENANCY",
   "HEATING_DUPLICATE_LINE",
+  "IBAN_INVALID",
+  "FORBIDDEN",
 ];
 
 function knownError(code: string): string {

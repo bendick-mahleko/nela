@@ -1,4 +1,4 @@
-package de.nela.periods.web
+package de.nela.periods
 
 import de.nela.calc.model.TraceEntry
 import de.nela.calc.model.ValueId
@@ -18,17 +18,15 @@ import de.nela.contract.model.LandlordSummary
 import de.nela.contract.model.Severity
 import de.nela.contract.model.Traced
 import de.nela.contract.model.WarningTargetKind
-import de.nela.periods.CalculationService
-import de.nela.periods.DraftCalculation
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.UUID
 
 /**
- * Turns the engine's result into the draft-review API: names instead of ids, a formula next to every
+ * Turns the engine's result into the draft-review API (and the frozen view of a statement version): names instead of ids, a formula next to every
  * amount (design decision N7), and each warning pointing at the record to fix.
  */
-internal object CalculationMapper {
+object CalculationView {
     fun api(draft: DraftCalculation): Calculation {
         val result = draft.result
         val context = draft.context

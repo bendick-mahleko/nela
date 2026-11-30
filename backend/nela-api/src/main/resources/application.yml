@@ -116,3 +116,5 @@ nela:
   mail:
     from: ${NELA_MAIL_FROM:NELA <no-reply@nela.local>}
     web-base-url: ${NELA_WEB_BASE_URL:http://localhost:3100}
+    # Shared secret for the mail provider's delivery webhook (Stage 7); empty = webhook off.
+    webhook-secret: ${NELA_MAIL_WEBHOOK_SECRET:}

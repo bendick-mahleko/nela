@@ -159,7 +159,9 @@
       "SURCHARGE_OUT_OF_RANGE": "Der Zuschlag darf höchstens 10 % betragen.",
       "HEATING_UNKNOWN_UNIT": "Eine Zeile nennt eine Wohnung, die es im Objekt nicht gibt.",
       "HEATING_UNKNOWN_TENANCY": "Eine Zeile nennt einen Mieter, der im Zeitraum nicht in der Wohnung wohnte.",
-      "HEATING_DUPLICATE_LINE": "Jede Wohnung und jeder Mieter darf nur einmal vorkommen."
+      "HEATING_DUPLICATE_LINE": "Jede Wohnung und jeder Mieter darf nur einmal vorkommen.",
+      "IBAN_INVALID": "Die IBAN ist ungültig. Bitte prüfen Sie sie.",
+      "FORBIDDEN": "Nur der Kontoinhaber kann das ändern."
     }
   },
   "Property": {
@@ -266,8 +268,6 @@
     "stepOf": "Schritt {current} von {total}",
     "back": "Zurück",
     "next": "Weiter",
-    "comingSoon": "Dieser Schritt wird gerade gebaut.",
-    "plannedIn": "Geplant in Ausbaustufe {stage}.",
     "current": "aktueller Schritt",
     "steps": {
       "objekt": {
@@ -487,5 +487,82 @@
     "surchargeHelp": "NELA schlägt die neuen monatlichen Vorauszahlungen aus den Kosten dieses Jahres vor. Erwarten Sie steigende Preise, können Sie einen Zuschlag von bis zu 10 % einrechnen.",
     "surchargeLabel": "Zuschlag: {percent} %",
     "version": "Berechnet mit Regelwerk {rules} und Rechenkern {engine}."
+  },
+  "Dispatch": {
+    "deadline": "Die Abrechnung muss Ihren Mietern bis zum {due} zugehen (§ 556 Abs. 3 BGB). Danach können Sie keine Nachzahlung mehr verlangen.",
+    "ownerOnly": "Abschließen, Absenderangaben und Versand sind dem Kontoinhaber vorbehalten. Sie können sich alles ansehen.",
+    "senderTitle": "Absender und Bankverbindung",
+    "senderHelp": "Diese Angaben stehen auf dem Anschreiben an Ihre Mieter. Die Bankverbindung nennt NELA bei einer Nachzahlung.",
+    "senderName": "Ihr Name",
+    "street": "Straße und Hausnummer",
+    "postalCode": "Postleitzahl",
+    "city": "Ort",
+    "email": "E-Mail für Rückfragen (optional)",
+    "phone": "Telefon (optional)",
+    "iban": "IBAN (optional)",
+    "ibanHint": "Für Nachzahlungen Ihrer Mieter. NELA prüft die Prüfziffer.",
+    "accountHolder": "Kontoinhaber (falls abweichend)",
+    "bankName": "Bank (optional)",
+    "traceAppendix": "Den Rechenweg als Anhang an jede Abrechnung anfügen",
+    "finaliseTitle": "Abrechnung abschließen",
+    "finaliseCorrectionTitle": "Korrigierte Abrechnung abschließen",
+    "blocked": "{count, plural, one {Ein Punkt muss noch behoben werden.} other {# Punkte müssen noch behoben werden.}}",
+    "toReview": "Zum Entwurf",
+    "senderMissing": "Bitte tragen Sie oben Ihren Namen und Ihre Anschrift ein.",
+    "finaliseHelp": "Beim Abschließen speichert NELA die Abrechnung unveränderlich und erstellt die PDFs: je Mieter Anschreiben und Abrechnung, dazu Ihre Übersicht. Spätere Korrekturen werden als neue Fassung erstellt; die alte bleibt erhalten.",
+    "finaliseConfirm": "Ich habe den Entwurf geprüft. Die Zahlen sollen so festgeschrieben werden.",
+    "finalise": "Abrechnung abschließen",
+    "finaliseError": {
+      "PERIOD_HAS_BLOCKERS": "Im Entwurf sind noch Punkte offen. Bitte beheben Sie sie zuerst.",
+      "SENDER_MISSING": "Bitte tragen Sie zuerst Ihren Namen und Ihre Anschrift ein.",
+      "PERIOD_NOT_DRAFT": "Diese Abrechnung ist bereits abgeschlossen.",
+      "FORBIDDEN": "Nur der Kontoinhaber kann die Abrechnung abschließen.",
+      "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+    },
+    "versionLabel": "Fassung {number}{kind, select, CORRECTION { (korrigierte Abrechnung)} other {}} vom {date}",
+    "hash": "Prüfwert (SHA-256): {hash}",
+    "documentsPending": "Die PDFs werden erstellt …",
+    "document": {
+      "TENANT": "Abrechnung mit Anschreiben – {name} (PDF)",
+      "LANDLORD_SUMMARY": "Ihre Übersicht als Vermieter (PDF)",
+      "LANDLORD_CSV": "Zahlen für die Anlage V (CSV)",
+      "PRINT_BUNDLE": "Alle Abrechnungen zum Ausdrucken (PDF)"
+    },
+    "deliveryTitle": "Versand",
+    "deliveryHelp": "Senden Sie jedem Mieter seine Abrechnung per E-Mail, oder tragen Sie ein, wann Sie sie per Post verschickt oder persönlich übergeben haben. Für die Frist zählt der Zugang beim Mieter.",
+    "backPayment": "Nachzahlung {amount}",
+    "refund": "Guthaben {amount}",
+    "notDelivered": "Noch nicht versandt.",
+    "status": {
+      "QUEUED": "Wird per {channel} versandt …",
+      "SENT": "Per {channel} versandt am {date}.",
+      "DELIVERED": "Per {channel} zugestellt am {date}.",
+      "BOUNCED": "Die E-Mail kam am {date} nicht an. Bitte versenden Sie die Abrechnung per Post.",
+      "HANDED_OVER": "Per {channel} am {date}."
+    },
+    "channel": {
+      "EMAIL": "E-Mail",
+      "POST": "Post verschickt",
+      "HAND": "persönlich übergeben"
+    },
+    "sendEmail": "Per E-Mail an {email} senden",
+    "manualChannel": "Oder: Zustellung eintragen",
+    "manualDay": "Datum",
+    "recordDelivery": "Zustellung speichern",
+    "deliveryError": {
+      "TENANT_EMAIL_MISSING": "Für diesen Mieter ist keine E-Mail-Adresse hinterlegt.",
+      "DOCUMENTS_NOT_READY": "Die PDFs werden noch erstellt. Bitte versuchen Sie es gleich noch einmal.",
+      "DELIVERY_DATE_INVALID": "Das Datum muss zwischen dem Abschluss der Abrechnung und heute liegen.",
+      "DELIVERY_DATE_REQUIRED": "Bitte geben Sie das Datum an.",
+      "STATEMENT_SUPERSEDED": "Es gibt eine neuere Fassung. Bitte versenden Sie diese.",
+      "FORBIDDEN": "Nur der Kontoinhaber kann Abrechnungen versenden.",
+      "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+    },
+    "correctionTitle": "Korrektur",
+    "correctionHelp": "Ist Ihnen ein Fehler aufgefallen, können Sie die Abrechnung wieder öffnen, korrigieren und als „korrigierte Abrechnung“ neu abschließen. Diese Fassung bleibt unverändert erhalten.",
+    "correction": "Korrektur beginnen",
+    "correctionConfirm": "Ja, Abrechnung zur Korrektur öffnen",
+    "cancel": "Abbrechen",
+    "earlierTitle": "Frühere Fassungen"
   }
 }

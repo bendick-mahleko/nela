@@ -109,6 +109,7 @@ object TestInfrastructure {
             "server.servlet.session.cookie.secure" to "false",
             // Every test client has its own IP (X-Forwarded-For), but the whole suite signs in a lot.
             "nela.identity.login-rate-limit" to "1000",
+            "nela.mail.webhook-secret" to MAIL_WEBHOOK_SECRET,
         )
 
     fun register(registry: DynamicPropertyRegistry) {
@@ -151,5 +152,6 @@ object TestInfrastructure {
     private const val S3_PORT = 8333
     private const val SMTP_PORT = 1025
     private const val MAILPIT_API_PORT = 8025
+    const val MAIL_WEBHOOK_SECRET = "test-webhook-secret"
     private const val CLAMAV_PORT = 3310
 }

@@ -5,18 +5,36 @@ package de.nela.platform.mail
 import de.nela.platform.jobs.JobContext
 import de.nela.platform.jobs.JobHandler
 import de.nela.platform.jobs.JobQueue
+import de.nela.platform.storage.ObjectStorage
+import jakarta.mail.internet.MimeMessage
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.core.io.ByteArrayResource
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
+import org.springframework.mail.javamail.MimeMessageHelper
 import org.springframework.stereotype.Component
 
-/** A plain-text email. Never contains statement amounts or receipt content. */
+/** A file attached to a mail, read from the bucket when the mail is sent (Stage 7: statement PDFs). */
+data class MailAttachment(
+    val fileName: String,
+    val contentType: String,
+    val storageKey: String,
+)
+
+/**
+ * A plain-text email, optionally with attachments from the bucket. The body never contains statement
+ * amounts or receipt content; a statement travels only as the attached PDF.
+ */
 data class Mail(
     val to: String,
     val subject: String,
     val body: String,
+    val attachments: List<MailAttachment> = emptyList(),
+    /** Message-ID to set (without angle brackets), so a provider's delivery webhook can be matched. */
+    val messageId: String? = null,
+    val replyTo: String? = null,
 )
 
 @ConfigurationProperties("nela.mail")
@@ -48,8 +66,10 @@ fun interface MailTransport {
 class SmtpMailTransport(
     private val sender: JavaMailSender,
     private val props: MailProperties,
+    private val storage: ObjectStorage,
 ) : MailTransport {
     override fun deliver(mail: Mail) {
+        if (mail.attachments.isNotEmpty() || mail.messageId != null || mail.replyTo != null) return deliverMime(mail)
         sender.send(
             SimpleMailMessage().apply {
                 from = props.from
@@ -58,6 +78,28 @@ class SmtpMailTransport(
                 text = mail.body
             },
         )
+    }
+
+    /** NELA addition (not in ERIKA): attachments, a fixed Message-ID and Reply-To. */
+    private fun deliverMime(mail: Mail) {
+        val message =
+            object : MimeMessage(sender.createMimeMessage().session) {
+                override fun updateMessageID() {
+                    if (mail.messageId != null) setHeader("Message-ID", "<${mail.messageId}>") else super.updateMessageID()
+                }
+            }
+        MimeMessageHelper(message, mail.attachments.isNotEmpty(), "UTF-8").apply {
+            setFrom(props.from)
+            setTo(mail.to)
+            mail.replyTo?.let { setReplyTo(it) }
+            setSubject(mail.subject)
+            setText(mail.body, false)
+            mail.attachments.forEach { a ->
+                val bytes = storage.get(a.storageKey) ?: error("Attachment missing in the bucket")
+                addAttachment(a.fileName, ByteArrayResource(bytes), a.contentType)
+            }
+        }
+        sender.send(message)
     }
 }
 

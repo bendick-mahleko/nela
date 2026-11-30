@@ -1,0 +1,27 @@
+Übersicht für den Vermieter
+Lindenstraße 5, 04109 Leipzig
+Abrechnungszeitraum: 01.01.2027 bis 31.12.2027
+Kosten und ihre Verteilung
+Kostenart Gesamt Mieter Leerstand Vermieter
+Grundsteuer 2.100,00 € 2.038,85 € 61,15 € 0,00 €
+Wasser und Abwasser 1.840,00 € 1.813,58 € 26,42 € 0,00 €
+Gebäudeversicherung 362,00 € 351,76 € 10,25 € -0,01 €
+Hausmeister 1.000,00 € 679,61 € 20,38 € 300,01 €
+Zusammenfassung
+Gesamtkosten 9.052,00 €
+Auf Mieter umgelegt 8.489,94 €
+Leerstand 179,43 €
+Nicht umlagefähig 300,00 €
+Im Mietvertrag nicht vereinbart 0,00 €
+Nicht verteilt 0,00 €
+Vermieteranteil CO2-Kosten 82,63 €
+Rundung 0,00 €
+Ihr Anteil 562,06 €
+Ergebnis je Mieter
+Erdgeschoss – Anna Erdmann Nachzahlung 198,30 €
+Erdgeschoss – Dora Neu Guthaben 117,98 €
+Wohnung 2 – Mieter 2 Guthaben 141,86 €
+Wohnung 3 – Mieter 3 Nachzahlung 151,48 €
+Die beiliegende CSV-Datei enthält diese Zahlen für Ihre Anlage V. Die steuerliche Zuordnung klären Sie bitte mit Ihrer Steuerberatung.
+Seite 1 · Fassung 1 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
+89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542

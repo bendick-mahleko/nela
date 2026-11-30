@@ -26,9 +26,11 @@ import tools.jackson.databind.json.JsonMapper
  * HTTP security for the API (Software Design §8):
  * - server-side sessions (Spring Session JDBC); the SecurityContext lives in the session,
  * - CSRF tokens for every state-changing request (cookie `XSRF-TOKEN`, header `X-XSRF-TOKEN`),
- * - everything needs a fully signed-in user except health, the sign-in flow and invitation previews,
- * - OWNER-only: account changes, members and invitations, deleting properties (later: billing,
- *   finalising, sending); HELPER may do the rest (Requirements §2),
+ * - everything needs a fully signed-in user except health, the sign-in flow, invitation previews and
+ *   the mail provider's webhook (signed with a shared secret instead, no CSRF token),
+ * - OWNER-only: account changes, members and invitations, deleting properties, the letter sender
+ *   and bank details, finalising, correcting and sending statements (later: billing); HELPER may do
+ *   the rest (Requirements §2),
  * - errors as RFC 9457 problem details with a stable code.
  */
 @Configuration(proxyBeanMethods = false)
@@ -50,6 +52,7 @@ class SecurityConfiguration {
         http
             .csrf {
                 it.spa()
+                it.ignoringRequestMatchers("/api/v1/webhooks/**")
                 // The web app reads the token cookie, so it can't be HttpOnly; SameSite=Strict and Secure.
                 it.csrfTokenRepository(
                     CookieCsrfTokenRepository.withHttpOnlyFalse().apply {
@@ -71,6 +74,8 @@ class SecurityConfiguration {
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/invitations/*")
                     .permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/mail")
+                    .permitAll()
                     // Actuator runs on the separate management port, which the reverse proxy doesn't route.
                     .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/health", "/actuator/info", "/actuator/prometheus")
                     .permitAll()
@@ -80,6 +85,14 @@ class SecurityConfiguration {
                     .access(owner)
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/properties/*")
                     .access(owner)
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/statement-settings")
+                    .access(owner)
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/periods/*/finalise",
+                        "/api/v1/periods/*/reopen",
+                        "/api/v1/statements/*/deliveries",
+                    ).access(owner)
                     .requestMatchers("/api/v1/**")
                     .access(anyRole)
                     .anyRequest()

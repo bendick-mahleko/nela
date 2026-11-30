@@ -23,6 +23,9 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
    the JSON. Receipts are scanned by ERIKA's `clamav` service on the shared network (ADR 0008).
 5. **Server directory.** Create `/opt/nela/.env` from `infra/staging/.env.example` with the values from steps 3 and
    4. Keep a copy of the secrets encrypted outside the repository.
+   Since Stage 7, `NELA_MAIL_WEBHOOK_SECRET` (`openssl rand -hex 32`) enables delivery reports: the mail provider
+   posts to `/api/v1/webhooks/mail` with `X-Nela-Signature: sha256=<HMAC of the body>` (ADR 0010). Leave it empty
+   until the provider is set up; statements are then shown as "sent", not "delivered".
 6. **GitHub.** In NELA's repository set the secrets `ERIKA_READ_TOKEN` (read-only access to ERIKA's repository, for
    invoice-core), `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS` and `STAGING_SSH_TARGET` (environment `staging`).
 

@@ -15,6 +15,7 @@ import de.nela.contract.model.PeriodSettings
 import de.nela.contract.model.PeriodState
 import de.nela.contract.model.RuleSetInfo
 import de.nela.periods.CalculationService
+import de.nela.periods.CalculationView
 import de.nela.periods.HeatingData
 import de.nela.periods.HeatingLine
 import de.nela.periods.HeatingService
@@ -155,7 +156,7 @@ internal class PeriodsController(
     }
 
     override fun getCalculation(periodId: UUID): ResponseEntity<Calculation> =
-        ResponseEntity.ok(CalculationMapper.api(calculation.calculate(periodId)))
+        ResponseEntity.ok(CalculationView.api(calculation.calculate(periodId)))
 
     override fun acknowledgeHint(
         periodId: UUID,
@@ -176,8 +177,7 @@ internal class PeriodsController(
 
     private fun HeatingData.api() = HeatingResults(results = lines.map { it.api() }, provider = provider)
 
-    private fun HeatingLine.api() =
-        HeatingResultEntry(unitId, CalculationMapper.money(heating), CalculationMapper.money(hotWater), tenancyId)
+    private fun HeatingLine.api() = HeatingResultEntry(unitId, CalculationView.money(heating), CalculationView.money(hotWater), tenancyId)
 
     private fun PeriodRow.api() =
         Period(
@@ -189,8 +189,8 @@ internal class PeriodsController(
             ruleSetVersion = ruleSetVersion,
             statementDue = statementDue,
             version = version,
-            surchargePercent = CalculationMapper.money(settings.surchargePercent),
-            co2Cost = settings.co2Cost?.let(CalculationMapper::money),
-            co2EmissionsKg = settings.co2EmissionsKg?.let(CalculationMapper::money),
+            surchargePercent = CalculationView.money(settings.surchargePercent),
+            co2Cost = settings.co2Cost?.let(CalculationView::money),
+            co2EmissionsKg = settings.co2EmissionsKg?.let(CalculationView::money),
         )
 }

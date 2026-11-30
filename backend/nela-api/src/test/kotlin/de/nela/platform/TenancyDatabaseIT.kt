@@ -119,7 +119,10 @@ class TenancyDatabaseIT : ApiIntegrationTest() {
                 "spring_session_attributes" to "attributes of the sessions above",
             ).keys
 
-        /** RLS applies to the app role but not to the owner: read by the SECURITY DEFINER invitation lookup. */
-        private val NOT_FORCED = setOf("account", "invitation")
+        /**
+         * RLS applies to the app role but not to the owner: read by a SECURITY DEFINER lookup across
+         * accounts (the invitation preview; the mail webhook's message id in delivery_event).
+         */
+        private val NOT_FORCED = setOf("account", "invitation", "delivery_event")
     }
 }

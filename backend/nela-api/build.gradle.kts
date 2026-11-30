@@ -43,6 +43,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation(libs.bouncycastle.bcprov)
+    implementation(libs.pdfbox)
+    implementation(libs.xmpbox)
+    implementation(libs.liberation.fonts) { isTransitive = false }
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("tools.jackson.module:jackson-module-kotlin")
@@ -61,6 +64,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
+    testImplementation(libs.verapdf.validation.model)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -117,6 +121,9 @@ springBoot {
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "2g"
+    // StatementPdfTest: -Pnela.updateSnapshots=true rewrites the PDF layout snapshots on purpose.
+    systemProperty("nela.updateSnapshots", providers.gradleProperty("nela.updateSnapshots").getOrElse("false"))
+    inputs.dir("src/test/resources").optional()
     // Integration tests need Docker (Testcontainers); containers are shared per JVM.
     testLogging {
         events("failed")

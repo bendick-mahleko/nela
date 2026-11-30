@@ -13,6 +13,8 @@ archunit = "1.5.1"
 kover = "0.9.11"
 jackson = "3.1.8"
 bouncycastle = "1.85"
+pdfbox = "3.0.8"
+verapdf = "1.30.4"
 
 [libraries]
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
@@ -25,6 +27,13 @@ jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin",
 
 # Argon2id for Spring Security's Argon2PasswordEncoder (as in ERIKA).
 bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+
+# Statement PDFs (Stage 7): PDFBox as in ERIKA's report PDFs and invoice-core (same version), PDF/A
+# metadata with xmpbox, Liberation fonts (SIL OFL) embedded for PDF/A; veraPDF checks PDF/A in tests.
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+xmpbox = { module = "org.apache.pdfbox:xmpbox", version.ref = "pdfbox" }
+liberation-fonts = { module = "com.github.librepdf:openpdf-fonts-extra", version = "2.0.3" }
+verapdf-validation-model = { module = "org.verapdf:validation-model-jakarta", version.ref = "verapdf" }
 
 # Shared with ERIKA, substituted by the included build (ADR 0003). Keep equal to
 # invoice-core/gradle.properties at the pinned commit.

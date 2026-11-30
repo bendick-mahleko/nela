@@ -252,6 +252,19 @@ class PeriodRepository(
             .param("provider", provider)
             .update() == 1
 
+    /** Moves the period to [to] if it is in one of [from]; false otherwise. */
+    fun setState(
+        id: UUID,
+        from: Set<PeriodState>,
+        to: PeriodState,
+    ): Boolean =
+        jdbc
+            .sql("UPDATE period SET state = :to, version = version + 1 WHERE id = :id AND state = ANY (:from)")
+            .param("id", id)
+            .param("to", to.name)
+            .param("from", from.map { it.name }.toTypedArray())
+            .update() == 1
+
     fun acknowledge(
         id: UUID,
         entry: String,

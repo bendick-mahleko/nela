@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.6.0
+  version: 0.7.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -44,6 +44,8 @@ tags:
     description: Statement periods and their rule sets
   - name: costs
     description: Cost lines by BetrKV category (CE-01 to CE-06, UC-03)
+  - name: statements
+    description: Finalised statement versions, PDFs and delivery (UC-08, UC-09, OD-01 to OD-05)
   - name: receipts
     description: Receipt files, virus-scanned, e-invoices read with invoice-core (CE-02)
 paths:
@@ -1021,6 +1023,184 @@ paths:
           description: Withdrawn.
         default:
           $ref: "#/components/responses/Problem"
+  /statement-settings:
+    get:
+      tags: [statements]
+      operationId: getStatementSettings
+      summary: Sender, bank details and options printed on the letters (version 0 until first saved)
+      responses:
+        "200":
+          description: The settings.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatementSettingsView"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [statements]
+      operationId: saveStatementSettings
+      summary: Save the sender and bank details (autosave)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatementSettings"
+      responses:
+        "200":
+          description: Saved.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatementSettingsView"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/finalise:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    post:
+      tags: [statements]
+      operationId: finalisePeriod
+      summary: Freeze the draft as a statement version (OWNER); refused while blockers remain
+      description: >-
+        Recalculates, refuses on blockers, and stores the input snapshot, the result, the engine and
+        rule-set versions and the sender details in one transaction. The PDFs are rendered by the worker.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: The new statement version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatementVersion"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/reopen:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    post:
+      tags: [statements]
+      operationId: reopenPeriod
+      summary: Start a correction (OWNER); the next finalising creates a "korrigierte Abrechnung"
+      responses:
+        "200":
+          description: The period, a draft again; earlier versions stay unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/statements:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [statements]
+      operationId: listStatementVersions
+      summary: The period's statement versions, newest first (without the calculation)
+      responses:
+        "200":
+          description: Versions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatementVersion"
+        default:
+          $ref: "#/components/responses/Problem"
+  /statements/{versionId}:
+    parameters:
+      - $ref: "#/components/parameters/VersionId"
+    get:
+      tags: [statements]
+      operationId: getStatementVersion
+      summary: A statement version with its frozen calculation, documents and delivery status
+      responses:
+        "200":
+          description: The version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatementVersion"
+        default:
+          $ref: "#/components/responses/Problem"
+  /statements/{versionId}/documents/{documentId}:
+    parameters:
+      - $ref: "#/components/parameters/VersionId"
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [statements]
+      operationId: downloadStatementDocument
+      summary: Download a PDF or CSV (redirect to a short-lived link)
+      responses:
+        "303":
+          description: Redirect to a pre-signed link, valid for 5 minutes.
+        default:
+          $ref: "#/components/responses/Problem"
+  /statements/{versionId}/deliveries:
+    parameters:
+      - $ref: "#/components/parameters/VersionId"
+    post:
+      tags: [statements]
+      operationId: deliverStatement
+      summary: Send a tenant's statement by email, or record its delivery by post or by hand (OWNER, OD-04)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryRequest"
+      responses:
+        "201":
+          description: Queued (email) or recorded (post, hand).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryInfo"
+        default:
+          $ref: "#/components/responses/Problem"
+  /webhooks/mail:
+    post:
+      tags: [statements]
+      operationId: mailWebhook
+      summary: Delivery status from the mail provider, signed with the shared secret (no session)
+      security: []
+      parameters:
+        - name: X-Nela-Signature
+          in: header
+          required: true
+          description: '"sha256=" and the hex HMAC-SHA256 of the body with NELA_MAIL_WEBHOOK_SECRET.'
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailEvent"
+      responses:
+        "204":
+          description: Recorded (or unknown message, ignored).
+        default:
+          $ref: "#/components/responses/Problem"
   /periods/{periodId}/cost-categories:
     parameters:
       - $ref: "#/components/parameters/PeriodId"
@@ -1276,6 +1456,13 @@ components:
         format: uuid
     TenancyId:
       name: tenancyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    VersionId:
+      name: versionId
       in: path
       required: true
       schema:
@@ -2237,6 +2424,185 @@ components:
             $ref: "#/components/schemas/CostSplit"
         landlord:
           $ref: "#/components/schemas/LandlordSummary"
+    StatementSettings:
+      type: object
+      required: [senderName, street, postalCode, city, traceAppendix]
+      properties:
+        senderName:
+          type: string
+          maxLength: 120
+          description: Landlord's name as it appears on the letters.
+        street:
+          type: string
+          maxLength: 120
+        postalCode:
+          type: string
+          maxLength: 10
+        city:
+          type: string
+          maxLength: 80
+        email:
+          type: string
+          maxLength: 200
+        phone:
+          type: string
+          maxLength: 40
+        iban:
+          type: string
+          maxLength: 42
+          description: For back payments; checked with the IBAN checksum.
+        accountHolder:
+          type: string
+          maxLength: 120
+        bankName:
+          type: string
+          maxLength: 120
+        traceAppendix:
+          type: boolean
+          description: Add the calculation steps as an appendix to each tenant's statement.
+    StatementSettingsView:
+      allOf:
+        - $ref: "#/components/schemas/StatementSettings"
+        - type: object
+          required: [version, complete]
+          properties:
+            version:
+              type: integer
+              format: int32
+            complete:
+              type: boolean
+              description: Sender name and address are filled in, so statements can be finalised.
+    StatementDocumentKind:
+      type: string
+      enum: [TENANT, LANDLORD_SUMMARY, LANDLORD_CSV, PRINT_BUNDLE]
+    StatementDocument:
+      type: object
+      required: [id, kind, fileName, size]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/StatementDocumentKind"
+        tenantStatementId:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        size:
+          type: integer
+          format: int64
+    DeliveryChannel:
+      type: string
+      enum: [EMAIL, POST, HAND]
+    DeliveryStatus:
+      type: string
+      enum: [QUEUED, SENT, DELIVERED, BOUNCED, HANDED_OVER]
+    DeliveryInfo:
+      type: object
+      required: [tenantStatementId, channel, status, date]
+      properties:
+        tenantStatementId:
+          type: string
+          format: uuid
+        channel:
+          $ref: "#/components/schemas/DeliveryChannel"
+        status:
+          $ref: "#/components/schemas/DeliveryStatus"
+        date:
+          type: string
+          format: date
+          description: The day of the latest status (sent, delivered, or handed over / posted).
+    DeliveryRequest:
+      type: object
+      required: [tenantStatementId, channel]
+      properties:
+        tenantStatementId:
+          type: string
+          format: uuid
+        channel:
+          $ref: "#/components/schemas/DeliveryChannel"
+        deliveredOn:
+          type: string
+          format: date
+          description: Required for POST and HAND, the day the letter was posted or handed over.
+    TenantStatementInfo:
+      type: object
+      required: [id, tenancyId, unitName, tenantNames, balance]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenancyId:
+          type: string
+          format: uuid
+        unitName:
+          type: string
+        tenantNames:
+          type: array
+          items:
+            type: string
+        email:
+          type: string
+        balance:
+          $ref: "#/components/schemas/Amount"
+        delivery:
+          $ref: "#/components/schemas/DeliveryInfo"
+    StatementVersionKind:
+      type: string
+      enum: [ORIGINAL, CORRECTION]
+    StatementVersion:
+      type: object
+      required: [id, periodId, number, kind, finalisedAt, ruleSetVersion, engineVersion, templateVersion, contentHash, documentsReady, documents, tenants]
+      properties:
+        id:
+          type: string
+          format: uuid
+        periodId:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int32
+        kind:
+          $ref: "#/components/schemas/StatementVersionKind"
+        finalisedAt:
+          type: string
+          format: date-time
+        ruleSetVersion:
+          type: string
+        engineVersion:
+          type: string
+        templateVersion:
+          type: string
+        contentHash:
+          type: string
+          description: SHA-256 of the frozen input and result, printed in every PDF footer.
+        documentsReady:
+          type: boolean
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatementDocument"
+        tenants:
+          type: array
+          items:
+            $ref: "#/components/schemas/TenantStatementInfo"
+        calculation:
+          $ref: "#/components/schemas/Calculation"
+    MailEvent:
+      type: object
+      required: [messageId, event, occurredAt]
+      properties:
+        messageId:
+          type: string
+          maxLength: 200
+        event:
+          type: string
+          enum: [DELIVERED, BOUNCED]
+        occurredAt:
+          type: string
+          format: date-time
     CostCategoryInfo:
       type: object
       required: [category, label, explanation, passable]

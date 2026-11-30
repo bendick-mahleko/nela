@@ -1,0 +1,63 @@
+Erika Vermieterin · Lindenstraße 1 · 04109 Leipzig
+Anna Erdmann
+Postfach 12
+04001 Leipzig
+Leipzig, 15.03.2028
+Betriebskostenabrechnung für den Zeitraum 01.01.2027 bis 31.12.2027
+Guten Tag Anna Erdmann,
+anbei erhalten Sie die Abrechnung der Betriebs- und Heizkosten für Ihre Wohnung „Erdgeschoss“ in
+Lindenstraße 5, 04109 Leipzig für den Zeitraum vom 01.01.2027 bis 31.12.2027.
+Nach Abzug Ihrer Vorauszahlungen ergibt sich eine Nachzahlung von 198,30 €. Bitte überweisen Sie diesen
+Betrag innerhalb von 30 Tagen nach Erhalt dieser Abrechnung.
+Kontoinhaber: Erika Vermieterin, IBAN: DE89 3704 0044 0532 0130 00 (Beispielbank), Verwendungszweck:
+Betriebskosten 2027, Erdgeschoss.
+Die Rechnungen und Belege zu dieser Abrechnung können Sie nach vorheriger Terminabsprache bei mir
+einsehen.
+Einwendungen gegen die Abrechnung teilen Sie mir bitte spätestens bis zum Ablauf des zwölften Monats
+nach Zugang dieser Abrechnung mit (§ 556 Abs. 3 Satz 5 BGB).
+Mit freundlichen Grüßen
+Erika Vermieterin
+0341 123456 · erika@example.org
+Anlagen: Betriebskostenabrechnung, Aufstellung nach § 35a EStG
+Seite 1 · Fassung 1 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
+89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542
+Betriebskostenabrechnung
+Abrechnungszeitraum: 01.01.2027 bis 31.12.2027 (365 Tage)
+Objekt: Lindenstraße 5, 04109 Leipzig
+Wohnung: Erdgeschoss
+Mieter: Anna Erdmann
+Ihr Abrechnungszeitraum: 01.01.2027 bis 30.04.2027 (120 Tage)
+Kostenart Gesamtkosten Ihr Anteil
+Grundsteuer 2.100,00 € 236,71 €
+Verteilung nach Wohnfläche: Gesamt 210 m² × 365 Tage, Ihr Anteil 72 m² × 120 Tage
+Wasser und Abwasser 1.840,00 € 204,54 €
+Verteilung nach Personen: Gesamt 2.159 Personen-Tage, Ihr Anteil 2 Personen × 120 Tage
+Gebäudeversicherung 362,00 € 39,67 €
+Verteilung nach Wohneinheiten: Gesamt 3 Einheiten × 365 Tage, Ihr Anteil 1 Einheiten × 120 Tage
+Hausmeister 700,00 € 78,90 €
+Verteilung nach Wohnfläche: Gesamt 210 m² × 365 Tage, Ihr Anteil 72 m² × 120 Tage
+Summe Betriebskosten 559,82 €
+Heiz- und Warmwasserkosten laut Messdienst Beispiel
+Heizkosten 530,00 €
+Warmwasserkosten 82,19 €
+Abzüglich Vermieteranteil CO2-Kosten (20 %, Stufenmodell, − 13,71 €
+Stufe 3 (17 bis < 22 kg CO2/m²/a))
+Summe Heiz- und Warmwasserkosten 598,48 €
+Ohne Zwischenablesung beim Mieterwechsel aufgeteilt nach § 9b HeizkostenV.
+Gesamtkosten für Ihre Wohnung 1.158,30 €
+Abzüglich Ihrer Vorauszahlungen − 960,00 €
+Nachzahlung 198,30 €
+Hinweise
+Kosten für Zeiten, in denen Wohnungen leer standen, trägt der Vermieter; sie sind in den Gesamtkosten enthalten, aber auf niemanden
+umgelegt.
+Seite 2 · Fassung 1 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
+89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542
+Aufstellung nach § 35a EStG
+In Ihrem Anteil an den Betriebskosten sind folgende Arbeitskosten enthalten. Sie können sie in Ihrer
+Einkommensteuererklärung als haushaltsnahe Dienstleistungen oder Handwerkerleistungen geltend
+machen.
+Hausmeister – Haushaltsnahe Dienstleistung (§ 35a Abs. 2 67,63 €
+EStG)
+Summe 67,63 €
+Seite 3 · Fassung 1 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
+89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542

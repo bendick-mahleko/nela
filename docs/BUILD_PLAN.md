@@ -11,7 +11,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 4 | Accounts, property and tenancy setup | May 2027 | Done (ADR 0007) |
 | 5 | Cost entry and receipts | Jun 2027 | Done (ADR 0008) |
 | 6 | Calculation, heating import and draft review | Jul 2027 | Done (ADR 0009); staging check of the 3-unit house waits for the staging set-up |
-| 7 | Finalise, PDFs and delivery | Aug 2027 | Not started |
+| 7 | Finalise, PDFs and delivery | Aug 2027 | Done (ADR 0010); templates sent to the lawyer by you |
 | 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Not started |
 | 9 | ERIKA link | Oct 2027 | Not started |
 | 10 | Production readiness | Oct 2027 | Not started |
@@ -100,6 +100,20 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 
 247 back-end tests (33 of them the reference cases through the API) and 26 browser tests (desktop and 375 px, axe on every page) pass.
 
+## Stage 7 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| Statement, cover letter and landlord summary templates ready for the lawyer by 31 Aug 2027 | Template `2027.1` (texts in JSON, ADR 0010); review package `docs/legal/vorlagen-pruefung-2027.md` with samples in `docs/legal/muster/` and 10 questions: **to be sent by you** |
+| A finalised statement can't be changed | Period locked; the app role has no UPDATE/DELETE on the statement tables, even raw SQL fails (`StatementsIT`); later master-data changes don't touch the version; recalculation from the stored snapshot gives the same result (N5) |
+| Landlord summary = sum of tenant statements + landlord share (OD-05) | `StatementsIT` (version and CSV), `StatementPdfTest` |
+| Delivery date stored per tenant (OD-04) | Append-only delivery events: email queued → sent → delivered (signed webhook) or bounced; post and hand delivery with the day (`StatementsIT`, `dispatch.spec.ts`) |
+| A 10-unit PDF set renders in under 5 s (NF-08) | `StatementPdfTest`: 10 tenant PDFs, landlord summary and print bundle |
+| PDF/A, mandatory content, layout snapshots | veraPDF PDF/A-2b on every document; BR-09 items checked in the text; text-layout snapshots in `src/test/resources/statement-snapshots` |
+| Corrections as version n+1, earlier versions kept (NF-06) | `StatementsIT`; "korrigierte Abrechnung" in the PDF |
+
+259 back-end tests and 30 browser tests (desktop and 375 px, axe on every page) pass.
+
 ## Deviations from the plan
 
 - **`platform-commons` does not exist as a library.** NELA adapts ERIKA's platform code into `de.nela.platform`
@@ -108,5 +122,8 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 - **Breached-password check** (ERIKA has it) moves to Stage 10 (security hardening).
 - **Draft recalculation** runs on request with an input-hash cache instead of a debounced background job: the
   engine takes about 0.1 s for 10 units (ADR 0009).
+- **PDFs with PDFBox in the worker** (as ERIKA's report PDFs) instead of an HTML-to-PDF renderer (Gotenberg):
+  PDF/A-2b with embedded fonts, no extra container. Tagged PDF (PDF/UA) moves to the accessibility pass in Stage 10
+  (ADR 0010).
 - **Staging deploy** needs the one-time set-up in `docs/ops/staging.md`, including two small changes in ERIKA's
   staging files (Caddy import and mount). These are deliberately not made from NELA.

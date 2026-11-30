@@ -258,8 +258,12 @@ class CalculationService(
             ruleSetVersion: String,
         ): String {
             val text = "${NelaCalc.ENGINE_VERSION}\n$ruleSetVersion\n$input"
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray()))
+            return sha256(text)
         }
+
+        fun sha256(text: String): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray()))
+
+        fun sha256Bytes(bytes: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
         internal fun gaps(
             range: DateRange,

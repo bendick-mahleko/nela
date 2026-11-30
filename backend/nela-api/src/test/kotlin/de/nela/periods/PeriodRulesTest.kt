@@ -2,7 +2,7 @@ package de.nela.periods
 
 import de.nela.calc.time.DateRange
 import de.nela.contract.model.WarningTargetKind
-import de.nela.periods.web.CalculationMapper
+import de.nela.periods.CalculationView
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -82,21 +82,21 @@ class PeriodRulesTest {
     @Test
     fun `warnings point at the record to fix`() {
         val id = UUID.randomUUID()
-        assertEquals(WarningTargetKind.COST to id, CalculationMapper.target("COST_WITHOUT_KEY", "cost/$id"))
-        assertEquals(WarningTargetKind.COST to id, CalculationMapper.target("CONSUMPTION_UNKNOWN_CONSUMER", "cost/$id/vacancy:x"))
-        assertEquals(WarningTargetKind.HEATING to id, CalculationMapper.target("HEATING_SPLIT_WITHOUT_READING", "unit/$id"))
-        assertEquals(WarningTargetKind.TENANCY to id, CalculationMapper.target("PREPAYMENTS_MISSING", "tenancy/$id"))
-        assertEquals(WarningTargetKind.PROPERTY to null, CalculationMapper.target("AREA_MISMATCH", "property"))
-        assertEquals(WarningTargetKind.CO2 to null, CalculationMapper.target("CO2_SPLIT_MISSING", "co2"))
-        assertEquals(null to null, CalculationMapper.target("X", null))
+        assertEquals(WarningTargetKind.COST to id, CalculationView.target("COST_WITHOUT_KEY", "cost/$id"))
+        assertEquals(WarningTargetKind.COST to id, CalculationView.target("CONSUMPTION_UNKNOWN_CONSUMER", "cost/$id/vacancy:x"))
+        assertEquals(WarningTargetKind.HEATING to id, CalculationView.target("HEATING_SPLIT_WITHOUT_READING", "unit/$id"))
+        assertEquals(WarningTargetKind.TENANCY to id, CalculationView.target("PREPAYMENTS_MISSING", "tenancy/$id"))
+        assertEquals(WarningTargetKind.PROPERTY to null, CalculationView.target("AREA_MISMATCH", "property"))
+        assertEquals(WarningTargetKind.CO2 to null, CalculationView.target("CO2_SPLIT_MISSING", "co2"))
+        assertEquals(null to null, CalculationView.target("X", null))
     }
 
     @Test
     fun `money has two places and key values no trailing zeros`() {
-        assertEquals("720.00", CalculationMapper.money(BigDecimal("720")))
-        assertEquals("0.01", CalculationMapper.money(BigDecimal("0.005")))
-        assertEquals("72", CalculationMapper.plain(BigDecimal("72.0000")))
-        assertEquals("1000", CalculationMapper.plain(BigDecimal("1E+3")))
-        assertEquals("0.2", CalculationMapper.plain(BigDecimal("0.2000")))
+        assertEquals("720.00", CalculationView.money(BigDecimal("720")))
+        assertEquals("0.01", CalculationView.money(BigDecimal("0.005")))
+        assertEquals("72", CalculationView.plain(BigDecimal("72.0000")))
+        assertEquals("1000", CalculationView.plain(BigDecimal("1E+3")))
+        assertEquals("0.2", CalculationView.plain(BigDecimal("0.2000")))
     }
 }

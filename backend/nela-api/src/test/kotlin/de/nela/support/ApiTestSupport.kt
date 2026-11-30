@@ -158,6 +158,22 @@ object Mailbox {
         error("No mail to $address with subject '$subject'")
     }
 
+    /** The newest matching message as Mailpit's JSON (MessageID, Attachments, Text, ...). */
+    fun message(
+        address: String,
+        subject: String,
+        timeout: Duration = Duration.ofSeconds(30),
+    ): JsonNode {
+        val deadline = Instant.now().plus(timeout)
+        while (Instant.now().isBefore(deadline)) {
+            val query = URLEncoder.encode("to:\"$address\" subject:\"$subject\"", Charsets.UTF_8)
+            val found = get("/api/v1/search?query=$query").path("messages")
+            if (found.size() > 0) return get("/api/v1/message/${found[0].path("ID").asString()}")
+            Thread.sleep(200)
+        }
+        error("No mail to $address with subject '$subject'")
+    }
+
     /** The token in the first link of the newest matching mail (`?token=...`). */
     fun token(
         address: String,
