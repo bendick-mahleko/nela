@@ -1,0 +1,30 @@
+# Versions follow ERIKA's (same platform, same server); change them together.
+[versions]
+kotlin = "2.4.21"
+spring-boot = "4.2.0"
+spring-modulith = "2.2.0"
+openapi-generator = "7.14.0"
+spotless = "8.12.0"
+ktlint = "1.8.0"
+awssdk = "2.59.7"
+junit = "5.13.4"
+kotest = "6.2.6"
+archunit = "1.5.1"
+
+[libraries]
+spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
+awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+kotest-property = { module = "io.kotest:kotest-property-jvm", version.ref = "kotest" }
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
+
+# Shared with ERIKA, substituted by the included build (ADR 0003). Keep equal to
+# invoice-core/gradle.properties at the pinned commit.
+invoice-core = { module = "de.erika:invoice-core", version = "0.7.0" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+openapi-generator = { id = "org.openapi.generator", version.ref = "openapi-generator" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

@@ -1,0 +1,74 @@
+# Common configuration. Secrets and environment-specific values come from environment
+# variables (12-factor); see docs/dev-setup.md. All NELA variables start with NELA_, so they
+# never collide with ERIKA's on the shared server.
+spring:
+  application:
+    name: nela
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    # The app connects as nela_app: no superuser, no BYPASSRLS, no DDL, and no access to
+    # ERIKA's database (own database on the shared PostgreSQL server; Software Design §2).
+    url: ${NELA_DB_URL:jdbc:postgresql://localhost:5442/nela?currentSchema=nela}
+    username: ${NELA_DB_APP_USER:nela_app}
+    password: ${NELA_DB_APP_PASSWORD}
+    hikari:
+      maximum-pool-size: ${NELA_DB_POOL_SIZE:10}
+  flyway:
+    # Migrations run as the schema owner, never as the app role.
+    user: ${NELA_DB_OWNER_USER:nela_owner}
+    password: ${NELA_DB_OWNER_PASSWORD:}
+    default-schema: nela
+    schemas: nela
+    create-schemas: false
+  # Omit nulls: optional fields in the OpenAPI contract are absent, not null.
+  jackson:
+    default-property-inclusion: non_null
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+server:
+  port: ${NELA_HTTP_PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  # Actuator on a separate port that the reverse proxy doesn't route.
+  server:
+    port: ${NELA_MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: false
+
+logging:
+  structured:
+    format:
+      console: ${NELA_LOG_FORMAT:ecs}
+
+nela:
+  version: ${NELA_VERSION:dev}
+  storage:
+    endpoint: ${NELA_S3_ENDPOINT:}
+    region: ${NELA_S3_REGION:eu-central-1}
+    bucket: ${NELA_S3_BUCKET:nela}
+    access-key: ${NELA_S3_ACCESS_KEY}
+    secret-key: ${NELA_S3_SECRET_KEY}
+    path-style: ${NELA_S3_PATH_STYLE:true}
+  jobs:
+    batch-size: 10
+    lease: 5m
+    poll-interval: 1s
+  worker:
+    heartbeat-interval: 30s
+    stale-after: 2m

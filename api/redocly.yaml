@@ -1,0 +1,9 @@
+extends:
+  - recommended
+rules:
+  # Private API (the tenant portal API is release 2); licence info isn't meaningful yet.
+  info-license: off
+  # Health (and from Stage 4 the sign-in flow) is reachable without a session on purpose.
+  security-defined: off
+  # Every operation has a `default` RFC 9457 problem response that covers all 4xx codes.
+  operation-4xx-response: off

@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef7f3;
+  --color-brand-600: #1d7a5a;
+  --color-brand-700: #166148;
+  --color-brand-900: #0d3b2c;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-white text-slate-900 antialiased;
+}
+
+/* Visible focus for keyboard users on every interactive element (WCAG 2.4.7). */
+:focus-visible {
+  outline: 3px solid var(--color-brand-600);
+  outline-offset: 2px;
+}

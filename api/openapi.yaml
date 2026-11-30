@@ -1,0 +1,130 @@
+openapi: 3.1.0
+info:
+  title: NELA API
+  version: 0.1.0
+  summary: Nebenkosten erfassen, leicht abrechnen
+  description: |
+    Contract for the NELA back end. This file is the source of truth: the Kotlin server
+    interfaces and the TypeScript client are generated from it. Change it before the code.
+
+    Conventions (Software Design §7, taken over from ERIKA):
+    - Base path `/api/v1`, JSON, UTF-8, ISO 8601 dates.
+    - Money as decimal strings ("1234.50"), never floating-point numbers.
+    - The landlord account comes from the session, never from the URL or the body.
+    - Cursor pagination for lists.
+    - Errors are RFC 9457 problem details with a stable `code`.
+    - `Idempotency-Key` header on POST requests that create or send something.
+    - ETags (`If-Match`) on editable records.
+
+    Authentication arrives in Stage 4 (server-side session cookie `NELA_SESSION`, optional
+    TOTP). Until then every operation except `GET /health` is refused.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: system
+    description: Operational endpoints
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Service health
+      description: |
+        Reports whether the API can reach its database and object storage and whether the
+        background worker is alive. Returns 503 when the service can't serve requests.
+      security: []
+      responses:
+        "200":
+          description: The service is up (possibly degraded).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: The service is down.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: NELA_SESSION
+      description: Server-side session (Stage 4).
+  responses:
+    Problem:
+      description: Error as RFC 9457 problem details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    HealthStatus:
+      type: string
+      enum: [UP, DEGRADED, DOWN]
+    ComponentHealth:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        detail:
+          type: string
+          description: Short reason when the component isn't UP. Never contains internals.
+    HealthComponents:
+      type: object
+      required: [database, objectStorage, worker]
+      properties:
+        database:
+          $ref: "#/components/schemas/ComponentHealth"
+        objectStorage:
+          $ref: "#/components/schemas/ComponentHealth"
+        worker:
+          $ref: "#/components/schemas/ComponentHealth"
+    Health:
+      type: object
+      required: [status, version, engineVersion, checkedAt, components]
+      properties:
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        version:
+          type: string
+          description: Version of the NELA back end.
+          examples: ["0.1.0"]
+        engineVersion:
+          type: string
+          description: Version of the calculation engine nela-calc (stored with every finalised statement).
+          examples: ["0.1.0"]
+        checkedAt:
+          type: string
+          format: date-time
+        components:
+          $ref: "#/components/schemas/HealthComponents"
+    Problem:
+      type: object
+      description: RFC 9457 problem details, extended with a stable machine-readable code.
+      required: [title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          description: Stable error code, e.g. VALIDATION_FAILED, UNAUTHORIZED.
+          examples: ["VALIDATION_FAILED"]

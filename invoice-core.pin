@@ -1,0 +1,7 @@
+# invoice-core is shared with ERIKA and built from ERIKA's source (ADR 0003).
+# CI and image builds check out exactly this commit of the ERIKA repository.
+# Update deliberately: bump the commit, keep the version in backend/gradle/libs.versions.toml
+# equal to invoice-core/gradle.properties at that commit, run the full check.
+repository=bendick-mahleko/erika
+commit=5ad1857bb2a3eea33c061fed94deb72a0d965544
+version=0.7.0

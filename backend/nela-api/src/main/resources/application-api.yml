@@ -1,0 +1,4 @@
+# Runtime role: REST API (container nela-api). Owns database migrations.
+spring:
+  flyway:
+    enabled: true

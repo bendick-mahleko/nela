@@ -1,0 +1,38 @@
+# NELA's site on ERIKA's Caddy (ADR 0004). deploy.sh replaces __NELA_DOMAIN__ and copies this
+# file into the directory ERIKA's Caddyfile imports (docs/ops/staging.md), then reloads Caddy.
+# STAGING_USER and STAGING_PASSWORD_HASH are the same basic-auth variables ERIKA's staging uses.
+__NELA_DOMAIN__ {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# Staging is not public: everything except the health endpoint needs basic auth.
+	@protected not path /api/v1/health
+	basic_auth @protected {
+		{$STAGING_USER} {$STAGING_PASSWORD_HASH}
+	}
+
+	# The ERIKA -> NELA cost push (Stage 9) is service-to-service only, never through the public site.
+	handle /internal/* {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy nela-api:8080 {
+			header_up X-Request-Id {http.request.uuid}
+		}
+	}
+
+	handle {
+		reverse_proxy nela-web:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

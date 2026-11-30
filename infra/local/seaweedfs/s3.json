@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "admin",
+      "credentials": [{ "accessKey": "seaweed_admin", "secretKey": "seaweed_admin_dev" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    },
+    {
+      "name": "nela-app",
+      "credentials": [{ "accessKey": "nela-dev", "secretKey": "nela-dev-secret" }],
+      "actions": ["Read:nela", "Write:nela", "List:nela"]
+    }
+  ]
+}

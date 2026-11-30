@@ -1,0 +1,62 @@
+{
+  "Layout": {
+    "productName": "NELA",
+    "productTagline": "Nebenkosten erfassen, leicht abrechnen",
+    "skipToContent": "Zum Inhalt springen"
+  },
+  "Footer": {
+    "noLegalAdvice": "NELA ist ein Rechenwerkzeug und ersetzt keine Rechtsberatung."
+  },
+  "Home": {
+    "title": "Ihre Betriebskostenabrechnung, Schritt für Schritt",
+    "intro": "NELA führt Sie durch die jährliche Nebenkostenabrechnung für Ihre Mietwohnungen: vom Objekt über die Kosten bis zum fertigen Schreiben an Ihre Mieter.",
+    "start": "Abrechnung beginnen",
+    "preview": "Diese Vorschau zeigt den Aufbau des Assistenten. Die einzelnen Schritte folgen in den nächsten Ausbaustufen."
+  },
+  "Health": {
+    "title": "Systemstatus",
+    "UP": "Alle Dienste laufen.",
+    "DEGRADED": "Eingeschränkt: nicht alle Dienste antworten.",
+    "DOWN": "Gestört: der Dienst ist gerade nicht erreichbar.",
+    "unreachable": "Der Server ist nicht erreichbar.",
+    "database": "Datenbank",
+    "objectStorage": "Dateiablage",
+    "worker": "Hintergrunddienst",
+    "version": "Version {version}, Rechenkern {engineVersion}"
+  },
+  "Wizard": {
+    "label": "Schritte der Abrechnung",
+    "stepOf": "Schritt {current} von {total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "comingSoon": "Dieser Schritt wird gerade gebaut.",
+    "plannedIn": "Geplant in Ausbaustufe {stage}.",
+    "current": "aktueller Schritt",
+    "steps": {
+      "objekt": {
+        "title": "Objekt und Wohnungen",
+        "help": "Adresse, Gesamtwohnfläche und Heizung des Hauses, dann jede Wohnung mit Wohnfläche und Personenzahl."
+      },
+      "mieter": {
+        "title": "Mieter und Vorauszahlungen",
+        "help": "Wer wohnte wann in welcher Wohnung, welche monatlichen Vorauszahlungen wurden vereinbart, und welche Kosten erlaubt der Mietvertrag?"
+      },
+      "kosten": {
+        "title": "Kosten und Belege",
+        "help": "Die Kosten des Jahres nach Kostenart, mit Foto, PDF oder E-Rechnung als Beleg."
+      },
+      "verteilung": {
+        "title": "Verteilung, Heizung und CO2",
+        "help": "Nach welchem Schlüssel jede Kostenart verteilt wird, die Heizkosten Ihres Messdienstes und die CO2-Kostenaufteilung."
+      },
+      "pruefen": {
+        "title": "Entwurf prüfen",
+        "help": "Die Abrechnung jedes Mieters als Entwurf, mit Hinweisen auf alles, was noch fehlt."
+      },
+      "versand": {
+        "title": "Abschließen und versenden",
+        "help": "Die fertige PDF-Abrechnung mit Anschreiben, per E-Mail oder zum Ausdrucken, innerhalb der 12-Monats-Frist."
+      }
+    }
+  }
+}

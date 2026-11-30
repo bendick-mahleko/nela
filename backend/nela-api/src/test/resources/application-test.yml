@@ -1,0 +1,5 @@
+# Integration tests: plain log lines instead of ECS JSON.
+logging:
+  structured:
+    format:
+      console: ""

@@ -1,0 +1,101 @@
+# Local development stack for NELA.
+#
+#   docker compose -f infra/local/compose.yml up -d                          # infrastructure only
+#   docker compose -f infra/local/compose.yml --profile app up -d --build    # + nela-api, nela-worker, nela-web
+#
+# Ports (localhost only) are chosen so NELA runs next to ERIKA's local stack:
+# Postgres 5442, S3 (SeaweedFS) 9100, nela-api 8180, nela-web 3100. Override with NELA_*_PORT.
+# All credentials in this file are DEV-ONLY.
+#
+# The app build needs ERIKA's invoice-core (ADR 0003): set NELA_INVOICE_CORE_DIR if your ERIKA
+# checkout isn't at ../../../../../ERIKA/02-Impl/erika/invoice-core relative to this file.
+name: nela
+
+services:
+  postgres:
+    image: postgres:16.15-alpine
+    environment:
+      POSTGRES_DB: nela
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_dev
+    ports: ["127.0.0.1:${NELA_PG_PORT:-5442}:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/01-roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nela"]
+      interval: 5s
+      retries: 20
+
+  s3:
+    image: chrislusf/seaweedfs:4.50
+    command: mini -dir=/data -s3.config=/etc/seaweedfs/s3.json
+    ports: ["127.0.0.1:${NELA_S3_PORT:-9100}:8333"]
+    volumes:
+      - s3data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 5s
+      retries: 30
+
+  # Creates the nela bucket, then exits.
+  s3-init:
+    image: amazon/aws-cli:2.27.0
+    depends_on:
+      s3: { condition: service_healthy }
+    environment:
+      AWS_ACCESS_KEY_ID: seaweed_admin
+      AWS_SECRET_ACCESS_KEY: seaweed_admin_dev
+      AWS_DEFAULT_REGION: eu-central-1
+      S3_ENDPOINT: http://s3:8333
+      BUCKET: nela
+    volumes: [./seaweedfs/init.sh:/init.sh:ro]
+    entrypoint: ["/bin/sh", "/init.sh"]
+
+  nela-api:
+    profiles: [app]
+    build:
+      context: ../..
+      dockerfile: infra/docker/backend.Dockerfile
+      additional_contexts:
+        invoice-core: ${NELA_INVOICE_CORE_DIR:-../../../../../ERIKA/02-Impl/erika/invoice-core}
+    image: nela-backend:local
+    environment: &backend-env
+      SPRING_PROFILES_ACTIVE: api,local
+      NELA_DB_URL: jdbc:postgresql://postgres:5432/nela?currentSchema=nela
+      NELA_S3_ENDPOINT: http://s3:8333
+      NELA_LOG_FORMAT: ecs
+    ports: ["127.0.0.1:${NELA_API_PORT:-8180}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      s3-init: { condition: service_completed_successfully }
+    healthcheck:
+      # The JRE image has no curl; bash's /dev/tcp is enough for a readiness probe.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf \"GET /actuator/health/readiness HTTP/1.0\r\n\r\n\" >&3 && grep -q UP <&3'"]
+      interval: 5s
+      retries: 30
+      start_period: 20s
+
+  nela-worker:
+    profiles: [app]
+    image: nela-backend:local
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: worker,local
+    depends_on:
+      nela-api: { condition: service_healthy }
+
+  nela-web:
+    profiles: [app]
+    build: { context: ../.., dockerfile: infra/docker/frontend.Dockerfile }
+    image: nela-frontend:local
+    environment:
+      NELA_API_INTERNAL_URL: http://nela-api:8080
+    ports: ["127.0.0.1:${NELA_WEB_PORT:-3100}:3000"]
+    depends_on:
+      nela-api: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  s3data:

@@ -1,0 +1,53 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// The calculation engine (Software Design §4, ADR 0001): a pure library. It must not depend on
+// Spring, a database, files, the network or the clock; CalcPurityTest enforces this.
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.spotless)
+    `java-library`
+}
+
+group = "de.nela"
+version = providers.environmentVariable("NELA_VERSION").getOrElse("0.1.0-SNAPSHOT")
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+kotlin {
+    // Every public declaration is deliberate: the engine is released as a versioned library.
+    explicitApi()
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_21
+        freeCompilerArgs.add("-Xjsr305=strict")
+    }
+}
+
+dependencies {
+    // Deliberately empty: only the Kotlin standard library.
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
+    testImplementation(libs.kotest.property)
+    testImplementation(libs.archunit)
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint(libs.versions.ktlint.get())
+    }
+}
+
+tasks.check { dependsOn(tasks.spotlessCheck) }

@@ -1,0 +1,41 @@
+# NELA – Build plan
+
+The full plan (14 stages, exit gates, traceability) is the shared document
+[NELA – Build Plan](https://claude.ai/artifact/1sxTk1yZthC1rQXDy5NDj8). This file tracks the status in the repository.
+
+| Stage | Content | Target | Status |
+| --- | --- | --- | --- |
+| 1 | Foundations and walking skeleton | Dec 2026 – mid Jan 2027 | Done locally; staging deploy waits for the one-time set-up |
+| 2 | Calculation engine core (`nela-calc`) | mid Jan – Mar 2027 | Not started |
+| 3 | Rule sets and reference cases | Apr 2027 | Not started |
+| 4 | Accounts, property and tenancy setup | May 2027 | Not started |
+| 5 | Cost entry and receipts | Jun 2027 | Not started |
+| 6 | Calculation, heating import and draft review | Jul 2027 | Not started |
+| 7 | Finalise, PDFs and delivery | Aug 2027 | Not started |
+| 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Not started |
+| 9 | ERIKA link | Oct 2027 | Not started |
+| 10 | Production readiness | Oct 2027 | Not started |
+| 11 | Beta | Nov – Dec 2027 | Not started |
+| 12 | Launch and first season | Jan – May 2028 | Not started |
+| 13 | Release 1.1 | Jun – Oct 2028 | Not started |
+| 14 | Release 2 | Nov 2028 – Jan 2029 | Not started |
+
+## Stage 1 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| A request reaches `nela-api`, writes to the `nela` database and bucket, and a worker job runs | `WalkingSkeletonIT`; local stack: `/api/v1/health` UP through nela-web, worker log "Startup probe … processed", probe object in the bucket |
+| ERIKA's credentials can't open NELA's database or bucket, and the reverse | `NeighbourIsolationIT` (simulated ERIKA on the same PostgreSQL and S3); `create-nela.sql` prints `f \| f` |
+| Modulith and RLS tests green | `ModularityTest`, `TenancyDatabaseIT`, `DatabaseRolesIT` |
+| `nela-calc` has no Spring, database or clock dependency | `CalcPurityTest` (checked to fail on `LocalDate.now()` and `java.sql`) |
+| Wizard shell, German texts, accessible from 375 px | Playwright `skeleton.spec.ts` with axe (WCAG 2.1 AA), desktop and 375 px |
+| CI/CD from ERIKA's templates | `.github/workflows/ci.yml`; first run needs the GitHub secrets in `docs/ops/staging.md` |
+
+## Deviations from the plan
+
+- **`platform-commons` does not exist as a library.** NELA adapts ERIKA's platform code into `de.nela.platform`
+  (ADR 0002). ERIKA is unchanged.
+- **`Idempotency-Key` and ETags** are listed as Stage 1 conventions; they arrive with the first endpoints that
+  create or edit records (Stage 4), together with their tests. The contract already states them.
+- **Staging deploy** needs the one-time set-up in `docs/ops/staging.md`, including two small changes in ERIKA's
+  staging files (Caddy import and mount). These are deliberately not made from NELA.

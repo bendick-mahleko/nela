@@ -1,0 +1,17 @@
+# Local development against infra/local/compose.yml. DEV-ONLY credentials.
+spring:
+  datasource:
+    password: ${NELA_DB_APP_PASSWORD:nela_app_dev}
+  flyway:
+    password: ${NELA_DB_OWNER_PASSWORD:nela_owner_dev}
+
+logging:
+  structured:
+    format:
+      console: ${NELA_LOG_FORMAT:}
+
+nela:
+  storage:
+    endpoint: ${NELA_S3_ENDPOINT:http://localhost:9100}
+    access-key: ${NELA_S3_ACCESS_KEY:nela-dev}
+    secret-key: ${NELA_S3_SECRET_KEY:nela-dev-secret}
