@@ -5,12 +5,27 @@ spring:
   flyway:
     password: ${NELA_DB_OWNER_PASSWORD:nela_owner_dev}
 
+  mail:
+    properties:
+      "[mail.smtp.starttls.enable]": false
+
 logging:
   structured:
     format:
       console: ${NELA_LOG_FORMAT:}
 
+server:
+  servlet:
+    session:
+      cookie:
+        # Plain http on localhost.
+        secure: false
+
 nela:
+  identity:
+    # DEV-ONLY key. Production: generate with `openssl rand -base64 32`, keep it secret.
+    totp-encryption-key: ${NELA_TOTP_ENCRYPTION_KEY:ZGV2LW9ubHktbmVsYS10b3RwLWtleS0zMi1ieXRlcyE=}
+    secure-cookies: false
   storage:
     endpoint: ${NELA_S3_ENDPOINT:http://localhost:9100}
     access-key: ${NELA_S3_ACCESS_KEY:nela-dev}

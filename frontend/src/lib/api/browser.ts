@@ -1,0 +1,56 @@
+import createClient, { type Middleware } from "openapi-fetch";
+import type { components, paths } from "./schema";
+
+/**
+ * Typed client for calls from the browser (client components). Same origin: /api/v1 is forwarded to
+ * nela-api (src/proxy.ts locally, Caddy in staging and production), so the session cookie stays
+ * first-party. State-changing requests carry the CSRF token: the back end sets the `XSRF-TOKEN`
+ * cookie, we echo it in the `X-XSRF-TOKEN` header (as in ERIKA).
+ */
+export type Problem = components["schemas"]["Problem"];
+export type Session = components["schemas"]["Session"];
+export type Property = components["schemas"]["Property"];
+export type PropertyInput = components["schemas"]["PropertyInput"];
+export type RentalUnit = components["schemas"]["RentalUnit"];
+export type RentalUnitInput = components["schemas"]["RentalUnitInput"];
+export type Tenancy = components["schemas"]["Tenancy"];
+export type TenancyInput = components["schemas"]["TenancyInput"];
+export type Prepayment = components["schemas"]["Prepayment"];
+export type CostCategory = components["schemas"]["CostCategory"];
+export type Member = components["schemas"]["Member"];
+export type Invitation = components["schemas"]["Invitation"];
+
+function readCookie(name: string): string | undefined {
+  return document.cookie
+    .split("; ")
+    .find((c) => c.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+}
+
+const csrf: Middleware = {
+  async onRequest({ request }) {
+    if (request.method === "GET") return request;
+    let token = readCookie("XSRF-TOKEN");
+    if (!token) {
+      // GET /auth/session sets the cookie.
+      await fetch("/api/v1/auth/session", { credentials: "same-origin" });
+      token = readCookie("XSRF-TOKEN");
+    }
+    if (token) request.headers.set("X-XSRF-TOKEN", decodeURIComponent(token));
+    return request;
+  },
+};
+
+export const browserApi = createClient<paths>({ baseUrl: "/api/v1", credentials: "same-origin" });
+browserApi.use(csrf);
+
+/** Stable error code from a problem response, or "generic" if there is none. */
+export function problemCode(error: unknown): string {
+  if (error && typeof error === "object" && "code" in error && typeof error.code === "string") return error.code;
+  return "generic";
+}
+
+/** A fresh Idempotency-Key for POST requests that create something. */
+export function idempotencyKey(): string {
+  return crypto.randomUUID();
+}

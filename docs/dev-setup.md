@@ -25,6 +25,7 @@ NELA's local stack uses its own ports so it can run next to ERIKA's:
 | S3 (SeaweedFS) | 9100 |
 | nela-api | 8180 (management 8181 inside the container only) |
 | nela-web | 3100 |
+| Mailpit (local mail) | SMTP 1035, UI http://localhost:8035 |
 
 ## Commands
 
@@ -49,3 +50,9 @@ E2E_BASE_URL=http://localhost:3100 E2E_EXPECT_API=true pnpm test:e2e   # from fr
 ```
 
 All credentials in `infra/local/` and `application-local.yml` are development-only.
+
+Every email NELA sends locally (address confirmation, password reset, invitations) lands in Mailpit.
+
+Stage 4 added the PostgreSQL extension `btree_gist` to the database bootstrap. A local database created before
+Stage 4 doesn't have it: recreate it with `docker compose -f infra/local/compose.yml down -v` (this deletes the
+local test data).

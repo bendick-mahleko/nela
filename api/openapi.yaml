@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.1.0
+  version: 0.4.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -9,15 +9,20 @@ info:
 
     Conventions (Software Design §7, taken over from ERIKA):
     - Base path `/api/v1`, JSON, UTF-8, ISO 8601 dates.
-    - Money as decimal strings ("1234.50"), never floating-point numbers.
+    - Money and areas as decimal strings ("1234.50"), never floating-point numbers.
     - The landlord account comes from the session, never from the URL or the body.
-    - Cursor pagination for lists.
+    - Lists of a landlord's master data are small (at most 10 units) and are not paginated.
     - Errors are RFC 9457 problem details with a stable `code`.
-    - `Idempotency-Key` header on POST requests that create or send something.
-    - ETags (`If-Match`) on editable records.
+    - `Idempotency-Key` header on POST requests that create something.
+    - `ETag` on editable records; changes send `If-Match` (412 VERSION_CONFLICT on a stale version).
 
-    Authentication arrives in Stage 4 (server-side session cookie `NELA_SESSION`, optional
-    TOTP). Until then every operation except `GET /health` is refused.
+    Authentication: server-side session cookie `NELA_SESSION` after the password and, if the
+    user turned it on, a TOTP code. State-changing requests need the CSRF token: read the
+    `XSRF-TOKEN` cookie (set by `GET /auth/session`) and send it in the `X-XSRF-TOKEN` header.
+
+    Roles (Requirements §2): OWNER may do everything; HELPER (spouse, family member, part-time
+    manager) enters master data and costs but has no access to billing, members or deletion of
+    the account.
 servers:
   - url: /api/v1
 security:
@@ -25,6 +30,16 @@ security:
 tags:
   - name: system
     description: Operational endpoints
+  - name: auth
+    description: Sign-up, email verification, sign-in with optional 2FA, password reset (AC-03, NF-05)
+  - name: me
+    description: The signed-in user's own security settings
+  - name: account
+    description: The landlord account, its users and invitations (AC-03)
+  - name: properties
+    description: Properties and their units (PT-01, PT-02, UC-01)
+  - name: tenancies
+    description: Tenancies, prepayments and the cost items agreed in the lease (PT-03, PT-04, UC-02)
 paths:
   /health:
     get:
@@ -50,13 +65,749 @@ paths:
                 $ref: "#/components/schemas/Health"
         default:
           $ref: "#/components/responses/Problem"
+
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: Current sign-in state (also sets the XSRF-TOKEN cookie)
+      security: []
+      responses:
+        "200":
+          description: The sign-in state of this browser.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/signup-policy:
+    get:
+      tags: [auth]
+      operationId: getSignupPolicy
+      summary: Version of the terms and data-processing agreement a new account accepts
+      security: []
+      responses:
+        "200":
+          description: The current terms version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupPolicy"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/signup:
+    post:
+      tags: [auth]
+      operationId: signUp
+      summary: Create an account (or join one with an invitation)
+      description: |
+        Creates the user, the landlord account and the OWNER membership, records the accepted
+        terms and data-processing agreement (NF-04) and sends a verification email. With
+        `invitationToken` the user joins the inviting account as HELPER instead. An address that
+        is already registered gets an email instead; the answer is the same (no enumeration).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+            example:
+              email: anna@example.org
+              password: lange-sichere-passphrase
+              displayName: Anna Beispiel
+              accountName: Haus Lindenstraße
+              termsAccepted: true
+              termsVersion: "2027-05"
+      responses:
+        "202":
+          description: Accepted; check your email.
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/verify-email:
+    post:
+      tags: [auth]
+      operationId: verifyEmail
+      summary: Confirm the email address with the link's token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+            example:
+              token: Xb3w9nqT1pVYk2mZ4cA8dLfHs0uJ7eRgQ5oNiWtCyE6
+      responses:
+        "204":
+          description: Email confirmed.
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: logIn
+      summary: Password step
+      description: Signs in, or asks for the second factor if the user turned 2FA on.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            example:
+              email: anna@example.org
+              password: lange-sichere-passphrase
+      responses:
+        "200":
+          description: Signed in or waiting for the second factor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/login/second-factor:
+    post:
+      tags: [auth]
+      operationId: logInSecondFactor
+      summary: Second step with a TOTP code or a recovery code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactorRequest"
+            example:
+              code: "123456"
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logOut
+      summary: Sign out
+      security: []
+      responses:
+        "204":
+          description: Signed out.
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/password-reset:
+    post:
+      tags: [auth]
+      operationId: requestPasswordReset
+      summary: Send a password-reset link (same answer whether or not the address exists)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+            example:
+              email: anna@example.org
+      responses:
+        "202":
+          description: Accepted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /auth/password-reset/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmPasswordReset
+      summary: Set a new password with the link's token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirm"
+            example:
+              token: Xb3w9nqT1pVYk2mZ4cA8dLfHs0uJ7eRgQ5oNiWtCyE6
+              newPassword: eine-neue-lange-passphrase
+      responses:
+        "204":
+          description: Password changed; all sessions ended.
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /me/totp:
+    post:
+      tags: [me]
+      operationId: startTotpEnrolment
+      summary: Start turning on 2FA (returns the secret for the authenticator app)
+      responses:
+        "200":
+          description: Secret and otpauth URI for a QR code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpEnrolment"
+        default:
+          $ref: "#/components/responses/Problem"
+  /me/totp/confirm:
+    post:
+      tags: [me]
+      operationId: confirmTotpEnrolment
+      summary: Confirm the first code; 2FA is on and the recovery codes are shown once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TotpConfirmRequest"
+            example:
+              code: "123456"
+      responses:
+        "200":
+          description: 2FA is on.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+        default:
+          $ref: "#/components/responses/Problem"
+  /me/totp/disable:
+    post:
+      tags: [me]
+      operationId: disableTotp
+      summary: Turn 2FA off (needs the password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordConfirmation"
+            example:
+              password: lange-sichere-passphrase
+      responses:
+        "204":
+          description: 2FA is off.
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /account:
+    get:
+      tags: [account]
+      operationId: getAccount
+      summary: The landlord account
+      responses:
+        "200":
+          description: The account.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [account]
+      operationId: updateAccount
+      summary: Rename the account (OWNER)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountUpdate"
+            example:
+              name: Haus Lindenstraße 5
+      responses:
+        "200":
+          description: Updated.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        default:
+          $ref: "#/components/responses/Problem"
+  /account/members:
+    get:
+      tags: [account]
+      operationId: listMembers
+      summary: Users of the account
+      responses:
+        "200":
+          description: Members.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+        default:
+          $ref: "#/components/responses/Problem"
+  /account/members/{userId}:
+    delete:
+      tags: [account]
+      operationId: removeMember
+      summary: Remove a helper (OWNER)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Removed; the helper's sessions end.
+        default:
+          $ref: "#/components/responses/Problem"
+  /account/invitations:
+    get:
+      tags: [account]
+      operationId: listInvitations
+      summary: Open invitations (OWNER)
+      responses:
+        "200":
+          description: Invitations not yet accepted.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invitation"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [account]
+      operationId: inviteHelper
+      summary: Invite a helper by email (OWNER)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationRequest"
+            example:
+              email: bernd@example.org
+      responses:
+        "201":
+          description: Invitation sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invitation"
+        default:
+          $ref: "#/components/responses/Problem"
+  /invitations/{token}:
+    get:
+      tags: [account]
+      operationId: previewInvitation
+      summary: What an invitation link is for (no sign-in needed)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/InvitationToken"
+      responses:
+        "200":
+          description: The invitation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationPreview"
+        default:
+          $ref: "#/components/responses/Problem"
+  /invitations/{token}/accept:
+    post:
+      tags: [account]
+      operationId: acceptInvitation
+      summary: Join the inviting account with the signed-in user (same email address)
+      parameters:
+        - $ref: "#/components/parameters/InvitationToken"
+      responses:
+        "200":
+          description: Joined; the session switches to the joined account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /properties:
+    get:
+      tags: [properties]
+      operationId: listProperties
+      summary: The account's properties
+      responses:
+        "200":
+          description: Properties.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [properties]
+      operationId: createProperty
+      summary: Create a property (PT-01)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropertyInput"
+            example:
+              street: Lindenstraße 5
+              postalCode: "04109"
+              city: Leipzig
+              totalLivingArea: "210.00"
+              heatingType: CENTRAL
+              energySource: ERDGAS
+              heatingInstalledOn: "2012-10-01"
+      responses:
+        "201":
+          description: Created.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        default:
+          $ref: "#/components/responses/Problem"
+  /properties/{propertyId}:
+    parameters:
+      - $ref: "#/components/parameters/PropertyId"
+    get:
+      tags: [properties]
+      operationId: getProperty
+      summary: A property with its area check
+      responses:
+        "200":
+          description: The property.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [properties]
+      operationId: updateProperty
+      summary: Change a property (autosave)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropertyInput"
+            example:
+              street: Lindenstraße 5
+              postalCode: "04109"
+              city: Leipzig
+              totalLivingArea: "212.50"
+      responses:
+        "200":
+          description: Updated.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [properties]
+      operationId: deleteProperty
+      summary: Delete a property without units (OWNER)
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /properties/{propertyId}/units:
+    parameters:
+      - $ref: "#/components/parameters/PropertyId"
+    get:
+      tags: [properties]
+      operationId: listUnits
+      summary: Units of a property
+      responses:
+        "200":
+          description: Units, ordered as entered.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RentalUnit"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [properties]
+      operationId: createUnit
+      summary: Add a unit (PT-02)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentalUnitInput"
+            example:
+              name: Erdgeschoss links
+              floor: EG
+              livingArea: "72.00"
+              occupants: 2
+      responses:
+        "201":
+          description: Created.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentalUnit"
+        default:
+          $ref: "#/components/responses/Problem"
+  /units/{unitId}:
+    parameters:
+      - $ref: "#/components/parameters/UnitId"
+    patch:
+      tags: [properties]
+      operationId: updateUnit
+      summary: Change a unit (autosave)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentalUnitInput"
+            example:
+              name: Erdgeschoss links
+              livingArea: "72.50"
+              occupants: 2
+      responses:
+        "200":
+          description: Updated.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentalUnit"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [properties]
+      operationId: deleteUnit
+      summary: Delete a unit without tenancies
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /units/{unitId}/tenancies:
+    parameters:
+      - $ref: "#/components/parameters/UnitId"
+    get:
+      tags: [tenancies]
+      operationId: listTenancies
+      summary: Tenancies of a unit, oldest first
+      responses:
+        "200":
+          description: Tenancies.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tenancy"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [tenancies]
+      operationId: createTenancy
+      summary: Add a tenancy (PT-03); overlapping tenancies in one unit are rejected
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenancyInput"
+            example:
+              tenantNames: [Clara Muster]
+              correspondenceAddress: Lindenstraße 5, 04109 Leipzig
+              startDate: "2025-01-01"
+              prepayments:
+                - validFrom: "2025-01-01"
+                  operatingCosts: "150.00"
+                  heating: "90.00"
+      responses:
+        "201":
+          description: Created.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenancy"
+        default:
+          $ref: "#/components/responses/Problem"
+  /tenancies/{tenancyId}:
+    parameters:
+      - $ref: "#/components/parameters/TenancyId"
+    get:
+      tags: [tenancies]
+      operationId: getTenancy
+      summary: A tenancy with its prepayments and agreed items
+      responses:
+        "200":
+          description: The tenancy.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenancy"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [tenancies]
+      operationId: updateTenancy
+      summary: Change a tenancy (autosave); prepayments and agreed items are replaced as a whole
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenancyInput"
+            example:
+              tenantNames: [Clara Muster]
+              startDate: "2025-01-01"
+              endDate: "2027-04-30"
+              prepayments:
+                - validFrom: "2025-01-01"
+                  operatingCosts: "150.00"
+                  heating: "90.00"
+      responses:
+        "200":
+          description: Updated.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenancy"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [tenancies]
+      operationId: deleteTenancy
+      summary: Delete a tenancy entered by mistake
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+
 components:
   securitySchemes:
     session:
       type: apiKey
       in: cookie
       name: NELA_SESSION
-      description: Server-side session (Stage 4).
+      description: Server-side session.
+  headers:
+    ETag:
+      description: Version of the record; send it back in If-Match to change it.
+      schema:
+        type: string
+        examples: ['"3"']
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A unique key per creation (e.g. a UUID); a retry with the same key returns the first result.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: The ETag of the version being changed.
+      schema:
+        type: string
+    PropertyId:
+      name: propertyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UnitId:
+      name: unitId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TenancyId:
+      name: tenancyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationToken:
+      name: token
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9_-]{43}$"
   responses:
     Problem:
       description: Error as RFC 9457 problem details.
@@ -126,5 +877,440 @@ components:
           format: uri-reference
         code:
           type: string
-          description: Stable error code, e.g. VALIDATION_FAILED, UNAUTHORIZED.
+          description: Stable error code, e.g. VALIDATION_FAILED, TENANCY_OVERLAP.
           examples: ["VALIDATION_FAILED"]
+
+    Role:
+      type: string
+      description: OWNER may do everything; HELPER enters data but has no billing, members or account deletion.
+      enum: [OWNER, HELPER]
+    SessionState:
+      type: string
+      enum: [ANONYMOUS, SECOND_FACTOR_REQUIRED, AUTHENTICATED]
+    SessionUser:
+      type: object
+      required: [id, email, displayName, totpEnabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        displayName:
+          type: string
+        totpEnabled:
+          type: boolean
+    SessionAccount:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    Session:
+      type: object
+      required: [state]
+      properties:
+        state:
+          $ref: "#/components/schemas/SessionState"
+        user:
+          $ref: "#/components/schemas/SessionUser"
+        account:
+          $ref: "#/components/schemas/SessionAccount"
+        role:
+          $ref: "#/components/schemas/Role"
+    SignupPolicy:
+      type: object
+      required: [termsVersion]
+      properties:
+        termsVersion:
+          type: string
+          description: Version of the terms and the data-processing agreement (AVV) a new account accepts.
+          examples: ["2027-05"]
+    SignupRequest:
+      type: object
+      required: [email, password, displayName, termsAccepted, termsVersion]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 12
+          maxLength: 200
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        accountName:
+          type: string
+          maxLength: 120
+          description: Name of the new account; required unless invitationToken is given.
+        termsAccepted:
+          type: boolean
+          description: Terms of use and data-processing agreement (AVV) accepted.
+        termsVersion:
+          type: string
+          maxLength: 40
+        invitationToken:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{43}$"
+    TokenRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 10
+          maxLength: 200
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          maxLength: 200
+    SecondFactorRequest:
+      type: object
+      description: Either a code from the authenticator app or a recovery code.
+      properties:
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+        recoveryCode:
+          type: string
+          maxLength: 40
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+    PasswordResetConfirm:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token:
+          type: string
+          minLength: 10
+          maxLength: 200
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 200
+    PasswordConfirmation:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          maxLength: 200
+    TotpEnrolment:
+      type: object
+      required: [secret, otpauthUri]
+      properties:
+        secret:
+          type: string
+          description: Base32 secret for manual entry.
+        otpauthUri:
+          type: string
+          description: otpauth:// URI for a QR code.
+    TotpConfirmRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+    RecoveryCodes:
+      type: object
+      required: [codes]
+      properties:
+        codes:
+          type: array
+          items:
+            type: string
+    Account:
+      type: object
+      required: [id, name, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+          format: int32
+    AccountUpdate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    Member:
+      type: object
+      required: [userId, displayName, email, role]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    InvitationRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    Invitation:
+      type: object
+      required: [id, email, role, expiresAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        expiresAt:
+          type: string
+          format: date-time
+    InvitationState:
+      type: string
+      enum: [VALID, EXPIRED, USED]
+    InvitationPreview:
+      type: object
+      required: [accountName, email, state]
+      properties:
+        accountName:
+          type: string
+        email:
+          type: string
+        state:
+          $ref: "#/components/schemas/InvitationState"
+
+    Decimal2:
+      type: string
+      description: Non-negative decimal with up to two places, e.g. "72.50".
+      pattern: "^[0-9]{1,9}(\\.[0-9]{1,2})?$"
+    Decimal4:
+      type: string
+      description: Non-negative decimal with up to four places.
+      pattern: "^[0-9]{1,9}(\\.[0-9]{1,4})?$"
+    AreaCheckStatus:
+      type: string
+      description: MISMATCH when the units' living areas don't add up to the property's total (PT-02).
+      enum: [OK, MISMATCH]
+    AreaCheck:
+      type: object
+      required: [unitsLivingArea, difference, status]
+      properties:
+        unitsLivingArea:
+          $ref: "#/components/schemas/Decimal2"
+        difference:
+          type: string
+          description: Units' sum minus the total; may be negative.
+          examples: ["-2.50"]
+        status:
+          $ref: "#/components/schemas/AreaCheckStatus"
+    HeatingType:
+      type: string
+      enum: [CENTRAL, FLOOR, DISTRICT, NONE]
+    EnergySource:
+      type: string
+      description: Codes of the rule set's energy-source table (CO2-priced or not, BR-07).
+      enum: [ERDGAS, HEIZOEL, FLUESSIGGAS, FERNWAERME, KOHLE, HOLZ_PELLETS, WAERMEPUMPE, STROM]
+    PropertyInput:
+      type: object
+      required: [street, postalCode, city, totalLivingArea]
+      properties:
+        street:
+          type: string
+          minLength: 1
+          maxLength: 120
+        postalCode:
+          type: string
+          pattern: "^[0-9]{5}$"
+        city:
+          type: string
+          minLength: 1
+          maxLength: 80
+        totalLivingArea:
+          $ref: "#/components/schemas/Decimal2"
+        heatingType:
+          $ref: "#/components/schemas/HeatingType"
+        energySource:
+          $ref: "#/components/schemas/EnergySource"
+        heatingInstalledOn:
+          type: string
+          format: date
+          description: Installation date of the heating system (decides the CO2 model, BR-08).
+    Property:
+      allOf:
+        - $ref: "#/components/schemas/PropertyInput"
+        - type: object
+          required: [id, version, unitCount, areaCheck]
+          properties:
+            id:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              format: int32
+            unitCount:
+              type: integer
+              format: int32
+            areaCheck:
+              $ref: "#/components/schemas/AreaCheck"
+    RentalUnitInput:
+      type: object
+      required: [name, livingArea, occupants]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        floor:
+          type: string
+          maxLength: 40
+        livingArea:
+          $ref: "#/components/schemas/Decimal2"
+        occupants:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 30
+        ownershipShare:
+          $ref: "#/components/schemas/Decimal4"
+        customKeys:
+          type: object
+          description: 'Values of custom allocation keys by name, e.g. {"Aufzug": "1"}.'
+          maxProperties: 10
+          additionalProperties:
+            $ref: "#/components/schemas/Decimal4"
+    RentalUnit:
+      allOf:
+        - $ref: "#/components/schemas/RentalUnitInput"
+        - type: object
+          required: [id, propertyId, version]
+          properties:
+            id:
+              type: string
+              format: uuid
+            propertyId:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              format: int32
+    CostCategory:
+      type: string
+      description: Cost categories of § 2 BetrKV and the non-passable kinds (nela-calc CostCategory).
+      enum:
+        - GRUNDSTEUER
+        - WASSERVERSORGUNG
+        - ENTWAESSERUNG
+        - HEIZUNG
+        - WARMWASSER
+        - HEIZUNG_UND_WARMWASSER
+        - AUFZUG
+        - STRASSENREINIGUNG_MUELL
+        - GEBAEUDEREINIGUNG_UNGEZIEFER
+        - GARTENPFLEGE
+        - BELEUCHTUNG
+        - SCHORNSTEINREINIGUNG
+        - VERSICHERUNG
+        - HAUSWART
+        - ANTENNE_BREITBAND
+        - KABELFERNSEHEN
+        - WAESCHEPFLEGE
+        - SONSTIGE
+        - INSTANDHALTUNG
+        - VERWALTUNG
+        - BANKGEBUEHREN
+        - RUECKLAGE
+        - ABSCHREIBUNG
+    Prepayment:
+      type: object
+      required: [validFrom, operatingCosts, heating]
+      properties:
+        validFrom:
+          type: string
+          format: date
+        operatingCosts:
+          $ref: "#/components/schemas/Decimal2"
+        heating:
+          $ref: "#/components/schemas/Decimal2"
+    TenancyInput:
+      type: object
+      required: [tenantNames, startDate, prepayments]
+      properties:
+        tenantNames:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 120
+        correspondenceAddress:
+          type: string
+          maxLength: 300
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        occupants:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 30
+          description: Persons during this tenancy; absent = the unit's number.
+        prepayments:
+          type: array
+          maxItems: 60
+          items:
+            $ref: "#/components/schemas/Prepayment"
+        agreedItems:
+          type: array
+          description: Cost categories the lease allows to be passed on; absent = all BetrKV items (PT-04).
+          items:
+            $ref: "#/components/schemas/CostCategory"
+    Tenancy:
+      allOf:
+        - $ref: "#/components/schemas/TenancyInput"
+        - type: object
+          required: [id, unitId, version]
+          properties:
+            id:
+              type: string
+              format: uuid
+            unitId:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              format: int32

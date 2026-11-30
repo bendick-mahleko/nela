@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import createClient from "openapi-fetch";
 import type { components, paths } from "./schema";
 
@@ -15,6 +16,7 @@ export const api = createClient<paths>({ baseUrl });
 
 export type Health = components["schemas"]["Health"];
 export type HealthStatus = components["schemas"]["HealthStatus"];
+export type Session = components["schemas"]["Session"];
 
 /** Fetches /health. Returns null if the API can't be reached at all. */
 export async function fetchHealth(): Promise<Health | null> {
@@ -31,3 +33,24 @@ export async function fetchHealth(): Promise<Health | null> {
     return null;
   }
 }
+
+/** The browser's cookies, forwarded so the API sees the user's session (server components only). */
+async function sessionHeaders(): Promise<HeadersInit> {
+  const { cookies } = await import("next/headers");
+  const cookie = (await cookies()).toString();
+  return cookie ? { cookie } : {};
+}
+
+/** Sign-in state of the current browser; ANONYMOUS if the API can't be reached. Cached per request. */
+export const fetchSession = cache(async (): Promise<Session> => {
+  try {
+    const { data } = await api.GET("/auth/session", {
+      headers: await sessionHeaders(),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    return data ?? { state: "ANONYMOUS" };
+  } catch {
+    return { state: "ANONYMOUS" };
+  }
+});

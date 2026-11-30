@@ -21,19 +21,28 @@ import java.util.UUID
 class TenantContext(
     private val jdbc: JdbcClient,
 ) {
-    fun enterAccount(accountId: UUID) {
+    fun enterAccount(accountId: UUID) = set(ACCOUNT, accountId)
+
+    /** Lets the user see their own memberships before an account is chosen (sign-in only). */
+    fun enterUser(userId: UUID) = set(USER, userId)
+
+    private fun set(
+        name: String,
+        value: UUID,
+    ) {
         check(TransactionSynchronizationManager.isActualTransactionActive()) {
-            "Tenant scope ($ACCOUNT) needs an active transaction"
+            "Tenant scope ($name) needs an active transaction"
         }
         jdbc
             .sql("SELECT set_config(:name, :value, true)")
-            .param("name", ACCOUNT)
-            .param("value", accountId.toString())
+            .param("name", name)
+            .param("value", value.toString())
             .query(String::class.java)
             .single()
     }
 
     companion object {
         const val ACCOUNT = "app.account_id"
+        const val USER = "app.user_id"
     }
 }

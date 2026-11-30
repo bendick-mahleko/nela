@@ -68,6 +68,40 @@ class ProblemDetailsAdvice : ResponseEntityExceptionHandler() {
         return super.handleMethodArgumentNotValid(ex, headers, status, request)
     }
 
+    /** A body that isn't valid JSON for the contract (e.g. an unknown enum value): VALIDATION_FAILED. */
+    override fun handleHttpMessageNotReadable(
+        ex: org.springframework.http.converter.HttpMessageNotReadableException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? =
+        createResponseEntity(
+            problem(HttpStatus.BAD_REQUEST, "The request body is not valid.", "VALIDATION_FAILED"),
+            headers,
+            HttpStatus.BAD_REQUEST,
+            request,
+        )
+
+    /**
+     * A required header is missing: 428 PRECONDITION_REQUIRED for If-Match (Software Design §7, ETags),
+     * VALIDATION_FAILED for others (e.g. Idempotency-Key).
+     */
+    override fun handleServletRequestBindingException(
+        ex: org.springframework.web.bind.ServletRequestBindingException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val missing = (ex as? org.springframework.web.bind.MissingRequestHeaderException)?.headerName
+        val body =
+            if (missing.equals("If-Match", ignoreCase = true)) {
+                problem(HttpStatus.PRECONDITION_REQUIRED, "Send If-Match with the ETag you received.", "PRECONDITION_REQUIRED")
+            } else {
+                problem(HttpStatus.BAD_REQUEST, "A required header is missing.", "VALIDATION_FAILED")
+            }
+        return createResponseEntity(body, headers, HttpStatusCode.valueOf(body.status), request)
+    }
+
     /** Bean validation of a path, query or header parameter (e.g. `@Min` from the contract). */
     @ExceptionHandler(jakarta.validation.ConstraintViolationException::class)
     fun handleConstraintViolation(ex: jakarta.validation.ConstraintViolationException): ProblemDetail =

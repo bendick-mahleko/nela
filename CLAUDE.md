@@ -32,6 +32,13 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
   `current_account_id()` (`TenancyDatabaseIT`; system tables are listed there with a reason). The app role is
   `nela_app` (no DDL); migrations run as `nela_owner` and are expand-then-contract only.
 - Scope a transaction to an account only with `TenantContext.enterAccount`; never take the account from the request.
+  Signed-in requests already run in one tenant transaction (`TenantTransactionFilter`).
+- Roles (ADR 0007): OWNER-only paths are listed in `SecurityConfiguration`; add billing, finalising and sending there.
+  Tests sign in through real HTTP with `Accounts`/`TestClient` (cookies, CSRF) and read mails from Mailpit.
+- POSTs that create take an `Idempotency-Key` (`Idempotency.once`); edits need `If-Match` (`Etags`). Overlapping
+  tenancies are refused in the service and by the `tenancy_no_overlap` constraint.
+- Wizard forms autosave with `useAutosave` (NF-03); amounts are typed German ("150,00") and sent as decimal strings
+  (`lib/decimal.ts`).
 - Platform code is adapted from ERIKA (ADR 0002); each such file names its origin. Keep behaviour in step.
 - invoice-core comes from ERIKA's source at the commit in `invoice-core.pin` (ADR 0003).
 - Jobs: `JobHandler` implementations must be idempotent; enqueue inside the creating transaction.

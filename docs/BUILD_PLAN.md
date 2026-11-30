@@ -8,7 +8,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 1 | Foundations and walking skeleton | Dec 2026 – mid Jan 2027 | Done locally; staging deploy waits for the one-time set-up |
 | 2 | Calculation engine core (`nela-calc`) | mid Jan – Mar 2027 | Done (engine conventions in ADR 0005; ⚖ items for the Stage 3 review) |
 | 3 | Rule sets and reference cases | Apr 2027 | Done; lawyer review package ready, BR-08 question to send |
-| 4 | Accounts, property and tenancy setup | May 2027 | Not started |
+| 4 | Accounts, property and tenancy setup | May 2027 | Done (ADR 0007) |
 | 5 | Cost entry and receipts | Jun 2027 | Not started |
 | 6 | Calculation, heating import and draft review | Jul 2027 | Not started |
 | 7 | Finalise, PDFs and delivery | Aug 2027 | Not started |
@@ -57,11 +57,25 @@ degree days for unit results at a tenant change; the CO2 tables; the ⚖ items i
 
 Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 
+## Stage 4 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| A 3-unit property with two non-overlapping tenancies in one unit can be saved (PT-01, PT-03) | `PropertiesAndTenanciesIT`; Playwright `setup.spec.ts` in the browser |
+| An area difference shows a warning (PT-02) | Area check on the property (`OK`/`MISMATCH`), shown live in the wizard |
+| Items not agreed in the lease are stored (PT-04) | Lease checklist per tenancy; `agreedItems` |
+| A helper can't reach owner functions | `RolesIT` (members, invitations, account, deleting properties: 403) |
+| Closing the browser mid-step loses nothing (NF-03) | Autosave; Playwright reloads and finds every entry |
+| Sign-up with terms and AVV, verification, optional 2FA, reset (AC-03, NF-04, NF-05) | `AuthIT`, `AuditChainIT` |
+| Idempotency-Key and ETags (from Stage 1) | `PropertiesAndTenanciesIT` |
+
+186 back-end tests and 16 browser tests (desktop and 375 px, axe on every page) pass.
+
 ## Deviations from the plan
 
 - **`platform-commons` does not exist as a library.** NELA adapts ERIKA's platform code into `de.nela.platform`
   (ADR 0002). ERIKA is unchanged.
-- **`Idempotency-Key` and ETags** are listed as Stage 1 conventions; they arrive with the first endpoints that
-  create or edit records (Stage 4), together with their tests. The contract already states them.
+- **`Idempotency-Key` and ETags** moved from Stage 1 to Stage 4, with the first endpoints that create or edit records.
+- **Breached-password check** (ERIKA has it) moves to Stage 10 (security hardening).
 - **Staging deploy** needs the one-time set-up in `docs/ops/staging.md`, including two small changes in ERIKA's
   staging files (Caddy import and mount). These are deliberately not made from NELA.

@@ -5,13 +5,24 @@
     "skipToContent": "Zum Inhalt springen"
   },
   "Footer": {
-    "noLegalAdvice": "NELA ist ein Rechenwerkzeug und ersetzt keine Rechtsberatung."
+    "noLegalAdvice": "NELA ist ein Rechenwerkzeug und ersetzt keine Rechtsberatung.",
+    "terms": "Nutzungsbedingungen",
+    "dpa": "Auftragsverarbeitung",
+    "label": "Rechtliches"
+  },
+  "Nav": {
+    "label": "Hauptnavigation",
+    "statement": "Abrechnung",
+    "account": "Konto",
+    "login": "Anmelden",
+    "signup": "Registrieren",
+    "logout": "Abmelden"
   },
   "Home": {
     "title": "Ihre Betriebskostenabrechnung, Schritt für Schritt",
     "intro": "NELA führt Sie durch die jährliche Nebenkostenabrechnung für Ihre Mietwohnungen: vom Objekt über die Kosten bis zum fertigen Schreiben an Ihre Mieter.",
     "start": "Abrechnung beginnen",
-    "preview": "Diese Vorschau zeigt den Aufbau des Assistenten. Die einzelnen Schritte folgen in den nächsten Ausbaustufen."
+    "preview": "Objekt, Wohnungen und Mieter können Sie schon erfassen. Die weiteren Schritte folgen in den nächsten Ausbaustufen."
   },
   "Health": {
     "title": "Systemstatus",
@@ -24,6 +35,218 @@
     "worker": "Hintergrunddienst",
     "version": "Version {version}, Rechenkern {engineVersion}"
   },
+  "Errors": {
+    "INVALID_CREDENTIALS": "E-Mail-Adresse oder Passwort ist falsch.",
+    "EMAIL_NOT_VERIFIED": "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse. Den Link finden Sie in unserer E-Mail.",
+    "INVALID_CODE": "Der Code ist falsch oder abgelaufen.",
+    "RATE_LIMITED": "Zu viele Versuche. Bitte warten Sie einige Minuten.",
+    "INVALID_TOKEN": "Der Link ist ungültig oder abgelaufen.",
+    "WEAK_PASSWORD": "Das Passwort braucht mindestens 12 Zeichen und darf weder Ihre E-Mail-Adresse noch den Kontonamen enthalten.",
+    "TERMS_REQUIRED": "Bitte stimmen Sie den Nutzungsbedingungen und der Auftragsverarbeitung zu.",
+    "TERMS_OUTDATED": "Die Bedingungen wurden geändert. Bitte laden Sie die Seite neu.",
+    "ACCOUNT_NAME_REQUIRED": "Bitte geben Sie Ihrem Konto einen Namen.",
+    "INVITATION_OTHER_ACCOUNT": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
+    "INVITATION_INVALID": "Diese Einladung ist abgelaufen oder wurde schon angenommen.",
+    "ALREADY_MEMBER": "Diese Person gehört bereits zum Konto.",
+    "CURRENT_PASSWORD_WRONG": "Das Passwort ist falsch.",
+    "LOGIN_REQUIRED": "Bitte melden Sie sich erneut an.",
+    "VALIDATION_FAILED": "Bitte prüfen Sie Ihre Eingaben.",
+    "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+  },
+  "Login": {
+    "title": "Anmelden",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "code": "Code aus der Authenticator-App",
+    "codeHint": "Die sechs Ziffern, die Ihre App gerade anzeigt.",
+    "recovery": "Wiederherstellungscode",
+    "recoveryHint": "Einer der Codes, die Sie beim Einrichten erhalten haben, z. B. 7KQ4-M2XD-9PZA.",
+    "useRecovery": "Stattdessen einen Wiederherstellungscode verwenden",
+    "useCode": "Stattdessen den Code aus der App verwenden",
+    "confirm": "Bestätigen",
+    "forgot": "Passwort vergessen?",
+    "noAccount": "Noch kein Konto?",
+    "signup": "Jetzt registrieren"
+  },
+  "Signup": {
+    "title": "Konto anlegen",
+    "displayName": "Ihr Name",
+    "email": "E-Mail-Adresse",
+    "emailHint": "An diese Adresse schicken wir einen Link zur Bestätigung.",
+    "password": "Passwort",
+    "passwordHint": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken und sicher.",
+    "accountName": "Name des Kontos",
+    "accountNameHint": "Zum Beispiel der Name Ihres Hauses: „Haus Lindenstraße“.",
+    "terms": "Ich stimme den {terms} und der {dpa} zu.",
+    "termsLink": "Nutzungsbedingungen",
+    "dpaLink": "Vereinbarung zur Auftragsverarbeitung",
+    "submit": "Konto anlegen",
+    "done": "Fast geschafft: Wir haben Ihnen eine E-Mail geschickt. Bitte bestätigen Sie Ihre Adresse mit dem Link darin.",
+    "doneInvited": "Ihr Konto ist angelegt. Sie können sich jetzt anmelden.",
+    "haveAccount": "Sie haben schon ein Konto?",
+    "login": "Anmelden"
+  },
+  "Verify": {
+    "title": "E-Mail-Adresse bestätigen",
+    "working": "Wir bestätigen Ihre Adresse …",
+    "done": "Danke, Ihre E-Mail-Adresse ist bestätigt.",
+    "login": "Jetzt anmelden"
+  },
+  "Forgot": {
+    "title": "Passwort vergessen",
+    "intro": "Geben Sie Ihre E-Mail-Adresse ein. Wir schicken Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.",
+    "submit": "Link anfordern",
+    "done": "Wenn ein Konto zu dieser Adresse gehört, ist der Link unterwegs. Er ist eine Stunde gültig."
+  },
+  "Reset": {
+    "title": "Neues Passwort",
+    "password": "Neues Passwort",
+    "submit": "Passwort speichern",
+    "done": "Ihr Passwort ist geändert. Alle anderen Anmeldungen wurden beendet."
+  },
+  "Invitation": {
+    "title": "Einladung",
+    "intro": "Sie wurden eingeladen, bei „{account}“ mitzuhelfen. Als Helfer erfassen Sie Daten und Kosten; Abrechnung und Zahlung bleiben beim Kontoinhaber.",
+    "invalid": "Diese Einladung ist abgelaufen oder wurde schon angenommen.",
+    "accept": "Einladung annehmen",
+    "signupBelow": "Legen Sie dazu ein Konto mit der eingeladenen Adresse an:",
+    "orLogin": "Sie haben schon ein Konto? Melden Sie sich an und öffnen Sie den Link danach noch einmal."
+  },
+  "Account": {
+    "title": "Konto",
+    "twoFactor": "Zwei-Faktor-Anmeldung",
+    "twoFactorOn": "Die Zwei-Faktor-Anmeldung ist eingeschaltet.",
+    "twoFactorOff": "Schützen Sie Ihr Konto zusätzlich: Bei der Anmeldung fragt NELA dann auch nach einem Code aus einer Authenticator-App auf Ihrem Telefon. Wir empfehlen das.",
+    "enable": "Zwei-Faktor-Anmeldung einrichten",
+    "secretIntro": "Fügen Sie in Ihrer Authenticator-App ein Konto hinzu und geben Sie diesen Schlüssel ein (oder öffnen Sie den Link auf dem Telefon):",
+    "openInApp": "In der App öffnen",
+    "code": "Code aus der App",
+    "confirm": "Bestätigen und einschalten",
+    "recoveryIntro": "Ihre Wiederherstellungscodes. Bewahren Sie sie sicher auf: Jeder Code funktioniert einmal, falls Sie Ihr Telefon verlieren. Sie werden nur jetzt angezeigt.",
+    "disable": "Ausschalten",
+    "password": "Passwort zur Bestätigung",
+    "helpers": "Helfer",
+    "helpersIntro": "Helfer, zum Beispiel Ihr Partner oder eine Hausverwaltung, können Daten und Kosten erfassen. Abrechnen, bezahlen und Helfer verwalten können nur Sie.",
+    "inviteEmail": "E-Mail-Adresse des Helfers",
+    "invite": "Einladen",
+    "invited": "Eingeladen, noch nicht angenommen",
+    "remove": "Entfernen",
+    "roleOWNER": "Inhaber",
+    "roleHELPER": "Helfer",
+    "helperNote": "Sie sind als Helfer in diesem Konto. Helfer verwaltet der Kontoinhaber."
+  },
+  "Save": {
+    "saving": "Wird gespeichert …",
+    "saved": "Gespeichert",
+    "error": {
+      "VERSION_CONFLICT": "Jemand anderes hat das gerade geändert. Bitte laden Sie die Seite neu.",
+      "TENANCY_OVERLAP": "Dieses Mietverhältnis überschneidet sich mit einem anderen in derselben Wohnung.",
+      "TENANCY_ENDS_BEFORE_START": "Das Ende liegt vor dem Beginn.",
+      "VALIDATION_FAILED": "Bitte prüfen Sie die Eingaben.",
+      "UNAUTHORIZED": "Sie sind nicht mehr angemeldet. Bitte melden Sie sich erneut an.",
+      "generic": "Nicht gespeichert. Bitte versuchen Sie es noch einmal."
+    }
+  },
+  "Property": {
+    "heading": "Ihr Haus",
+    "street": "Straße und Hausnummer",
+    "postalCode": "Postleitzahl",
+    "city": "Ort",
+    "totalArea": "Gesamtwohnfläche (m²)",
+    "totalAreaHint": "Die Wohnfläche aller Wohnungen zusammen, wie im Mietvertrag oder in der Wohnflächenberechnung.",
+    "heatingType": "Heizung",
+    "heatingTypeHint": "Wie wird das Haus beheizt?",
+    "energySource": "Energieträger",
+    "energySourceHint": "Womit wird geheizt? Davon hängt die Aufteilung der CO2-Kosten ab.",
+    "installedOn": "Einbau der Heizung",
+    "installedOnHint": "Ungefähres Datum genügt. Für neuere Anlagen gelten ab 2028 andere CO2-Regeln.",
+    "choose": "Bitte wählen",
+    "heating": {
+      "CENTRAL": "Zentralheizung im Haus",
+      "FLOOR": "Etagenheizung je Wohnung",
+      "DISTRICT": "Fernwärme",
+      "NONE": "Keine gemeinsame Heizung"
+    },
+    "energy": {
+      "ERDGAS": "Erdgas",
+      "HEIZOEL": "Heizöl",
+      "FLUESSIGGAS": "Flüssiggas",
+      "FERNWAERME": "Fernwärme",
+      "KOHLE": "Kohle",
+      "HOLZ_PELLETS": "Holz oder Pellets",
+      "WAERMEPUMPE": "Wärmepumpe",
+      "STROM": "Strom (Direktheizung)"
+    },
+    "unitsHeading": "Wohnungen",
+    "unitsIntro": "Legen Sie jede vermietete Wohnung mit Wohnfläche und Personenzahl an.",
+    "unitName": "Bezeichnung",
+    "unitNameHint": "Zum Beispiel „Erdgeschoss links“.",
+    "floor": "Etage",
+    "livingArea": "Wohnfläche (m²)",
+    "occupants": "Personen",
+    "occupantsHint": "Wie viele Menschen wohnen dort? Wichtig für Kosten, die nach Personen verteilt werden.",
+    "addUnit": "Wohnung hinzufügen",
+    "deleteUnit": "Wohnung löschen",
+    "unitLabel": "Wohnung {number}",
+    "areaOk": "Die Wohnflächen der Wohnungen ergeben zusammen die Gesamtwohnfläche.",
+    "areaMismatch": "Die Wohnungen haben zusammen {units} m², das Haus {total} m². Bitte prüfen Sie die Flächen: Sonst werden Kosten falsch verteilt.",
+    "deleteBlocked": "Diese Wohnung hat Mietverhältnisse. Löschen Sie zuerst die Mietverhältnisse."
+  },
+  "Tenancies": {
+    "noUnits": "Legen Sie zuerst im Schritt „Objekt und Wohnungen“ Ihre Wohnungen an.",
+    "unitHeading": "{name}",
+    "none": "Noch kein Mietverhältnis erfasst.",
+    "add": "Mietverhältnis hinzufügen",
+    "tenancyLabel": "Mietverhältnis {number}",
+    "names": "Mieter",
+    "namesHint": "Alle Mieter laut Vertrag, durch Komma getrennt, z. B. „Clara Muster, Tom Muster“.",
+    "address": "Anschrift für Post",
+    "addressHint": "Wohin die Abrechnung geschickt wird. Leer lassen, wenn der Mieter in der Wohnung wohnt.",
+    "email": "E-Mail des Mieters (freiwillig)",
+    "start": "Mietbeginn",
+    "end": "Mietende",
+    "endHint": "Leer lassen, solange der Mieter dort wohnt.",
+    "occupants": "Personen (falls abweichend)",
+    "prepayments": "Monatliche Vorauszahlungen",
+    "prepaymentsHint": "Wie viel der Mieter monatlich für Betriebs- und Heizkosten zahlt. Bei einer Änderung eine neue Zeile ab dem Monat der Änderung anlegen.",
+    "validFrom": "Gültig ab",
+    "operating": "Betriebskosten (€)",
+    "heating": "Heizkosten (€)",
+    "addPrepayment": "Änderung der Vorauszahlung hinzufügen",
+    "removePrepayment": "Zeile entfernen",
+    "agreed": "Im Mietvertrag vereinbarte Kosten",
+    "agreedHint": "Umlegen dürfen Sie nur Kosten, die der Vertrag nennt. Entfernen Sie den Haken bei allem, was nicht vereinbart ist.",
+    "delete": "Mietverhältnis löschen",
+    "vacancy": "Leerstand: {from} bis {to}",
+    "vacantFrom": "Frei ab {from}"
+  },
+  "Categories": {
+    "GRUNDSTEUER": "Grundsteuer",
+    "WASSERVERSORGUNG": "Wasserversorgung",
+    "ENTWAESSERUNG": "Entwässerung",
+    "HEIZUNG": "Heizung",
+    "WARMWASSER": "Warmwasser",
+    "HEIZUNG_UND_WARMWASSER": "Heizung und Warmwasser",
+    "AUFZUG": "Aufzug",
+    "STRASSENREINIGUNG_MUELL": "Straßenreinigung und Müllbeseitigung",
+    "GEBAEUDEREINIGUNG_UNGEZIEFER": "Gebäudereinigung und Ungezieferbekämpfung",
+    "GARTENPFLEGE": "Gartenpflege",
+    "BELEUCHTUNG": "Beleuchtung",
+    "SCHORNSTEINREINIGUNG": "Schornsteinreinigung",
+    "VERSICHERUNG": "Sach- und Haftpflichtversicherung",
+    "HAUSWART": "Hauswart",
+    "ANTENNE_BREITBAND": "Gemeinschaftsantenne und Glasfasernetz",
+    "WAESCHEPFLEGE": "Einrichtungen für die Wäschepflege",
+    "SONSTIGE": "Sonstige Betriebskosten"
+  },
+  "Legal": {
+    "draft": "Entwurf: Dieser Text wird vor dem Start von einem Fachanwalt geprüft.",
+    "termsTitle": "Nutzungsbedingungen",
+    "termsBody": "NELA ist ein Rechenwerkzeug für Betriebskostenabrechnungen. NELA gibt keine Rechtsberatung. Für die Richtigkeit Ihrer Angaben und die rechtzeitige Zustellung der Abrechnung sind Sie selbst verantwortlich.",
+    "dpaTitle": "Vereinbarung zur Auftragsverarbeitung",
+    "dpaBody": "Sie sind für die Daten Ihrer Mieter verantwortlich (Verantwortlicher), NELA verarbeitet sie nur in Ihrem Auftrag (Auftragsverarbeiter). NELA speichert nur, was die Abrechnung braucht, ausschließlich in Rechenzentren in Deutschland, und gibt nichts an Dritte weiter."
+  },
   "Wizard": {
     "label": "Schritte der Abrechnung",
     "stepOf": "Schritt {current} von {total}",
@@ -35,11 +258,11 @@
     "steps": {
       "objekt": {
         "title": "Objekt und Wohnungen",
-        "help": "Adresse, Gesamtwohnfläche und Heizung des Hauses, dann jede Wohnung mit Wohnfläche und Personenzahl."
+        "help": "Adresse, Gesamtwohnfläche und Heizung des Hauses, dann jede Wohnung mit Wohnfläche und Personenzahl. Alles wird automatisch gespeichert."
       },
       "mieter": {
         "title": "Mieter und Vorauszahlungen",
-        "help": "Wer wohnte wann in welcher Wohnung, welche monatlichen Vorauszahlungen wurden vereinbart, und welche Kosten erlaubt der Mietvertrag?"
+        "help": "Wer wohnte wann in welcher Wohnung, welche monatlichen Vorauszahlungen wurden vereinbart, und welche Kosten erlaubt der Mietvertrag? Alles wird automatisch gespeichert."
       },
       "kosten": {
         "title": "Kosten und Belege",

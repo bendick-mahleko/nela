@@ -25,6 +25,9 @@ GRANT USAGE ON SCHEMA nela TO nela_app;
 ALTER ROLE nela_owner SET search_path = nela;
 ALTER ROLE nela_app   SET search_path = nela;
 
+-- Exclusion constraint for overlapping tenancies (V3, PT-03); extensions need a superuser.
+CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA nela;
+
 -- Proof of separation (expected: both false).
 SELECT has_database_privilege('erika_app', 'nela', 'CONNECT')  AS erika_app_can_open_nela,
        has_database_privilege('nela_app',  'erika', 'CONNECT') AS nela_app_can_open_erika;

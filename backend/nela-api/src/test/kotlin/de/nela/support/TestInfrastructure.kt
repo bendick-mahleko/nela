@@ -53,8 +53,13 @@ object TestInfrastructure {
             .withExposedPorts(S3_PORT)
             .waitingFor(Wait.forHttp("/healthz").forPort(S3_PORT))
 
+    private val mailpit: GenericContainer<*> =
+        GenericContainer("axllent/mailpit:v1.34.0")
+            .withExposedPorts(SMTP_PORT, MAILPIT_API_PORT)
+            .waitingFor(Wait.forHttp("/livez").forPort(MAILPIT_API_PORT))
+
     init {
-        Startables.deepStart(postgres, s3).join()
+        Startables.deepStart(postgres, s3, mailpit).join()
         createBuckets()
     }
 
@@ -66,6 +71,10 @@ object TestInfrastructure {
 
     val s3Endpoint: String
         get() = "http://${s3.host}:${s3.getMappedPort(S3_PORT)}"
+
+    /** Mailpit's HTTP API (messages received over SMTP). */
+    val mailpitApi: String
+        get() = "http://${mailpit.host}:${mailpit.getMappedPort(MAILPIT_API_PORT)}"
 
     /** Spring properties pointing the application at the containers. */
     fun properties(): Map<String, String> =
@@ -79,6 +88,14 @@ object TestInfrastructure {
             "nela.storage.access-key" to NELA_ACCESS_KEY,
             "nela.storage.secret-key" to NELA_SECRET_KEY,
             "nela.storage.bucket" to BUCKET,
+            "spring.mail.host" to mailpit.host,
+            "spring.mail.port" to mailpit.getMappedPort(SMTP_PORT).toString(),
+            "spring.mail.properties[mail.smtp.starttls.enable]" to "false",
+            "nela.identity.totp-encryption-key" to "ZGV2LW9ubHktbmVsYS10b3RwLWtleS0zMi1ieXRlcyE=",
+            "nela.identity.secure-cookies" to "false",
+            "server.servlet.session.cookie.secure" to "false",
+            // Every test client has its own IP (X-Forwarded-For), but the whole suite signs in a lot.
+            "nela.identity.login-rate-limit" to "1000",
         )
 
     fun register(registry: DynamicPropertyRegistry) {
@@ -119,4 +136,6 @@ object TestInfrastructure {
     }
 
     private const val S3_PORT = 8333
+    private const val SMTP_PORT = 1025
+    private const val MAILPIT_API_PORT = 8025
 }

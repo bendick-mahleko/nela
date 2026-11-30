@@ -1,18 +1,22 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PropertyStep } from "@/components/wizard/PropertyStep";
+import { TenanciesStep } from "@/components/wizard/TenanciesStep";
 import { WizardSteps } from "@/components/wizard/WizardSteps";
 import { stepIndex, wizardSteps } from "@/components/wizard/steps";
+import { requireSession } from "@/lib/requireSession";
 
 /**
- * One step of the statement wizard. Stage 1 is the shell: navigation, heading, help text and
- * back/next. The forms arrive with the stages named in steps.ts.
+ * One step of the statement wizard, behind sign-in. "objekt" and "mieter" have their forms
+ * (Stage 4); the other steps arrive with the stages named in steps.ts.
  */
 export default async function WizardStepPage({ params }: { params: Promise<{ schritt: string }> }) {
   const { schritt } = await params;
   const index = stepIndex(schritt);
   const step = wizardSteps[index];
   if (!step) notFound();
+  await requireSession(`/abrechnung/${step.slug}`);
 
   const t = await getTranslations("Wizard");
   const previous = wizardSteps[index - 1];
@@ -28,10 +32,16 @@ export default async function WizardStepPage({ params }: { params: Promise<{ sch
           {t(`steps.${step.slug}.title`)}
         </h1>
         <p className="max-w-prose text-slate-800">{t(`steps.${step.slug}.help`)}</p>
-        <div className="rounded border border-dashed border-slate-400 bg-slate-50 px-4 py-6 text-slate-800">
-          <p>{t("comingSoon")}</p>
-          <p className="text-sm text-slate-700">{t("plannedIn", { stage: step.stage })}</p>
-        </div>
+        {step.slug === "objekt" ? (
+          <PropertyStep />
+        ) : step.slug === "mieter" ? (
+          <TenanciesStep />
+        ) : (
+          <div className="rounded border border-dashed border-slate-400 bg-slate-50 px-4 py-6 text-slate-800">
+            <p>{t("comingSoon")}</p>
+            <p className="text-sm text-slate-700">{t("plannedIn", { stage: step.stage })}</p>
+          </div>
+        )}
       </section>
 
       <div className="flex flex-wrap justify-between gap-3">

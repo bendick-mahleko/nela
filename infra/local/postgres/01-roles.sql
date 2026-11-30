@@ -21,3 +21,7 @@ GRANT USAGE ON SCHEMA nela TO nela_app;
 
 ALTER ROLE nela_owner SET search_path = nela;
 ALTER ROLE nela_app   SET search_path = nela;
+
+-- Exclusion constraint for overlapping tenancies (V3, PT-03). Extensions need a superuser;
+-- the migration only uses it.
+CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA nela;

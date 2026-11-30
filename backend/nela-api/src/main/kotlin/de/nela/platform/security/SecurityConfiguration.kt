@@ -4,35 +4,60 @@ package de.nela.platform.security
 
 import de.nela.platform.runtime.RuntimeInstance
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.security.authorization.AuthorityAuthorizationManager
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository
+import org.springframework.security.web.context.SecurityContextRepository
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository
+import org.springframework.security.web.csrf.CsrfException
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * HTTP security for the API. Stage 1 baseline: deny by default.
- *
- * Only the public health endpoint and the actuator (on the separate management port, which the
- * reverse proxy doesn't route) are open; every other request gets 401 as RFC 9457 problem
- * details. Stage 4 adds sign-in (server-side sessions, Argon2id, optional TOTP), CSRF tokens and
- * the OWNER/HELPER role checks, following ERIKA's SecurityConfiguration.
+ * HTTP security for the API (Software Design §8):
+ * - server-side sessions (Spring Session JDBC); the SecurityContext lives in the session,
+ * - CSRF tokens for every state-changing request (cookie `XSRF-TOKEN`, header `X-XSRF-TOKEN`),
+ * - everything needs a fully signed-in user except health, the sign-in flow and invitation previews,
+ * - OWNER-only: account changes, members and invitations, deleting properties (later: billing,
+ *   finalising, sending); HELPER may do the rest (Requirements §2),
+ * - errors as RFC 9457 problem details with a stable code.
  */
 @Configuration(proxyBeanMethods = false)
 @Profile(RuntimeInstance.PROFILE_API)
 @EnableWebSecurity
 class SecurityConfiguration {
     @Bean
+    fun securityContextRepository(): SecurityContextRepository = HttpSessionSecurityContextRepository()
+
+    @Bean
     fun securityFilterChain(
         http: HttpSecurity,
+        contextRepository: SecurityContextRepository,
         json: JsonMapper,
+        @Value("\${nela.identity.secure-cookies:true}") secureCookies: Boolean,
     ): SecurityFilterChain {
+        val anyRole = AuthorityAuthorizationManager.hasAnyRole<RequestAuthorizationContext>("OWNER", "HELPER")
+        val owner = AuthorityAuthorizationManager.hasRole<RequestAuthorizationContext>("OWNER")
         http
+            .csrf {
+                it.spa()
+                // The web app reads the token cookie, so it can't be HttpOnly; SameSite=Strict and Secure.
+                it.csrfTokenRepository(
+                    CookieCsrfTokenRepository.withHttpOnlyFalse().apply {
+                        setCookieCustomizer { cookie -> cookie.sameSite("Strict").secure(secureCookies) }
+                    },
+                )
+            }.securityContext { it.securityContextRepository(contextRepository) }
+            .sessionManagement { it.sessionFixation { fixation -> fixation.changeSessionId() } }
             .formLogin { it.disable() }
             .httpBasic { it.disable() }
             .logout { it.disable() }
@@ -42,22 +67,33 @@ class SecurityConfiguration {
                 it
                     .requestMatchers(HttpMethod.GET, "/api/v1/health")
                     .permitAll()
+                    .requestMatchers("/api/v1/auth/**", "/error")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/invitations/*")
+                    .permitAll()
+                    // Actuator runs on the separate management port, which the reverse proxy doesn't route.
                     .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/health", "/actuator/info", "/actuator/prometheus")
                     .permitAll()
-                    .requestMatchers("/error")
-                    .permitAll()
-                    // Needs a signed-in user. Nobody can sign in before Stage 4, so this answers 401;
-                    // `authenticated()` (unlike `denyAll()`) asks for the user, which gives 401, not 403.
+                    .requestMatchers(HttpMethod.PATCH, "/api/v1/account")
+                    .access(owner)
+                    .requestMatchers("/api/v1/account/members/**", "/api/v1/account/invitations/**")
+                    .access(owner)
+                    .requestMatchers(HttpMethod.DELETE, "/api/v1/properties/*")
+                    .access(owner)
                     .requestMatchers("/api/v1/**")
-                    .authenticated()
+                    .access(anyRole)
                     .anyRequest()
                     .denyAll()
             }.exceptionHandling {
                 it
                     .authenticationEntryPoint { _, response, _ ->
                         problem(json, response, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Sign-in required.")
-                    }.accessDeniedHandler { _, response, _ ->
-                        problem(json, response, HttpStatus.FORBIDDEN, "FORBIDDEN", "This action is not allowed.")
+                    }.accessDeniedHandler { _, response, ex ->
+                        if (ex is CsrfException) {
+                            problem(json, response, HttpStatus.FORBIDDEN, "CSRF_TOKEN_INVALID", "Missing or invalid CSRF token.")
+                        } else {
+                            problem(json, response, HttpStatus.FORBIDDEN, "FORBIDDEN", "Your role does not allow this action.")
+                        }
                     }
             }
         return http.build()

@@ -12,6 +12,7 @@ kotest = "6.2.6"
 archunit = "1.5.1"
 kover = "0.9.11"
 jackson = "3.1.8"
+bouncycastle = "1.85"
 
 [libraries]
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
@@ -21,6 +22,9 @@ kotest-property = { module = "io.kotest:kotest-property-jvm", version.ref = "kot
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 # Tests only: reads the JSON reference cases. Never a main dependency of nela-calc.
 jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin", version.ref = "jackson" }
+
+# Argon2id for Spring Security's Argon2PasswordEncoder (as in ERIKA).
+bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 
 # Shared with ERIKA, substituted by the included build (ADR 0003). Keep equal to
 # invoice-core/gradle.properties at the pinned commit.

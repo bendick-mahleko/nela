@@ -1,0 +1,18 @@
+import { getTranslations } from "next-intl/server";
+import { requireSession } from "@/lib/requireSession";
+import { Helpers } from "./Helpers";
+import { TwoFactor } from "./TwoFactor";
+
+export default async function AccountPage() {
+  const session = await requireSession("/konto");
+  const t = await getTranslations("Account");
+  return (
+    <div className="flex max-w-2xl flex-col gap-8">
+      <h1 className="text-2xl font-semibold">
+        {t("title")}: {session.account?.name}
+      </h1>
+      <TwoFactor enabled={session.user?.totpEnabled ?? false} />
+      {session.role === "OWNER" ? <Helpers /> : <p>{t("helperNote")}</p>}
+    </div>
+  );
+}

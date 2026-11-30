@@ -4,6 +4,9 @@
 spring:
   application:
     name: nela
+  # Users live in app_user (identity module); no generated in-memory user with a default password.
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   threads:
     virtual:
       enabled: true
@@ -29,9 +32,36 @@ spring:
     scheduling:
       pool:
         size: 2
+  # Account emails (identity); texts in i18n/mail.properties.
+  messages:
+    basename: i18n/mail
+    fallback-to-system-locale: false
+  mail:
+    host: ${NELA_SMTP_HOST:localhost}
+    port: ${NELA_SMTP_PORT:1035}
+    username: ${NELA_SMTP_USER:}
+    password: ${NELA_SMTP_PASSWORD:}
+    properties:
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.starttls.enable]": ${NELA_SMTP_STARTTLS:true}
+  # Server-side sessions in PostgreSQL (tables from Flyway V2), as in ERIKA.
+  session:
+    jdbc:
+      initialize-schema: never
+      table-name: nela.spring_session
 
 server:
   port: ${NELA_HTTP_PORT:8080}
+  servlet:
+    session:
+      # Once-a-year users fill in the wizard over a while: 12 h idle timeout, as in ERIKA.
+      timeout: 12h
+      cookie:
+        name: NELA_SESSION
+        http-only: true
+        secure: ${NELA_SECURE_COOKIES:true}
+        same-site: lax
   shutdown: graceful
   forward-headers-strategy: framework
 
@@ -72,3 +102,10 @@ nela:
   worker:
     heartbeat-interval: 30s
     stale-after: 2m
+  identity:
+    totp-encryption-key: ${NELA_TOTP_ENCRYPTION_KEY:}
+    secure-cookies: ${NELA_SECURE_COOKIES:true}
+    terms-version: ${NELA_TERMS_VERSION:2027-05}
+  mail:
+    from: ${NELA_MAIL_FROM:NELA <no-reply@nela.local>}
+    web-base-url: ${NELA_WEB_BASE_URL:http://localhost:3100}

@@ -73,7 +73,7 @@ class TenancyDatabaseIT : ApiIntegrationTest() {
 
         assertTrue(tables.any { it.name == "account" }, "migrations ran")
         val unprotected =
-            tables.filter { it.name !in SYSTEM_TABLES && !(it.rowSecurity && it.forced && it.accountPolicy) }
+            tables.filter { it.name !in SYSTEM_TABLES && !(it.rowSecurity && (it.forced || it.name in NOT_FORCED) && it.accountPolicy) }
         assertEquals(emptyList(), unprotected.map { it.name }, "tables without RLS on current_account_id()")
     }
 
@@ -112,6 +112,14 @@ class TenancyDatabaseIT : ApiIntegrationTest() {
                 "flyway_schema_history" to "Flyway bookkeeping; the app role only reads it",
                 "job" to "the worker serves all accounts; jobs carry account_id and the worker scopes each run",
                 "system_heartbeat" to "liveness of background components, no account data",
+                "app_user" to "users are global (a helper may belong to several accounts); only the identity module reads them",
+                "user_token" to "email tokens of a user, found by token hash; identity module only",
+                "recovery_code" to "2FA recovery codes of a user; identity module only",
+                "spring_session" to "server-side sessions, keyed by session id; Spring Session only",
+                "spring_session_attributes" to "attributes of the sessions above",
             ).keys
+
+        /** RLS applies to the app role but not to the owner: read by the SECURITY DEFINER invitation lookup. */
+        private val NOT_FORCED = setOf("account", "invitation")
     }
 }

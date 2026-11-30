@@ -4,7 +4,7 @@
 #   docker compose -f infra/local/compose.yml --profile app up -d --build    # + nela-api, nela-worker, nela-web
 #
 # Ports (localhost only) are chosen so NELA runs next to ERIKA's local stack:
-# Postgres 5442, S3 (SeaweedFS) 9100, nela-api 8180, nela-web 3100. Override with NELA_*_PORT.
+# Postgres 5442, S3 (SeaweedFS) 9100, Mailpit SMTP 1035 / UI 8035, nela-api 8180, nela-web 3100. Override with NELA_*_PORT.
 # All credentials in this file are DEV-ONLY.
 #
 # The app build needs ERIKA's invoice-core (ADR 0003): set NELA_INVOICE_CORE_DIR if your ERIKA
@@ -53,6 +53,11 @@ services:
     volumes: [./seaweedfs/init.sh:/init.sh:ro]
     entrypoint: ["/bin/sh", "/init.sh"]
 
+  # Catches every email locally (UI on http://localhost:8035).
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports: ["127.0.0.1:${NELA_SMTP_PORT:-1035}:1025", "127.0.0.1:${NELA_MAILPIT_UI_PORT:-8035}:8025"]
+
   nela-api:
     profiles: [app]
     build:
@@ -65,6 +70,9 @@ services:
       SPRING_PROFILES_ACTIVE: api,local
       NELA_DB_URL: jdbc:postgresql://postgres:5432/nela?currentSchema=nela
       NELA_S3_ENDPOINT: http://s3:8333
+      NELA_SMTP_HOST: mailpit
+      NELA_SMTP_PORT: "1025"
+      NELA_WEB_BASE_URL: http://localhost:${NELA_WEB_PORT:-3100}
       NELA_LOG_FORMAT: ecs
     ports: ["127.0.0.1:${NELA_API_PORT:-8180}:8080"]
     depends_on:

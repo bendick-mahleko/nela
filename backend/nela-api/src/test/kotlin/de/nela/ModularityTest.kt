@@ -1,5 +1,6 @@
 package de.nela
 
+import com.tngtech.archunit.core.domain.JavaClass
 import org.junit.jupiter.api.Test
 import org.springframework.modulith.core.ApplicationModules
 import org.springframework.modulith.docs.Documenter
@@ -11,7 +12,9 @@ import kotlin.test.assertTrue
  * sideways only through domain events or published interfaces.
  */
 class ModularityTest {
-    private val modules = ApplicationModules.of(NelaApplication::class.java)
+    // nela-calc (de.nela.calc) is a library, not an application module, although its package sits
+    // below de.nela (ADR 0001), as invoice-core is in ERIKA.
+    private val modules = ApplicationModules.of(NelaApplication::class.java, JavaClass.Predicates.resideInAPackage("de.nela.calc.."))
 
     @Test
     fun `module boundaries are respected`() {

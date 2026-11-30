@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { UserMenu } from "@/components/UserMenu";
 import "./globals.css";
 
 // Every page is rendered per request, so each response gets its own CSP nonce (src/proxy.ts);
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {t("productName")}
               </Link>
               <span className="text-sm text-slate-200">{t("productTagline")}</span>
+              <UserMenu />
             </div>
           </header>
           <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
@@ -40,9 +42,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </main>
         </NextIntlClientProvider>
         <footer className="border-t border-slate-200 bg-slate-50 text-sm text-slate-700">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-4">
+          <nav
+            aria-label={tf("label")}
+            className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-4"
+          >
             <p>{tf("noLegalAdvice")}</p>
-          </div>
+            <Link href="/nutzungsbedingungen" className="underline-offset-4 hover:underline">
+              {tf("terms")}
+            </Link>
+            <Link href="/auftragsverarbeitung" className="underline-offset-4 hover:underline">
+              {tf("dpa")}
+            </Link>
+          </nav>
         </footer>
       </body>
     </html>
