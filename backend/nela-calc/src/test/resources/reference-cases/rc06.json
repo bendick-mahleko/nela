@@ -1,0 +1,122 @@
+{
+  "id": "rc06",
+  "title": "Hauswartrechnung mit Reparaturanteil und Lohnanteil",
+  "requirements": [
+    "CE-03",
+    "CE-05",
+    "BR-10",
+    "OD-03"
+  ],
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      }
+    ],
+    "costs": [
+      {
+        "id": "C6",
+        "category": "HAUSWART",
+        "description": "Hauswart",
+        "amount": "1000.00",
+        "key": {
+          "type": "LIVING_AREA"
+        },
+        "passable": "700.00",
+        "labour": "600.00",
+        "labourType": "HOUSEHOLD_SERVICES"
+      }
+    ]
+  },
+  "expected": {
+    "noBlockers": true,
+    "statements": {
+      "T1": {
+        "lines": {
+          "C6": "240.00"
+        },
+        "labour": {
+          "C6": "205.71"
+        }
+      },
+      "T2": {
+        "lines": {
+          "C6": "193.33"
+        },
+        "labour": {
+          "C6": "165.71"
+        }
+      },
+      "T3": {
+        "lines": {
+          "C6": "266.67"
+        },
+        "labour": {
+          "C6": "228.57"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "1000.00",
+      "recoveredFromTenants": "700.00",
+      "vacancy": "0.00",
+      "nonPassable": "300.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "0.00"
+    }
+  },
+  "source": "Expected values computed independently with exact fractions (not with nela-calc) on 30 Nov 2026; Stage 3 adds the lawyer check."
+}

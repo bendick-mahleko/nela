@@ -1,0 +1,131 @@
+{
+  "id": "rc07",
+  "title": "Nicht umlagefähige Kosten: Reparatur und Kabelfernsehen",
+  "requirements": [
+    "BR-03",
+    "BR-04",
+    "CE-06"
+  ],
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      }
+    ],
+    "costs": [
+      {
+        "id": "C1",
+        "category": "WASSERVERSORGUNG",
+        "description": "Wasser",
+        "amount": "1240.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C7",
+        "category": "INSTANDHALTUNG",
+        "description": "Reparatur Dachrinne",
+        "amount": "500.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C8",
+        "category": "KABELFERNSEHEN",
+        "description": "Kabelanschluss",
+        "amount": "300.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [
+      "COST_NOT_PASSABLE",
+      "COST_NOT_PASSABLE_CABLE_TV"
+    ],
+    "statements": {
+      "T1": {
+        "lines": {
+          "C1": "425.14"
+        }
+      },
+      "T2": {
+        "lines": {
+          "C1": "342.48"
+        }
+      },
+      "T3": {
+        "lines": {
+          "C1": "472.38"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "2040.00",
+      "recoveredFromTenants": "1240.00",
+      "vacancy": "0.00",
+      "nonPassable": "800.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "0.00"
+    }
+  },
+  "source": "Expected values computed independently with exact fractions (not with nela-calc) on 30 Nov 2026; Stage 3 adds the lawyer check."
+}

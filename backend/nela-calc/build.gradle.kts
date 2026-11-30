@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.spotless)
+    alias(libs.plugins.kover)
     `java-library`
 }
 
@@ -32,6 +33,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation(libs.kotest.property)
     testImplementation(libs.archunit)
+    testImplementation(libs.jackson.module.kotlin)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -50,4 +52,15 @@ spotless {
     }
 }
 
-tasks.check { dependsOn(tasks.spotlessCheck) }
+// Build plan Stage 2 exit gate: 95% line coverage in nela-calc.
+kover {
+    reports {
+        verify {
+            rule("nela-calc line coverage (build plan Stage 2)") {
+                minBound(95)
+            }
+        }
+    }
+}
+
+tasks.check { dependsOn(tasks.spotlessCheck, tasks.named("koverVerify")) }

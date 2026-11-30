@@ -6,7 +6,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | Stage | Content | Target | Status |
 | --- | --- | --- | --- |
 | 1 | Foundations and walking skeleton | Dec 2026 – mid Jan 2027 | Done locally; staging deploy waits for the one-time set-up |
-| 2 | Calculation engine core (`nela-calc`) | mid Jan – Mar 2027 | Not started |
+| 2 | Calculation engine core (`nela-calc`) | mid Jan – Mar 2027 | Done (engine conventions in ADR 0005; ⚖ items for the Stage 3 review) |
 | 3 | Rule sets and reference cases | Apr 2027 | Not started |
 | 4 | Accounts, property and tenancy setup | May 2027 | Not started |
 | 5 | Cost entry and receipts | Jun 2027 | Not started |
@@ -30,6 +30,19 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | `nela-calc` has no Spring, database or clock dependency | `CalcPurityTest` (checked to fail on `LocalDate.now()` and `java.sql`) |
 | Wizard shell, German texts, accessible from 375 px | Playwright `skeleton.spec.ts` with axe (WCAG 2.1 AA), desktop and 375 px |
 | CI/CD from ERIKA's templates | `.github/workflows/ci.yml`; first run needs the GitHub secrets in `docs/ops/staging.md` |
+
+## Stage 2 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| First 10 reference cases match to the cent | `ReferenceCaseTest` over `nela-calc/src/test/resources/reference-cases/rc01–rc10.json` (move-out 30 Apr = 120/365, vacancy, tenant change, partial-year insurance, not-agreed item, mixed invoice, non-passable items, all six keys, prepayment changes, leap year with heating import); expected values computed independently |
+| Property tests find no counterexample | `EnginePropertiesTest`, 4 invariants × 400 random buildings; a planted bug was caught |
+| 95 % line coverage in `nela-calc` | Kover gate in `check`: 99.5 % |
+| 10 units well under 3 s | `PerformanceTest`: 10 units, 20 tenancies, 40 costs in about 0.1 s (cold) |
+| Every value has a trace | Trace entries for spread costs, shares, vacancy, labour, heating, CO2, prepayments, balance, suggestions, rounding |
+
+Open for Stage 3: the lawyer-reviewed `RuleSet2026` and `RuleSet2027` replace the test rule set; § 9b HeizkostenV
+degree days for unit results at a tenant change; the CO2 tables; the ⚖ items in ADR 0005.
 
 ## Deviations from the plan
 

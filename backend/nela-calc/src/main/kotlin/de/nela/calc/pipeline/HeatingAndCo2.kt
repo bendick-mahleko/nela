@@ -1,0 +1,132 @@
+package de.nela.calc.pipeline
+
+import de.nela.calc.model.Co2Share
+import de.nela.calc.model.PeriodInput
+import de.nela.calc.model.TenancyId
+import de.nela.calc.money.Amounts
+import de.nela.calc.money.GermanFormat
+import de.nela.calc.rules.RuleSet
+import java.math.BigDecimal
+
+/**
+ * Pipeline step 6 (CA-04): imported per-unit results of a metering service. A result for a named
+ * tenancy goes to that tenancy; a unit result is split between the unit's tenancies and vacancy
+ * by days, with a hint that a reading at the tenant change would be more accurate. Vacant days
+ * are the landlord's. The HeizkostenV split for small buildings (CA-05) follows in Stage 13.
+ */
+internal object Heating {
+    fun apply(
+        input: PeriodInput,
+        timeline: Timeline,
+        periodDays: Long,
+        ledger: Ledger,
+        warnings: Warnings,
+        trace: Trace,
+    ) {
+        val heating = input.heating ?: return
+        heating.results.sortedWith(compareBy({ it.unitId.value }, { it.tenancyId?.value ?: "" })).forEach { r ->
+            val heatingCents = Amounts.cents(r.heating)
+            val hotWaterCents = Amounts.cents(r.hotWater)
+            ledger.totalCosts += heatingCents + hotWaterCents
+            val named = r.tenancyId?.let { id -> timeline.tenancy(id)?.takeIf { it.unit.id == r.unitId } }
+            when {
+                r.tenancyId != null && named != null -> {
+                    ledger.addHeating(named.tenancy.id, heatingCents, hotWaterCents, splitByDays = false)
+                    trace.record(
+                        "${Ids.tenancy(named.tenancy.id)}/heating/${r.unitId}",
+                        "Heizkosten laut Messdienst: ${GermanFormat.euro(heatingCents)} + Warmwasser ${GermanFormat.euro(hotWaterCents)}",
+                        heatingCents + hotWaterCents,
+                    )
+                }
+
+                r.tenancyId != null || timeline.ofUnit(r.unitId).isEmpty() -> {
+                    ledger.unallocated += heatingCents + hotWaterCents
+                }
+
+                else -> {
+                    splitByDays(r.unitId, r.heating, r.hotWater, timeline, periodDays, ledger, warnings, trace)
+                }
+            }
+        }
+    }
+
+    private fun splitByDays(
+        unitId: de.nela.calc.model.UnitId,
+        heating: BigDecimal,
+        hotWater: BigDecimal,
+        timeline: Timeline,
+        periodDays: Long,
+        ledger: Ledger,
+        warnings: Warnings,
+        trace: Trace,
+    ) {
+        val parties = timeline.ofUnit(unitId)
+        val split = parties.size > 1
+        if (split && parties.count { it is TenancyParty } > 1) {
+            warnings.hint("HEATING_SPLIT_BY_DAYS", "CA-04", Ids.unit(unitId), "unit" to unitId.value)
+        }
+        parties.forEach { party ->
+            val days = party.days.toBigDecimal()
+            val h = Amounts.centsOf(heating * days, periodDays.toBigDecimal())
+            val w = Amounts.centsOf(hotWater * days, periodDays.toBigDecimal())
+            val formula =
+                "Heizkosten Wohnung $unitId: (${GermanFormat.euro(heating)} + ${GermanFormat.euro(hotWater)}) × ${party.days} Tage / " +
+                    "$periodDays Tage = ${GermanFormat.euro(h + w)}"
+            when (party) {
+                is TenancyParty -> {
+                    ledger.addHeating(party.tenancy.id, h, w, split)
+                    trace.record("${Ids.tenancy(party.tenancy.id)}/heating/$unitId", formula, h + w)
+                }
+
+                is VacancyParty -> {
+                    ledger.vacancy += h + w
+                    trace.record("${Ids.unit(unitId)}/vacancy/heating", formula, h + w)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Pipeline step 7 (CA-06): the rule set's CO2 model gives the landlord's share of the building's
+ * CO2 costs (10-step model or 50:50, BR-07/BR-08; tables in Stage 3). Tenants' heating costs are
+ * reduced by their part of the landlord's share, in proportion to their heating costs.
+ */
+internal object Co2 {
+    fun apply(
+        input: PeriodInput,
+        rules: RuleSet,
+        ledger: Ledger,
+        vacancyHeating: BigDecimal,
+        warnings: Warnings,
+        trace: Trace,
+    ): Map<TenancyId, Co2Share> {
+        val model = rules.co2Model ?: return emptyMap()
+        val co2 = input.co2 ?: return emptyMap()
+        val heatingTotal = ledger.heating.values.fold(vacancyHeating) { acc, h -> acc + h.total }
+        if (heatingTotal.signum() <= 0) {
+            warnings.blocker("CO2_WITHOUT_HEATING", "CA-06", "co2")
+            return emptyMap()
+        }
+        val split = model.split(co2, input.property, input.period)
+        val landlordPart = co2.co2Cost * split.landlordFraction
+        val co2Cost = GermanFormat.euro(co2.co2Cost)
+        val fraction = GermanFormat.number(split.landlordFraction)
+        trace.record(
+            "co2/landlordPart",
+            "CO2-Kosten $co2Cost × Vermieteranteil $fraction (${split.model})",
+            Amounts.internal(landlordPart),
+        )
+        return ledger.heating.toSortedMap(compareBy { it.value }).mapValues { (id, h) ->
+            val relief = Amounts.centsOf(landlordPart * h.total, heatingTotal)
+            ledger.co2 += relief
+            trace.record(
+                "${Ids.tenancy(id)}/co2/relief",
+                "CO2-Entlastung: ${GermanFormat.euroInternal(landlordPart)} × ${GermanFormat.euro(h.total)} / " +
+                    "${GermanFormat.euro(heatingTotal)} = ${GermanFormat.euro(relief)}",
+                relief,
+            )
+            Co2Share(split.landlordFraction, split.model, relief)
+        }
+    }
+}

@@ -13,6 +13,13 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
   ERIKA's data and never change ERIKA's repository from here.
 - `nela-calc` is pure (ADR 0001): only the Kotlin standard library and `java.lang/math/time/util`; no Spring, database,
   IO, clock or randomness (`CalcPurityTest`). Money is `BigDecimal`, never floating point.
+- Engine conventions are in ADR 0005 (rounding once per line from the exact value, 4 decimals for stored
+  intermediates, output sorted by ids). Every computed value gets a trace entry. Blockers never stop calculating:
+  amounts that can't be allocated go to `unallocated`, so the landlord summary always adds up.
+- Reference cases are JSON in `backend/nela-calc/src/test/resources/reference-cases`; expected values are computed
+  independently of the engine, never copied from its output. A change that alters a reference result needs a reason.
+- Legal content (passable categories, CO2 tables, texts) belongs to a `RuleSet` version; old rule sets are never
+  edited (N4). `TestRules` is for tests only.
 - Contract first: change `api/openapi.yaml` before code; never edit generated code (`backend/nela-api/build/generated`,
   `frontend/src/lib/api/schema.d.ts`).
 - Module boundaries (Spring Modulith, `ModularityTest`): feature modules use published interfaces or events, never

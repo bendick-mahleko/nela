@@ -10,6 +10,8 @@ awssdk = "2.59.7"
 junit = "5.13.4"
 kotest = "6.2.6"
 archunit = "1.5.1"
+kover = "0.9.11"
+jackson = "3.1.8"
 
 [libraries]
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
@@ -17,6 +19,8 @@ awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 kotest-property = { module = "io.kotest:kotest-property-jvm", version.ref = "kotest" }
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
+# Tests only: reads the JSON reference cases. Never a main dependency of nela-calc.
+jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin", version.ref = "jackson" }
 
 # Shared with ERIKA, substituted by the included build (ADR 0003). Keep equal to
 # invoice-core/gradle.properties at the pinned commit.
@@ -28,3 +32,4 @@ kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotl
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 openapi-generator = { id = "org.openapi.generator", version.ref = "openapi-generator" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

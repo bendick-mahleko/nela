@@ -1,0 +1,160 @@
+{
+  "id": "rc04",
+  "title": "Versicherung Juli bis Juni, nach Tagen aufgeteilt",
+  "requirements": [
+    "CE-04",
+    "CR-03",
+    "CR-04",
+    "CR-05"
+  ],
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "25.00",
+            "heating": "0"
+          }
+        ]
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "20.00",
+            "heating": "0"
+          }
+        ]
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "30.00",
+            "heating": "0"
+          }
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "id": "C3",
+        "category": "VERSICHERUNG",
+        "description": "Gebäudeversicherung 2026/27",
+        "amount": "912.50",
+        "key": {
+          "type": "LIVING_AREA"
+        },
+        "billedFrom": "2026-07-01",
+        "billedTo": "2027-06-30"
+      },
+      {
+        "id": "C4",
+        "category": "VERSICHERUNG",
+        "description": "Gebäudeversicherung 2027/28",
+        "amount": "949.00",
+        "key": {
+          "type": "LIVING_AREA"
+        },
+        "billedFrom": "2027-07-01",
+        "billedTo": "2028-06-30"
+      }
+    ]
+  },
+  "expected": {
+    "noBlockers": true,
+    "trace": {
+      "cost/C3/periodAmount": "452.5000",
+      "cost/C4/periodAmount": "477.0929"
+    },
+    "statements": {
+      "T1": {
+        "lines": {
+          "C3": "155.14",
+          "C4": "163.57"
+        },
+        "total": "318.71",
+        "prepayments": "300.00",
+        "balance": "18.71"
+      },
+      "T2": {
+        "lines": {
+          "C3": "124.98",
+          "C4": "131.77"
+        },
+        "total": "256.75",
+        "prepayments": "240.00",
+        "balance": "16.75"
+      },
+      "T3": {
+        "lines": {
+          "C3": "172.38",
+          "C4": "181.75"
+        },
+        "total": "354.13",
+        "prepayments": "360.00",
+        "balance": "-5.87"
+      }
+    },
+    "landlord": {
+      "totalCosts": "929.59",
+      "recoveredFromTenants": "929.59",
+      "vacancy": "0.00",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "0.00"
+    }
+  },
+  "source": "Expected values computed independently with exact fractions (not with nela-calc) on 30 Nov 2026; Stage 3 adds the lawyer check."
+}

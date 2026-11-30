@@ -1,0 +1,201 @@
+{
+  "id": "rc08",
+  "title": "Alle Schlüssel: Personen, Einheiten, Verbrauch, Sonderschlüssel, MEA",
+  "requirements": [
+    "CA-01",
+    "CA-02",
+    "CA-03"
+  ],
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2,
+        "customKeys": {
+          "Aufzug": "0"
+        },
+        "ownershipShare": "300"
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1,
+        "customKeys": {
+          "Aufzug": "1"
+        },
+        "ownershipShare": "250"
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3,
+        "customKeys": {
+          "Aufzug": "1"
+        },
+        "ownershipShare": "450"
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "occupants": 2
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": "2027-04-30",
+        "occupants": 1
+      },
+      {
+        "id": "T4",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T4"
+        ],
+        "start": "2027-06-01",
+        "end": null,
+        "occupants": 2
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "occupants": 3
+      }
+    ],
+    "costs": [
+      {
+        "id": "C9",
+        "category": "STRASSENREINIGUNG_MUELL",
+        "description": "Müllabfuhr",
+        "amount": "961.60",
+        "key": {
+          "type": "OCCUPANTS"
+        }
+      },
+      {
+        "id": "C10",
+        "category": "BELEUCHTUNG",
+        "description": "Allgemeinstrom",
+        "amount": "365.00",
+        "key": {
+          "type": "UNITS"
+        }
+      },
+      {
+        "id": "C11",
+        "category": "WASSERVERSORGUNG",
+        "description": "Wasser",
+        "amount": "1000.00",
+        "key": {
+          "type": "CONSUMPTION",
+          "values": {
+            "T1": "40",
+            "T2": "10",
+            "T4": "30",
+            "T3": "70"
+          }
+        }
+      },
+      {
+        "id": "C12",
+        "category": "AUFZUG",
+        "description": "Aufzug",
+        "amount": "600.00",
+        "key": {
+          "type": "CUSTOM",
+          "name": "Aufzug"
+        }
+      },
+      {
+        "id": "C13",
+        "category": "VERSICHERUNG",
+        "description": "Versicherung",
+        "amount": "400.00",
+        "key": {
+          "type": "OWNERSHIP_SHARE"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "noBlockers": true,
+    "statements": {
+      "T1": {
+        "lines": {
+          "C9": "292.00",
+          "C10": "121.67",
+          "C11": "266.67",
+          "C13": "120.00"
+        },
+        "total": "800.34"
+      },
+      "T2": {
+        "lines": {
+          "C9": "48.00",
+          "C10": "40.00",
+          "C11": "66.67",
+          "C12": "98.63",
+          "C13": "32.88"
+        },
+        "total": "286.18"
+      },
+      "T4": {
+        "lines": {
+          "C9": "171.20",
+          "C10": "71.33",
+          "C11": "200.00",
+          "C12": "175.89",
+          "C13": "58.63"
+        },
+        "total": "677.05"
+      },
+      "T3": {
+        "lines": {
+          "C9": "438.00",
+          "C10": "121.67",
+          "C11": "466.67",
+          "C12": "300.00",
+          "C13": "180.00"
+        },
+        "total": "1506.34"
+      }
+    },
+    "landlord": {
+      "totalCosts": "3326.60",
+      "recoveredFromTenants": "3269.91",
+      "vacancy": "56.70",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "-0.01"
+    }
+  },
+  "source": "Expected values computed independently with exact fractions (not with nela-calc) on 30 Nov 2026; Stage 3 adds the lawyer check."
+}
