@@ -66,7 +66,7 @@ internal object Pipeline : StatementEngine {
 
         // 6. Heating and hot water.
         val vacancyBeforeHeating = ledger.vacancy
-        Heating.apply(input, timeline, periodDays, ledger, warnings, trace)
+        Heating.apply(input, timeline, rules, ledger, warnings, trace)
         val vacancyHeating = ledger.vacancy - vacancyBeforeHeating
         // 7. CO2 split.
         val co2 = Co2.apply(input, rules, ledger, vacancyHeating, warnings, trace)

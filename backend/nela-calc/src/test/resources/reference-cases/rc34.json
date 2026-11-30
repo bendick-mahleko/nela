@@ -1,0 +1,168 @@
+{
+  "id": "rc34",
+  "title": "Personenschlüssel mit Leerstand, Heizkosten ohne Messdienst",
+  "requirements": [
+    "CA-01",
+    "CA-03",
+    "BR-06"
+  ],
+  "rules": "2027",
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "occupants": 2
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2027-04-01",
+        "end": null,
+        "occupants": 2
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "occupants": 3
+      }
+    ],
+    "costs": [
+      {
+        "id": "C9",
+        "category": "STRASSENREINIGUNG_MUELL",
+        "description": "Müllabfuhr",
+        "amount": "961.60",
+        "key": {
+          "type": "OCCUPANTS"
+        }
+      },
+      {
+        "id": "C10",
+        "category": "BELEUCHTUNG",
+        "description": "Allgemeinstrom",
+        "amount": "365.00",
+        "key": {
+          "type": "UNITS"
+        }
+      },
+      {
+        "id": "C17",
+        "category": "HEIZUNG",
+        "description": "Heizöl",
+        "amount": "2940.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [
+      "HEATING_NOT_BY_CONSUMPTION",
+      "PREPAYMENTS_MISSING"
+    ],
+    "statements": {
+      "T1": {
+        "days": 365,
+        "lines": {
+          "C10": "121.67",
+          "C17": "1008.00",
+          "C9": "284.77"
+        },
+        "total": "1414.44",
+        "prepayments": "0.00",
+        "balance": "1414.44",
+        "suggestion": {
+          "operating": "118.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      },
+      "T2": {
+        "days": 275,
+        "lines": {
+          "C10": "91.67",
+          "C17": "611.78",
+          "C9": "214.56"
+        },
+        "total": "918.01",
+        "prepayments": "0.00",
+        "balance": "918.01",
+        "suggestion": {
+          "operating": "102.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      },
+      "T3": {
+        "days": 365,
+        "lines": {
+          "C10": "121.67",
+          "C17": "1120.00",
+          "C9": "427.16"
+        },
+        "total": "1668.83",
+        "prepayments": "0.00",
+        "balance": "1668.83",
+        "suggestion": {
+          "operating": "139.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "4266.60",
+      "recoveredFromTenants": "4001.28",
+      "vacancy": "265.33",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "-0.01"
+    }
+  },
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
+}

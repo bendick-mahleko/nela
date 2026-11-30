@@ -32,3 +32,6 @@ frontend/*.tsbuildinfo
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Python (tools/reference-calc)
+__pycache__/

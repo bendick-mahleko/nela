@@ -1,0 +1,50 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-05-15 (135 days) [Mieter T1]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key OWNERSHIP_SHARE 300×135 = 40500 of 365000 (1000) -> 69.90
+  line C13 VERSICHERUNG 'Versicherung 2027/28' item 1096.99 key OWNERSHIP_SHARE 300×135 = 40500 of 365000 (1000) -> 121.72
+  operating 191.62 heating 0.00 total 191.62
+  prepayments 0.00 + 0.00 = 0.00 balance 191.62
+statement T6 unit W1 2027-05-16..2027-12-31 (230 days) [Mieter T6]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key OWNERSHIP_SHARE 300×230 = 69000 of 365000 (1000) -> 119.10
+  line C13 VERSICHERUNG 'Versicherung 2027/28' item 1096.99 key OWNERSHIP_SHARE 300×230 = 69000 of 365000 (1000) -> 207.38
+  operating 326.48 heating 0.00 total 326.48
+  prepayments 0.00 + 0.00 = 0.00 balance 326.48
+  suggestion 0.00/0.00 -> 43.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key OWNERSHIP_SHARE 250×365 = 91250 of 365000 (1000) -> 157.50
+  line C13 VERSICHERUNG 'Versicherung 2027/28' item 1096.99 key OWNERSHIP_SHARE 250×365 = 91250 of 365000 (1000) -> 274.25
+  operating 431.75 heating 0.00 total 431.75
+  prepayments 0.00 + 0.00 = 0.00 balance 431.75
+  suggestion 0.00/0.00 -> 36.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key OWNERSHIP_SHARE 450×365 = 164250 of 365000 (1000) -> 283.50
+  line C13 VERSICHERUNG 'Versicherung 2027/28' item 1096.99 key OWNERSHIP_SHARE 450×365 = 164250 of 365000 (1000) -> 493.65
+  operating 777.15 heating 0.00 total 777.15
+  prepayments 0.00 + 0.00 = 0.00 balance 777.15
+  suggestion 0.00/0.00 -> 65.00/0.00 (+0 %)
+landlord total 1726.99 recovered 1727.00 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding -0.01
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T6: Für das Mietverhältnis T6 sind keine Vorauszahlungen erfasst.
+trace cost/C13/periodAmount = 1096.9945 | Versicherung 2027/28: 1.460,00 € × 275 Tage / 366 Tage = 1.096,9945 €
+trace landlord/roundingDifference = -0.01 | Rundungsdifferenz: Gesamtkosten 1.726,99 € − verteilte Beträge 1.727,00 € = -0,01 €
+trace tenancy/T1/balance = 191.62 | Saldo: Kosten 191,62 € − Vorauszahlungen 0,00 € = 191,62 €
+trace tenancy/T1/cost/C13/share = 121.72 | Versicherung 2027/28: 1.096,9945 € × (300 MEA × 135 Tage) / (1.000 MEA × 365 Tage) = 121,72 €
+trace tenancy/T1/cost/C2/share = 69.90 | Grundsteuer: 630,00 € × (300 MEA × 135 Tage) / (1.000 MEA × 365 Tage) = 69,90 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/balance = 431.75 | Saldo: Kosten 431,75 € − Vorauszahlungen 0,00 € = 431,75 €
+trace tenancy/T2/cost/C13/share = 274.25 | Versicherung 2027/28: 1.096,9945 € × (250 MEA × 365 Tage) / (1.000 MEA × 365 Tage) = 274,25 €
+trace tenancy/T2/cost/C2/share = 157.50 | Grundsteuer: 630,00 € × (250 MEA × 365 Tage) / (1.000 MEA × 365 Tage) = 157,50 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 36.00 | Neue Vorauszahlung: Betriebskosten 431,75 € × 365/365 / 12 × (100 + 0) % = 36,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = 777.15 | Saldo: Kosten 777,15 € − Vorauszahlungen 0,00 € = 777,15 €
+trace tenancy/T3/cost/C13/share = 493.65 | Versicherung 2027/28: 1.096,9945 € × (450 MEA × 365 Tage) / (1.000 MEA × 365 Tage) = 493,65 €
+trace tenancy/T3/cost/C2/share = 283.50 | Grundsteuer: 630,00 € × (450 MEA × 365 Tage) / (1.000 MEA × 365 Tage) = 283,50 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 65.00 | Neue Vorauszahlung: Betriebskosten 777,15 € × 365/365 / 12 × (100 + 0) % = 65,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T6/balance = 326.48 | Saldo: Kosten 326,48 € − Vorauszahlungen 0,00 € = 326,48 €
+trace tenancy/T6/cost/C13/share = 207.38 | Versicherung 2027/28: 1.096,9945 € × (300 MEA × 230 Tage) / (1.000 MEA × 365 Tage) = 207,38 €
+trace tenancy/T6/cost/C2/share = 119.10 | Grundsteuer: 630,00 € × (300 MEA × 230 Tage) / (1.000 MEA × 365 Tage) = 119,10 €
+trace tenancy/T6/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T6/suggestion = 43.00 | Neue Vorauszahlung: Betriebskosten 326,48 € × 365/230 / 12 × (100 + 0) % = 43,00 €; Heizung 0,00 € × 365/230 / 12 × (100 + 0) % = 0,00 €

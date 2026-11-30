@@ -1,0 +1,43 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 216.00
+  heating 900.00 + 300.00 = 1200.00 split=false provider=Messdienst Beispiel
+  co2 step 3 17.00 kg/m² landlord 0.20 relief 28.80 'Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a)'
+  operating 216.00 heating 1171.20 total 1387.20
+  prepayments 720.00 + 1200.00 = 1920.00 balance -532.80
+  suggestion 60.00/100.00 -> 18.00/98.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 174.00
+  heating 700.00 + 200.00 = 900.00 split=false provider=Messdienst Beispiel
+  co2 step 3 17.00 kg/m² landlord 0.20 relief 21.60 'Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a)'
+  operating 174.00 heating 878.40 total 1052.40
+  prepayments 540.00 + 900.00 = 1440.00 balance -387.60
+  suggestion 45.00/75.00 -> 15.00/73.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 240.00
+  heating 1000.00 + 400.00 = 1400.00 split=false provider=Messdienst Beispiel
+  co2 step 3 17.00 kg/m² landlord 0.20 relief 33.60 'Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a)'
+  operating 240.00 heating 1366.40 total 1606.40
+  prepayments 720.00 + 1440.00 = 2160.00 balance -553.60
+  suggestion 60.00/120.00 -> 20.00/114.00 (+0 %)
+landlord total 4130.00 recovered 4046.00 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 84.00 rounding 0.00
+trace co2/landlordPart = 84.0000 | CO2-Kosten 420,00 € × Vermieteranteil 0,2 (Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a))
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 4.130,00 € − verteilte Beträge 4.130,00 € = 0,00 €
+trace tenancy/T1/balance = -532.80 | Saldo: Kosten 1.387,20 € − Vorauszahlungen 1.920,00 € = -532,80 €
+trace tenancy/T1/co2/relief = 28.80 | CO2-Entlastung: 84,0000 € × 1.200,00 € / 3.500,00 € = 28,80 €
+trace tenancy/T1/cost/C2/share = 216.00 | Grundsteuer: 630,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 216,00 €
+trace tenancy/T1/heating/W1 = 1200.00 | Heizkosten Wohnung W1: Heizung 900,00 € × Anteil nach Gradtagzahlen 1 = 900,00 €; Warmwasser 300,00 € × 365/365 Tage = 300,00 €
+trace tenancy/T1/prepayments = 1920.00 | Vorauszahlungen: 01/2027: 160,00 € + 02/2027: 160,00 € + 03/2027: 160,00 € + 04/2027: 160,00 € + 05/2027: 160,00 € + 06/2027: 160,00 € + 07/2027: 160,00 € + 08/2027: 160,00 € + 09/2027: 160,00 € + 10/2027: 160,00 € + 11/2027: 160,00 € + 12/2027: 160,00 € = 1.920,00 €
+trace tenancy/T1/suggestion = 116.00 | Neue Vorauszahlung: Betriebskosten 216,00 € × 365/365 / 12 × (100 + 0) % = 18,00 €; Heizung 1.171,20 € × 365/365 / 12 × (100 + 0) % = 98,00 €
+trace tenancy/T2/balance = -387.60 | Saldo: Kosten 1.052,40 € − Vorauszahlungen 1.440,00 € = -387,60 €
+trace tenancy/T2/co2/relief = 21.60 | CO2-Entlastung: 84,0000 € × 900,00 € / 3.500,00 € = 21,60 €
+trace tenancy/T2/cost/C2/share = 174.00 | Grundsteuer: 630,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 174,00 €
+trace tenancy/T2/heating/W2 = 900.00 | Heizkosten Wohnung W2: Heizung 700,00 € × Anteil nach Gradtagzahlen 1 = 700,00 €; Warmwasser 200,00 € × 365/365 Tage = 200,00 €
+trace tenancy/T2/prepayments = 1440.00 | Vorauszahlungen: 01/2027: 120,00 € + 02/2027: 120,00 € + 03/2027: 120,00 € + 04/2027: 120,00 € + 05/2027: 120,00 € + 06/2027: 120,00 € + 07/2027: 120,00 € + 08/2027: 120,00 € + 09/2027: 120,00 € + 10/2027: 120,00 € + 11/2027: 120,00 € + 12/2027: 120,00 € = 1.440,00 €
+trace tenancy/T2/suggestion = 88.00 | Neue Vorauszahlung: Betriebskosten 174,00 € × 365/365 / 12 × (100 + 0) % = 15,00 €; Heizung 878,40 € × 365/365 / 12 × (100 + 0) % = 73,00 €
+trace tenancy/T3/balance = -553.60 | Saldo: Kosten 1.606,40 € − Vorauszahlungen 2.160,00 € = -553,60 €
+trace tenancy/T3/co2/relief = 33.60 | CO2-Entlastung: 84,0000 € × 1.400,00 € / 3.500,00 € = 33,60 €
+trace tenancy/T3/cost/C2/share = 240.00 | Grundsteuer: 630,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 240,00 €
+trace tenancy/T3/heating/W3 = 1400.00 | Heizkosten Wohnung W3: Heizung 1.000,00 € × Anteil nach Gradtagzahlen 1 = 1.000,00 €; Warmwasser 400,00 € × 365/365 Tage = 400,00 €
+trace tenancy/T3/prepayments = 2160.00 | Vorauszahlungen: 01/2027: 180,00 € + 02/2027: 180,00 € + 03/2027: 180,00 € + 04/2027: 180,00 € + 05/2027: 180,00 € + 06/2027: 180,00 € + 07/2027: 180,00 € + 08/2027: 180,00 € + 09/2027: 180,00 € + 10/2027: 180,00 € + 11/2027: 180,00 € + 12/2027: 180,00 € = 2.160,00 €
+trace tenancy/T3/suggestion = 134.00 | Neue Vorauszahlung: Betriebskosten 240,00 € × 365/365 / 12 × (100 + 0) % = 20,00 €; Heizung 1.366,40 € × 365/365 / 12 × (100 + 0) % = 114,00 €

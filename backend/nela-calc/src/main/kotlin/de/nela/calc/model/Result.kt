@@ -90,6 +90,9 @@ public data class Co2Share(
     val model: String,
     /** The tenant's heating costs are reduced by this amount. */
     val relief: BigDecimal,
+    /** kg CO2 per m² and year of the building (display value), if the model uses it. */
+    val emissionsPerM2: BigDecimal? = null,
+    val step: Int? = null,
 )
 
 public data class PrepaymentTotals(

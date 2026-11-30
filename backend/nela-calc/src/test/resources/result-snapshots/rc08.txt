@@ -1,0 +1,76 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C11 WASSERVERSORGUNG 'Wasser' item 1000.00 key CONSUMPTION 40×null = 40 of 150 (null) -> 266.67
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 2×365 = 730 of 2404 (null) -> 292.00
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×365 = 365 of 1095 (3) -> 121.67
+  line C13 VERSICHERUNG 'Versicherung' item 400.00 key OWNERSHIP_SHARE 300×365 = 109500 of 365000 (1000) -> 120.00
+  operating 800.34 heating 0.00 total 800.34
+  prepayments 0.00 + 0.00 = 0.00 balance 800.34
+  suggestion 0.00/0.00 -> 67.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-04-30 (120 days) [Mieter T2]
+  line C11 WASSERVERSORGUNG 'Wasser' item 1000.00 key CONSUMPTION 10×null = 10 of 150 (null) -> 66.67
+  line C12 AUFZUG 'Aufzug' item 600.00 key CUSTOM 1×120 = 120 of 730 (2) -> 98.63
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 1×120 = 120 of 2404 (null) -> 48.00
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×120 = 120 of 1095 (3) -> 40.00
+  line C13 VERSICHERUNG 'Versicherung' item 400.00 key OWNERSHIP_SHARE 250×120 = 30000 of 365000 (1000) -> 32.88
+  operating 286.18 heating 0.00 total 286.18
+  prepayments 0.00 + 0.00 = 0.00 balance 286.18
+statement T4 unit W2 2027-06-01..2027-12-31 (214 days) [Mieter T4]
+  line C11 WASSERVERSORGUNG 'Wasser' item 1000.00 key CONSUMPTION 30×null = 30 of 150 (null) -> 200.00
+  line C12 AUFZUG 'Aufzug' item 600.00 key CUSTOM 1×214 = 214 of 730 (2) -> 175.89
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 2×214 = 428 of 2404 (null) -> 171.20
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×214 = 214 of 1095 (3) -> 71.33
+  line C13 VERSICHERUNG 'Versicherung' item 400.00 key OWNERSHIP_SHARE 250×214 = 53500 of 365000 (1000) -> 58.63
+  operating 677.05 heating 0.00 total 677.05
+  prepayments 0.00 + 0.00 = 0.00 balance 677.05
+  suggestion 0.00/0.00 -> 96.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C11 WASSERVERSORGUNG 'Wasser' item 1000.00 key CONSUMPTION 70×null = 70 of 150 (null) -> 466.67
+  line C12 AUFZUG 'Aufzug' item 600.00 key CUSTOM 1×365 = 365 of 730 (2) -> 300.00
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 3×365 = 1095 of 2404 (null) -> 438.00
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×365 = 365 of 1095 (3) -> 121.67
+  line C13 VERSICHERUNG 'Versicherung' item 400.00 key OWNERSHIP_SHARE 450×365 = 164250 of 365000 (1000) -> 180.00
+  operating 1506.34 heating 0.00 total 1506.34
+  prepayments 0.00 + 0.00 = 0.00 balance 1506.34
+  suggestion 0.00/0.00 -> 126.00/0.00 (+0 %)
+landlord total 3326.60 recovered 3269.91 vacancy 56.70 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding -0.01
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T4: Für das Mietverhältnis T4 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = -0.01 | Rundungsdifferenz: Gesamtkosten 3.326,60 € − verteilte Beträge 3.326,61 € = -0,01 €
+trace tenancy/T1/balance = 800.34 | Saldo: Kosten 800,34 € − Vorauszahlungen 0,00 € = 800,34 €
+trace tenancy/T1/cost/C10/share = 121.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 121,67 €
+trace tenancy/T1/cost/C11/share = 266.67 | Wasser: 1.000,00 € × 40 Verbrauchseinheiten / 150 Verbrauchseinheiten = 266,67 €
+trace tenancy/T1/cost/C13/share = 120.00 | Versicherung: 400,00 € × (300 MEA × 365 Tage) / (1.000 MEA × 365 Tage) = 120,00 €
+trace tenancy/T1/cost/C9/share = 292.00 | Müllabfuhr: 961,60 € × (2 Personen × 365 Tage) / (2.404 Personentage) = 292,00 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 67.00 | Neue Vorauszahlung: Betriebskosten 800,34 € × 365/365 / 12 × (100 + 0) % = 67,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 286.18 | Saldo: Kosten 286,18 € − Vorauszahlungen 0,00 € = 286,18 €
+trace tenancy/T2/cost/C10/share = 40.00 | Allgemeinstrom: 365,00 € × (1 Einheiten × 120 Tage) / (3 Einheiten × 365 Tage) = 40,00 €
+trace tenancy/T2/cost/C11/share = 66.67 | Wasser: 1.000,00 € × 10 Verbrauchseinheiten / 150 Verbrauchseinheiten = 66,67 €
+trace tenancy/T2/cost/C12/share = 98.63 | Aufzug: 600,00 € × (1 Aufzug × 120 Tage) / (2 Aufzug × 365 Tage) = 98,63 €
+trace tenancy/T2/cost/C13/share = 32.88 | Versicherung: 400,00 € × (250 MEA × 120 Tage) / (1.000 MEA × 365 Tage) = 32,88 €
+trace tenancy/T2/cost/C9/share = 48.00 | Müllabfuhr: 961,60 € × (1 Personen × 120 Tage) / (2.404 Personentage) = 48,00 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/balance = 1506.34 | Saldo: Kosten 1.506,34 € − Vorauszahlungen 0,00 € = 1.506,34 €
+trace tenancy/T3/cost/C10/share = 121.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 121,67 €
+trace tenancy/T3/cost/C11/share = 466.67 | Wasser: 1.000,00 € × 70 Verbrauchseinheiten / 150 Verbrauchseinheiten = 466,67 €
+trace tenancy/T3/cost/C12/share = 300.00 | Aufzug: 600,00 € × (1 Aufzug × 365 Tage) / (2 Aufzug × 365 Tage) = 300,00 €
+trace tenancy/T3/cost/C13/share = 180.00 | Versicherung: 400,00 € × (450 MEA × 365 Tage) / (1.000 MEA × 365 Tage) = 180,00 €
+trace tenancy/T3/cost/C9/share = 438.00 | Müllabfuhr: 961,60 € × (3 Personen × 365 Tage) / (2.404 Personentage) = 438,00 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 126.00 | Neue Vorauszahlung: Betriebskosten 1.506,34 € × 365/365 / 12 × (100 + 0) % = 126,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T4/balance = 677.05 | Saldo: Kosten 677,05 € − Vorauszahlungen 0,00 € = 677,05 €
+trace tenancy/T4/cost/C10/share = 71.33 | Allgemeinstrom: 365,00 € × (1 Einheiten × 214 Tage) / (3 Einheiten × 365 Tage) = 71,33 €
+trace tenancy/T4/cost/C11/share = 200.00 | Wasser: 1.000,00 € × 30 Verbrauchseinheiten / 150 Verbrauchseinheiten = 200,00 €
+trace tenancy/T4/cost/C12/share = 175.89 | Aufzug: 600,00 € × (1 Aufzug × 214 Tage) / (2 Aufzug × 365 Tage) = 175,89 €
+trace tenancy/T4/cost/C13/share = 58.63 | Versicherung: 400,00 € × (250 MEA × 214 Tage) / (1.000 MEA × 365 Tage) = 58,63 €
+trace tenancy/T4/cost/C9/share = 171.20 | Müllabfuhr: 961,60 € × (2 Personen × 214 Tage) / (2.404 Personentage) = 171,20 €
+trace tenancy/T4/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T4/suggestion = 96.00 | Neue Vorauszahlung: Betriebskosten 677,05 € × 365/214 / 12 × (100 + 0) % = 96,00 €; Heizung 0,00 € × 365/214 / 12 × (100 + 0) % = 0,00 €
+trace unit/W2/vacancy/cost/C10/share = 10.33 | Allgemeinstrom: 365,00 € × (1 Einheiten × 31 Tage) / (3 Einheiten × 365 Tage) = 10,33 €
+trace unit/W2/vacancy/cost/C11/share = 0.00 | Wasser: 1.000,00 € × 0 Verbrauchseinheiten / 150 Verbrauchseinheiten = 0,00 €
+trace unit/W2/vacancy/cost/C12/share = 25.48 | Aufzug: 600,00 € × (1 Aufzug × 31 Tage) / (2 Aufzug × 365 Tage) = 25,48 €
+trace unit/W2/vacancy/cost/C13/share = 8.49 | Versicherung: 400,00 € × (250 MEA × 31 Tage) / (1.000 MEA × 365 Tage) = 8,49 €
+trace unit/W2/vacancy/cost/C9/share = 12.40 | Müllabfuhr: 961,60 € × (1 Personen × 31 Tage) / (2.404 Personentage) = 12,40 €

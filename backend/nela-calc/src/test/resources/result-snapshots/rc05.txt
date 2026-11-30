@@ -1,0 +1,38 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 425.14
+  line C5 GARTENPFLEGE 'Gartenpflege' item 420.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 144.00
+  operating 569.14 heating 0.00 total 569.14
+  prepayments 0.00 + 0.00 = 0.00 balance 569.14
+  suggestion 0.00/0.00 -> 47.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 342.48
+  line C5 GARTENPFLEGE 'Gartenpflege' item 420.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 116.00
+  operating 458.48 heating 0.00 total 458.48
+  prepayments 0.00 + 0.00 = 0.00 balance 458.48
+  suggestion 0.00/0.00 -> 38.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 472.38
+  operating 472.38 heating 0.00 total 472.38
+  prepayments 0.00 + 0.00 = 0.00 balance 472.38
+  suggestion 0.00/0.00 -> 39.00/0.00 (+0 %)
+landlord total 1660.00 recovered 1500.00 vacancy 0.00 nonPassable 0.00 notAgreed 160.00 unallocated 0.00 co2 0.00 rounding 0.00
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 1.660,00 € − verteilte Beträge 1.660,00 € = 0,00 €
+trace tenancy/T1/balance = 569.14 | Saldo: Kosten 569,14 € − Vorauszahlungen 0,00 € = 569,14 €
+trace tenancy/T1/cost/C1/share = 425.14 | Wasser: 1.240,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 425,14 €
+trace tenancy/T1/cost/C5/share = 144.00 | Gartenpflege: 420,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 144,00 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 47.00 | Neue Vorauszahlung: Betriebskosten 569,14 € × 365/365 / 12 × (100 + 0) % = 47,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 458.48 | Saldo: Kosten 458,48 € − Vorauszahlungen 0,00 € = 458,48 €
+trace tenancy/T2/cost/C1/share = 342.48 | Wasser: 1.240,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 342,48 €
+trace tenancy/T2/cost/C5/share = 116.00 | Gartenpflege: 420,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 116,00 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 38.00 | Neue Vorauszahlung: Betriebskosten 458,48 € × 365/365 / 12 × (100 + 0) % = 38,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = 472.38 | Saldo: Kosten 472,38 € − Vorauszahlungen 0,00 € = 472,38 €
+trace tenancy/T3/cost/C1/share = 472.38 | Wasser: 1.240,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 472,38 €
+trace tenancy/T3/cost/C5/notAgreed = 160.00 | Gartenpflege: 420,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 160,00 € (laut Mietvertrag nicht umlagefähig)
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 39.00 | Neue Vorauszahlung: Betriebskosten 472,38 € × 365/365 / 12 × (100 + 0) % = 39,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €

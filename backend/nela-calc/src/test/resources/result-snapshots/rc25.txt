@@ -1,0 +1,45 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 425.14
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×365 = 365 of 1095 (3) -> 121.67
+  heating 900.00 + 300.00 = 1200.00 split=false provider=Messdienst Beispiel
+  operating 546.81 heating 1200.00 total 1746.81
+  prepayments 0.00 + 0.00 = 0.00 balance 1746.81
+  suggestion 0.00/0.00 -> 46.00/100.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 342.48
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×365 = 365 of 1095 (3) -> 121.67
+  heating 700.00 + 200.00 = 900.00 split=false provider=Messdienst Beispiel
+  operating 464.15 heating 900.00 total 1364.15
+  prepayments 0.00 + 0.00 = 0.00 balance 1364.15
+  suggestion 0.00/0.00 -> 39.00/75.00 (+0 %)
+statement T3 unit W3 2027-03-01..2027-10-31 (245 days) [Mieter T3]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 80×245 = 19600 of 76650 (210) -> 317.08
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×245 = 245 of 1095 (3) -> 81.67
+  heating 400.00 + 268.49 = 668.49 split=true provider=Messdienst Beispiel
+  operating 398.75 heating 668.49 total 1067.24
+  prepayments 560.00 + 720.00 = 1280.00 balance -212.76
+landlord total 5105.00 recovered 4178.20 vacancy 926.81 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding -0.01
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = -0.01 | Rundungsdifferenz: Gesamtkosten 5.105,00 € − verteilte Beträge 5.105,01 € = -0,01 €
+trace tenancy/T1/balance = 1746.81 | Saldo: Kosten 1.746,81 € − Vorauszahlungen 0,00 € = 1.746,81 €
+trace tenancy/T1/cost/C1/share = 425.14 | Wasser: 1.240,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 425,14 €
+trace tenancy/T1/cost/C10/share = 121.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 121,67 €
+trace tenancy/T1/heating/W1 = 1200.00 | Heizkosten Wohnung W1: Heizung 900,00 € × Anteil nach Gradtagzahlen 1 = 900,00 €; Warmwasser 300,00 € × 365/365 Tage = 300,00 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 146.00 | Neue Vorauszahlung: Betriebskosten 546,81 € × 365/365 / 12 × (100 + 0) % = 46,00 €; Heizung 1.200,00 € × 365/365 / 12 × (100 + 0) % = 100,00 €
+trace tenancy/T2/balance = 1364.15 | Saldo: Kosten 1.364,15 € − Vorauszahlungen 0,00 € = 1.364,15 €
+trace tenancy/T2/cost/C1/share = 342.48 | Wasser: 1.240,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 342,48 €
+trace tenancy/T2/cost/C10/share = 121.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 121,67 €
+trace tenancy/T2/heating/W2 = 900.00 | Heizkosten Wohnung W2: Heizung 700,00 € × Anteil nach Gradtagzahlen 1 = 700,00 €; Warmwasser 200,00 € × 365/365 Tage = 200,00 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 114.00 | Neue Vorauszahlung: Betriebskosten 464,15 € × 365/365 / 12 × (100 + 0) % = 39,00 €; Heizung 900,00 € × 365/365 / 12 × (100 + 0) % = 75,00 €
+trace tenancy/T3/balance = -212.76 | Saldo: Kosten 1.067,24 € − Vorauszahlungen 1.280,00 € = -212,76 €
+trace tenancy/T3/cost/C1/share = 317.08 | Wasser: 1.240,00 € × (80 m² × 245 Tage) / (210 m² × 365 Tage) = 317,08 €
+trace tenancy/T3/cost/C10/share = 81.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 245 Tage) / (3 Einheiten × 365 Tage) = 81,67 €
+trace tenancy/T3/heating/W3 = 668.49 | Heizkosten Wohnung W3: Heizung 1.000,00 € × Anteil nach Gradtagzahlen 0,4 = 400,00 €; Warmwasser 400,00 € × 245/365 Tage = 268,49 €
+trace tenancy/T3/prepayments = 1280.00 | Vorauszahlungen: 03/2027: 160,00 € + 04/2027: 160,00 € + 05/2027: 160,00 € + 06/2027: 160,00 € + 07/2027: 160,00 € + 08/2027: 160,00 € + 09/2027: 160,00 € + 10/2027: 160,00 € = 1.280,00 €
+trace unit/W3/vacancy/cost/C1/share = 155.30 | Wasser: 1.240,00 € × (80 m² × 120 Tage) / (210 m² × 365 Tage) = 155,30 €
+trace unit/W3/vacancy/cost/C10/share = 40.00 | Allgemeinstrom: 365,00 € × (1 Einheiten × 120 Tage) / (3 Einheiten × 365 Tage) = 40,00 €
+trace unit/W3/vacancy/heating = 731.51 | Heizkosten Wohnung W3: Heizung 1.000,00 € × Anteil nach Gradtagzahlen 0,6 = 600,00 €; Warmwasser 400,00 € × 120/365 Tage = 131,51 €

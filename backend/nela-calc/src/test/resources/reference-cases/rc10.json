@@ -6,6 +6,7 @@
     "CA-04",
     "CA-02"
   ],
+  "rules": "test",
   "input": {
     "period": [
       "2028-01-01",
@@ -108,7 +109,7 @@
   "expected": {
     "noBlockers": true,
     "warnings": [
-      "HEATING_SPLIT_BY_DAYS"
+      "HEATING_SPLIT_WITHOUT_READING"
     ],
     "statements": {
       "T1": {
@@ -116,32 +117,56 @@
         "lines": {
           "C1": "376.46"
         },
+        "total": "1376.46",
+        "prepayments": "0.00",
+        "balance": "1376.46",
         "heating": "1000.00",
-        "total": "1376.46"
+        "suggestion": {
+          "operating": "31.00",
+          "heating": "83.00",
+          "currentOperating": "0.00"
+        }
       },
       "T2": {
         "days": 60,
         "lines": {
           "C1": "49.71"
         },
+        "total": "169.71",
+        "prepayments": "0.00",
+        "balance": "169.71",
         "heating": "120.00",
-        "total": "169.71"
+        "suggestion": null
       },
       "T4": {
         "days": 306,
         "lines": {
           "C1": "253.54"
         },
+        "total": "865.54",
+        "prepayments": "0.00",
+        "balance": "865.54",
         "heating": "612.00",
-        "total": "865.54"
+        "suggestion": {
+          "operating": "25.00",
+          "heating": "61.00",
+          "currentOperating": "0.00"
+        }
       },
       "T3": {
         "days": 366,
         "lines": {
           "C1": "418.29"
         },
+        "total": "1618.29",
+        "prepayments": "0.00",
+        "balance": "1618.29",
         "heating": "1200.00",
-        "total": "1618.29"
+        "suggestion": {
+          "operating": "35.00",
+          "heating": "100.00",
+          "currentOperating": "0.00"
+        }
       }
     },
     "landlord": {
@@ -155,5 +180,6 @@
       "roundingDifference": "0.00"
     }
   },
-  "source": "Expected values computed independently with exact fractions (not with nela-calc) on 30 Nov 2026; Stage 3 adds the lawyer check."
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc).",
+  "note": "Periods ending in 2028 need RuleSet2028 (BR-08, after the lawyer's answer); the leap-year arithmetic is checked with the test rules."
 }

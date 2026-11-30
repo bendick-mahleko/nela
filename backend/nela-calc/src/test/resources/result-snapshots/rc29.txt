@@ -1,0 +1,41 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C5 GARTENPFLEGE 'Gartenpflege' item 480.00 key CUSTOM 1×365 = 365 of 365 (1) -> 480.00
+  operating 480.00 heating 0.00 total 480.00
+  prepayments 0.00 + 0.00 = 0.00 balance 480.00
+  suggestion 0.00/0.00 -> 40.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C12 AUFZUG 'Aufzug' item 1020.00 key CUSTOM 1×365 = 365 of 730 (2) -> 510.00
+  operating 510.00 heating 0.00 total 510.00
+  prepayments 0.00 + 0.00 = 0.00 balance 510.00
+  suggestion 0.00/0.00 -> 43.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-06-30 (181 days) [Mieter T3]
+  line C12 AUFZUG 'Aufzug' item 1020.00 key CUSTOM 1×181 = 181 of 730 (2) -> 252.90
+  operating 252.90 heating 0.00 total 252.90
+  prepayments 0.00 + 0.00 = 0.00 balance 252.90
+statement T7 unit W3 2027-07-01..2027-12-31 (184 days) [Mieter T7]
+  line C12 AUFZUG 'Aufzug' item 1020.00 key CUSTOM 1×184 = 184 of 730 (2) -> 257.10
+  operating 257.10 heating 0.00 total 257.10
+  prepayments 0.00 + 0.00 = 0.00 balance 257.10
+  suggestion 0.00/0.00 -> 43.00/0.00 (+0 %)
+landlord total 1500.00 recovered 1500.00 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T7: Für das Mietverhältnis T7 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 1.500,00 € − verteilte Beträge 1.500,00 € = 0,00 €
+trace tenancy/T1/balance = 480.00 | Saldo: Kosten 480,00 € − Vorauszahlungen 0,00 € = 480,00 €
+trace tenancy/T1/cost/C5/share = 480.00 | Gartenpflege: 480,00 € × (1 Garten × 365 Tage) / (1 Garten × 365 Tage) = 480,00 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 40.00 | Neue Vorauszahlung: Betriebskosten 480,00 € × 365/365 / 12 × (100 + 0) % = 40,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 510.00 | Saldo: Kosten 510,00 € − Vorauszahlungen 0,00 € = 510,00 €
+trace tenancy/T2/cost/C12/share = 510.00 | Aufzug: 1.020,00 € × (1 Aufzug × 365 Tage) / (2 Aufzug × 365 Tage) = 510,00 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 43.00 | Neue Vorauszahlung: Betriebskosten 510,00 € × 365/365 / 12 × (100 + 0) % = 43,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = 252.90 | Saldo: Kosten 252,90 € − Vorauszahlungen 0,00 € = 252,90 €
+trace tenancy/T3/cost/C12/share = 252.90 | Aufzug: 1.020,00 € × (1 Aufzug × 181 Tage) / (2 Aufzug × 365 Tage) = 252,90 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T7/balance = 257.10 | Saldo: Kosten 257,10 € − Vorauszahlungen 0,00 € = 257,10 €
+trace tenancy/T7/cost/C12/share = 257.10 | Aufzug: 1.020,00 € × (1 Aufzug × 184 Tage) / (2 Aufzug × 365 Tage) = 257,10 €
+trace tenancy/T7/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T7/suggestion = 43.00 | Neue Vorauszahlung: Betriebskosten 257,10 € × 365/184 / 12 × (100 + 0) % = 43,00 €; Heizung 0,00 € × 365/184 / 12 × (100 + 0) % = 0,00 €

@@ -30,6 +30,7 @@ dependencies {
 
     testImplementation(platform(libs.junit.bom))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.junit.jupiter:junit-jupiter-params")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation(libs.kotest.property)
     testImplementation(libs.archunit)
@@ -39,6 +40,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // ReproducibilityTest: -Pnela.updateSnapshots=true rewrites the stored result snapshots on purpose.
+    systemProperty("nela.updateSnapshots", providers.gradleProperty("nela.updateSnapshots").getOrElse("false"))
+    inputs.dir("src/test/resources")
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

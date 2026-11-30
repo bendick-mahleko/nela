@@ -4,6 +4,7 @@ import de.nela.calc.model.Co2Input
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.KeyType
 import de.nela.calc.model.Property
+import de.nela.calc.money.Fraction
 import de.nela.calc.time.DateRange
 import java.math.BigDecimal
 
@@ -52,6 +53,23 @@ public interface RuleSet {
 
     public fun categoryLabel(category: CostCategory): String
 
+    /** Plain-language explanation for the category picker (CE-01, NF-02). */
+    public fun categoryExplanation(category: CostCategory): String
+
+    /** Warning code of a hint every cost of this category gets (e.g. "other costs must be named"), or null. */
+    public fun categoryHint(category: CostCategory): String?
+
+    /**
+     * Monthly weights (January first) for splitting a unit's heating result at a tenant change
+     * without a meter reading (§ 9b HeizkostenV: degree days), or null to split by days.
+     */
+    public val heatingDegreeDays: List<Fraction>?
+
+    /** Whether heating with this energy source carries CO2 costs under the BEHG (BR-07). */
+    public fun isCo2Priced(energySource: String?): Boolean
+
+    public fun energySourceLabel(energySource: String): String
+
     public fun keyLabel(type: KeyType): String
 
     /** Unit of a key value, e.g. "m²"; [customName] for custom keys. */
@@ -92,6 +110,10 @@ public data class Co2Split(
     val landlordFraction: BigDecimal,
     /** e.g. "Stufenmodell, Stufe 4 (22 bis < 27 kg CO2/m²/a)". */
     val model: String,
+    /** The building's emissions in kg CO2 per m² living area and year, rounded to 2 decimals for display. */
+    val emissionsPerM2: BigDecimal? = null,
+    /** Step of the 10-step model, or null for other models. */
+    val step: Int? = null,
 )
 
 /** Picks the rule set for a period by its end date. */

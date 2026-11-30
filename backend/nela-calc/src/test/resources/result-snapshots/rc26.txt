@@ -1,0 +1,60 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C5 GARTENPFLEGE 'Gartenpflege' item 600.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 205.71
+  line C15 SCHORNSTEINREINIGUNG 'Schornsteinfeger' item 180.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 61.71
+  line C6 HAUSWART 'Hauswart' item 1800.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 617.14
+  operating 884.56 heating 0.00 total 884.56
+  prepayments 0.00 + 0.00 = 0.00 balance 884.56
+  labour C5 HOUSEHOLD_SERVICES 154.29
+  labour C15 TRADES 41.14
+  labour C6 HOUSEHOLD_SERVICES 514.29
+  suggestion 0.00/0.00 -> 74.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C5 GARTENPFLEGE 'Gartenpflege' item 600.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 165.71
+  line C15 SCHORNSTEINREINIGUNG 'Schornsteinfeger' item 180.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 49.71
+  line C6 HAUSWART 'Hauswart' item 1800.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 497.14
+  operating 712.56 heating 0.00 total 712.56
+  prepayments 0.00 + 0.00 = 0.00 balance 712.56
+  labour C5 HOUSEHOLD_SERVICES 124.29
+  labour C15 TRADES 33.14
+  labour C6 HOUSEHOLD_SERVICES 414.29
+  suggestion 0.00/0.00 -> 59.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C15 SCHORNSTEINREINIGUNG 'Schornsteinfeger' item 180.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 68.57
+  line C6 HAUSWART 'Hauswart' item 1800.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 685.71
+  operating 754.28 heating 0.00 total 754.28
+  prepayments 0.00 + 0.00 = 0.00 balance 754.28
+  labour C15 TRADES 45.71
+  labour C6 HOUSEHOLD_SERVICES 571.43
+  suggestion 0.00/0.00 -> 63.00/0.00 (+0 %)
+landlord total 3180.00 recovered 2351.40 vacancy 0.00 nonPassable 600.00 notAgreed 228.57 unallocated 0.00 co2 0.00 rounding 0.03
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = 0.03 | Rundungsdifferenz: Gesamtkosten 3.180,00 € − verteilte Beträge 3.179,97 € = 0,03 €
+trace tenancy/T1/balance = 884.56 | Saldo: Kosten 884,56 € − Vorauszahlungen 0,00 € = 884,56 €
+trace tenancy/T1/cost/C15/labour = 41.14 | Lohnanteil Schornsteinfeger: 120,0000 € × 26.280 / 76.650 = 41,14 €
+trace tenancy/T1/cost/C15/share = 61.71 | Schornsteinfeger: 180,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 61,71 €
+trace tenancy/T1/cost/C5/labour = 154.29 | Lohnanteil Gartenpflege: 450,0000 € × 26.280 / 76.650 = 154,29 €
+trace tenancy/T1/cost/C5/share = 205.71 | Gartenpflege: 600,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 205,71 €
+trace tenancy/T1/cost/C6/labour = 514.29 | Lohnanteil Hauswart: 1.500,0000 € × 26.280 / 76.650 = 514,29 €
+trace tenancy/T1/cost/C6/share = 617.14 | Hauswart: 1.800,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 617,14 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 74.00 | Neue Vorauszahlung: Betriebskosten 884,56 € × 365/365 / 12 × (100 + 0) % = 74,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 712.56 | Saldo: Kosten 712,56 € − Vorauszahlungen 0,00 € = 712,56 €
+trace tenancy/T2/cost/C15/labour = 33.14 | Lohnanteil Schornsteinfeger: 120,0000 € × 21.170 / 76.650 = 33,14 €
+trace tenancy/T2/cost/C15/share = 49.71 | Schornsteinfeger: 180,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 49,71 €
+trace tenancy/T2/cost/C5/labour = 124.29 | Lohnanteil Gartenpflege: 450,0000 € × 21.170 / 76.650 = 124,29 €
+trace tenancy/T2/cost/C5/share = 165.71 | Gartenpflege: 600,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 165,71 €
+trace tenancy/T2/cost/C6/labour = 414.29 | Lohnanteil Hauswart: 1.500,0000 € × 21.170 / 76.650 = 414,29 €
+trace tenancy/T2/cost/C6/share = 497.14 | Hauswart: 1.800,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 497,14 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 59.00 | Neue Vorauszahlung: Betriebskosten 712,56 € × 365/365 / 12 × (100 + 0) % = 59,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = 754.28 | Saldo: Kosten 754,28 € − Vorauszahlungen 0,00 € = 754,28 €
+trace tenancy/T3/cost/C15/labour = 45.71 | Lohnanteil Schornsteinfeger: 120,0000 € × 29.200 / 76.650 = 45,71 €
+trace tenancy/T3/cost/C15/share = 68.57 | Schornsteinfeger: 180,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 68,57 €
+trace tenancy/T3/cost/C5/notAgreed = 228.57 | Gartenpflege: 600,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 228,57 € (laut Mietvertrag nicht umlagefähig)
+trace tenancy/T3/cost/C6/labour = 571.43 | Lohnanteil Hauswart: 1.500,0000 € × 29.200 / 76.650 = 571,43 €
+trace tenancy/T3/cost/C6/share = 685.71 | Hauswart: 1.800,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 685,71 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 63.00 | Neue Vorauszahlung: Betriebskosten 754,28 € × 365/365 / 12 × (100 + 0) % = 63,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €

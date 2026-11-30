@@ -1,6 +1,7 @@
 package de.nela.calc.support
 
 import de.nela.calc.model.AllocationKey
+import de.nela.calc.model.Co2Input
 import de.nela.calc.model.Consumer
 import de.nela.calc.model.Cost
 import de.nela.calc.model.CostCategory
@@ -32,6 +33,8 @@ import java.time.LocalDate
 data class ReferenceCase(
     val id: String,
     val title: String,
+    /** "2026", "2027" (the released rule sets) or "test" (TestRules, for periods without a rule set yet). */
+    val rules: String,
     val input: PeriodInput,
     val expected: JsonNode,
 )
@@ -48,17 +51,33 @@ object ReferenceCases {
 
     fun load(file: Path): ReferenceCase {
         val root = json.readTree(file.toFile())
-        return ReferenceCase(root.text("id"), root.text("title"), input(root.path("input")), root.path("expected"))
+        return ReferenceCase(
+            root.text("id"),
+            root.text("title"),
+            root.optText("rules") ?: "test",
+            input(root.path("input")),
+            root.path("expected"),
+        )
     }
 
     fun input(node: JsonNode): PeriodInput {
         val period = node.path("period")
         return PeriodInput(
-            property = Property(totalLivingArea = node.path("property").decimal("totalLivingArea")),
+            property =
+                Property(
+                    totalLivingArea = node.path("property").decimal("totalLivingArea"),
+                    energySource = node.path("property").optText("energySource"),
+                ),
             units = node.path("units").items().map(::unit),
             tenancies = node.path("tenancies").items().map(::tenancy),
             costs = node.path("costs").items().map(::cost),
             heating = node.path("heating").takeIf { !it.isMissingNode && !it.isNull }?.let(::heating),
+            co2 =
+                node
+                    .path(
+                        "co2",
+                    ).takeIf { !it.isMissingNode && !it.isNull }
+                    ?.let { Co2Input(it.decimal("co2Cost"), it.decimal("emissionsKg")) },
             period = DateRange(LocalDate.parse(period[0].asString()), LocalDate.parse(period[1].asString())),
             suggestion =
                 node.path("suggestion").takeIf { !it.isMissingNode }?.let {

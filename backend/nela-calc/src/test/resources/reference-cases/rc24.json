@@ -1,0 +1,269 @@
+{
+  "id": "rc24",
+  "title": "Zwei Mieterwechsel in einer Wohnung, Heizung nach Gradtagzahlen",
+  "requirements": [
+    "CA-02",
+    "CA-04",
+    "PT-03"
+  ],
+  "rules": "2027",
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "50.00",
+            "heating": "70.00"
+          }
+        ]
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": "2027-03-31",
+        "occupants": 1,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "50.00",
+            "heating": "70.00"
+          }
+        ]
+      },
+      {
+        "id": "T4",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T4"
+        ],
+        "start": "2027-04-01",
+        "end": "2027-08-31",
+        "occupants": 2,
+        "prepayments": [
+          {
+            "from": "2027-04-01",
+            "operating": "50.00",
+            "heating": "70.00"
+          }
+        ]
+      },
+      {
+        "id": "T5",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T5"
+        ],
+        "start": "2027-09-01",
+        "end": null,
+        "occupants": 1,
+        "prepayments": [
+          {
+            "from": "2027-09-01",
+            "operating": "50.00",
+            "heating": "70.00"
+          }
+        ]
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "50.00",
+            "heating": "70.00"
+          }
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "id": "C1",
+        "category": "WASSERVERSORGUNG",
+        "description": "Wasser",
+        "amount": "1240.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C2",
+        "category": "GRUNDSTEUER",
+        "description": "Grundsteuer",
+        "amount": "630.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C9",
+        "category": "STRASSENREINIGUNG_MUELL",
+        "description": "Müllabfuhr",
+        "amount": "961.60",
+        "key": {
+          "type": "OCCUPANTS"
+        }
+      }
+    ],
+    "heating": {
+      "provider": "Messdienst Beispiel",
+      "results": [
+        {
+          "unit": "W1",
+          "heating": "900.00",
+          "hotWater": "300.00"
+        },
+        {
+          "unit": "W2",
+          "heating": "700.00",
+          "hotWater": "200.00"
+        },
+        {
+          "unit": "W3",
+          "heating": "1000.00",
+          "hotWater": "400.00"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [
+      "HEATING_SPLIT_WITHOUT_READING"
+    ],
+    "statements": {
+      "T1": {
+        "days": 365,
+        "lines": {
+          "C1": "425.14",
+          "C2": "216.00",
+          "C9": "299.60"
+        },
+        "total": "2140.74",
+        "prepayments": "1440.00",
+        "balance": "700.74",
+        "heating": "1200.00",
+        "suggestion": {
+          "operating": "78.00",
+          "heating": "100.00",
+          "currentOperating": "50.00"
+        }
+      },
+      "T2": {
+        "days": 90,
+        "lines": {
+          "C1": "84.45",
+          "C2": "42.90",
+          "C9": "36.94"
+        },
+        "total": "528.61",
+        "prepayments": "360.00",
+        "balance": "168.61",
+        "heating": "364.32",
+        "suggestion": null
+      },
+      "T4": {
+        "days": 153,
+        "lines": {
+          "C1": "143.56",
+          "C2": "72.94",
+          "C9": "125.59"
+        },
+        "total": "537.93",
+        "prepayments": "600.00",
+        "balance": "-62.07",
+        "heating": "195.84",
+        "suggestion": null
+      },
+      "T5": {
+        "days": 122,
+        "lines": {
+          "C1": "114.47",
+          "C2": "58.16",
+          "C9": "50.07"
+        },
+        "total": "562.55",
+        "prepayments": "480.00",
+        "balance": "82.55",
+        "heating": "339.85",
+        "suggestion": {
+          "operating": "56.00",
+          "heating": "85.00",
+          "currentOperating": "50.00"
+        }
+      },
+      "T3": {
+        "days": 365,
+        "lines": {
+          "C1": "472.38",
+          "C2": "240.00",
+          "C9": "449.40"
+        },
+        "total": "2561.78",
+        "prepayments": "1440.00",
+        "balance": "1121.78",
+        "heating": "1400.00",
+        "suggestion": {
+          "operating": "97.00",
+          "heating": "117.00",
+          "currentOperating": "50.00"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "6331.60",
+      "recoveredFromTenants": "6331.61",
+      "vacancy": "0.00",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "-0.01"
+    }
+  },
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
+}

@@ -6,6 +6,7 @@
     "CA-02",
     "CA-03"
   ],
+  "rules": "2027",
   "input": {
     "period": [
       "2027-01-01",
@@ -145,45 +146,74 @@
   },
   "expected": {
     "noBlockers": true,
+    "warnings": [],
     "statements": {
       "T1": {
+        "days": 365,
         "lines": {
-          "C9": "292.00",
           "C10": "121.67",
           "C11": "266.67",
-          "C13": "120.00"
+          "C13": "120.00",
+          "C9": "292.00"
         },
-        "total": "800.34"
+        "total": "800.34",
+        "prepayments": "0.00",
+        "balance": "800.34",
+        "suggestion": {
+          "operating": "67.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
       },
       "T2": {
+        "days": 120,
         "lines": {
-          "C9": "48.00",
           "C10": "40.00",
           "C11": "66.67",
           "C12": "98.63",
-          "C13": "32.88"
+          "C13": "32.88",
+          "C9": "48.00"
         },
-        "total": "286.18"
+        "total": "286.18",
+        "prepayments": "0.00",
+        "balance": "286.18",
+        "suggestion": null
       },
       "T4": {
+        "days": 214,
         "lines": {
-          "C9": "171.20",
           "C10": "71.33",
           "C11": "200.00",
           "C12": "175.89",
-          "C13": "58.63"
+          "C13": "58.63",
+          "C9": "171.20"
         },
-        "total": "677.05"
+        "total": "677.05",
+        "prepayments": "0.00",
+        "balance": "677.05",
+        "suggestion": {
+          "operating": "96.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
       },
       "T3": {
+        "days": 365,
         "lines": {
-          "C9": "438.00",
           "C10": "121.67",
           "C11": "466.67",
           "C12": "300.00",
-          "C13": "180.00"
+          "C13": "180.00",
+          "C9": "438.00"
         },
-        "total": "1506.34"
+        "total": "1506.34",
+        "prepayments": "0.00",
+        "balance": "1506.34",
+        "suggestion": {
+          "operating": "126.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
       }
     },
     "landlord": {
@@ -197,5 +227,5 @@
       "roundingDifference": "-0.01"
     }
   },
-  "source": "Expected values computed independently with exact fractions (not with nela-calc) on 30 Nov 2026; Stage 3 adds the lawyer check."
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
 }

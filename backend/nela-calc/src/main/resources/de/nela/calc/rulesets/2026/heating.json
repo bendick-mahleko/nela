@@ -1,0 +1,26 @@
+{
+  "ruleSet": "2026.1.0",
+  "reviewStatus": "ENTWURF - noch nicht vom Fachanwalt für Mietrecht freigegeben",
+  "sources": [
+    "§ 9b Abs. 2 HeizkostenV: Aufteilung bei Nutzerwechsel ohne Zwischenablesung - Heizung nach Gradtagzahlen, Warmwasser zeitanteilig",
+    "Gradtagzahlen je Monat in Promille des Jahres nach VDI 2067 (Juni bis August zusammen 40 Promille)"
+  ],
+  "tenantChangeWithoutReading": {
+    "heating": "DEGREE_DAYS",
+    "hotWater": "DAYS"
+  },
+  "degreeDaysPerMille": {
+    "1": "170",
+    "2": "150",
+    "3": "130",
+    "4": "80",
+    "5": "40",
+    "6": "40/3",
+    "7": "40/3",
+    "8": "40/3",
+    "9": "30",
+    "10": "80",
+    "11": "120",
+    "12": "160"
+  }
+}

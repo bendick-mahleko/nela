@@ -2,6 +2,7 @@ package de.nela.calc.rules
 
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.KeyType
+import de.nela.calc.money.Fraction
 import java.math.BigDecimal
 
 /**
@@ -17,7 +18,17 @@ public abstract class AbstractRuleSet : RuleSet {
     override val maxSurchargePercent: BigDecimal = BigDecimal.TEN
     override val co2Model: Co2Model? = null
 
+    override val heatingDegreeDays: List<Fraction>? = null
+
     override fun categoryLabel(category: CostCategory): String = CATEGORY_LABELS.getValue(category)
+
+    override fun categoryExplanation(category: CostCategory): String = categoryLabel(category)
+
+    override fun categoryHint(category: CostCategory): String? = null
+
+    override fun isCo2Priced(energySource: String?): Boolean = false
+
+    override fun energySourceLabel(energySource: String): String = energySource
 
     override fun keyLabel(type: KeyType): String =
         when (type) {
@@ -106,8 +117,12 @@ public abstract class AbstractRuleSet : RuleSet {
                     "„{cost}“ ist als Heiz- oder Warmwasserkosten erfasst, obwohl die Heizkosten vom Messdienst übernommen werden. Sie würden doppelt abgerechnet.",
                 "HEATING_NOT_BY_CONSUMPTION" to
                     "„{cost}“ wird nicht nach Verbrauch abgerechnet. Mieter dürfen ihren Anteil dann um 15 % kürzen (§ 12 HeizkostenV).",
-                "HEATING_SPLIT_BY_DAYS" to
+                "HEATING_SPLIT_WITHOUT_READING" to
                     "Das Messergebnis der Wohnung {unit} wird nach Tagen auf die Mietverhältnisse verteilt, weil es keine Zwischenablesung gibt.",
+                "COST_OTHER_MUST_BE_NAMED" to
+                    "„{cost}“ ist als sonstige Betriebskosten erfasst. Diese sind nur umlagefähig, wenn sie im Mietvertrag einzeln genannt sind.",
+                "CO2_SPLIT_MISSING" to
+                    "Für die Heizung mit {energy} fehlen die CO2-Angaben. Ohne Aufteilung dürfen Mieter ihre Heizkosten um 3 % kürzen.",
                 "HEATING_UNKNOWN_UNIT" to
                     "Ein Heizkostenergebnis gehört zu keiner erfassten Wohnung oder keinem Mietverhältnis dieser Wohnung ({unit}).",
                 "CO2_WITHOUT_HEATING" to "Die CO2-Kosten können nicht verteilt werden, weil keine Heizkosten erfasst sind.",

@@ -52,6 +52,15 @@ public class Fraction private constructor(
     public operator fun plus(other: Fraction): Fraction =
         of(numerator * other.denominator + other.numerator * denominator, denominator * other.denominator)
 
+    public operator fun times(other: Fraction): Fraction = of(numerator * other.numerator, denominator * other.denominator)
+
+    public operator fun div(other: Fraction): Fraction = of(numerator * other.denominator, denominator * other.numerator)
+
+    public val signum: Int get() = numerator.signum()
+
+    /** `value × this`, rounded once to cents from the exact result. */
+    public fun timesToCents(value: BigDecimal): BigDecimal = Amounts.centsOf(value * BigDecimal(numerator), BigDecimal(denominator))
+
     public fun toCents(): BigDecimal = Amounts.centsOf(BigDecimal(numerator), BigDecimal(denominator))
 
     public fun toInternal(): BigDecimal = Amounts.internalOf(BigDecimal(numerator), BigDecimal(denominator))
@@ -74,6 +83,11 @@ public class Fraction private constructor(
             val gcd = numerator.gcd(denominator).takeIf { it.signum() != 0 } ?: BigInteger.ONE
             return Fraction(numerator / gcd * sign, denominator / gcd * sign)
         }
+
+        public fun of(
+            numerator: Long,
+            denominator: Long,
+        ): Fraction = of(numerator.toBigInteger(), denominator.toBigInteger())
 
         /** `value × multiplier / divisor` with a decimal [value]. */
         public fun of(

@@ -1,0 +1,49 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C17 HEIZUNG 'Heizöl' item 2940.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 1008.00
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 2×365 = 730 of 2465 (null) -> 284.77
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×365 = 365 of 1095 (3) -> 121.67
+  operating 1414.44 heating 0.00 total 1414.44
+  prepayments 0.00 + 0.00 = 0.00 balance 1414.44
+  suggestion 0.00/0.00 -> 118.00/0.00 (+0 %)
+statement T2 unit W2 2027-04-01..2027-12-31 (275 days) [Mieter T2]
+  line C17 HEIZUNG 'Heizöl' item 2940.00 key LIVING_AREA 58×275 = 15950 of 76650 (210) -> 611.78
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 2×275 = 550 of 2465 (null) -> 214.56
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×275 = 275 of 1095 (3) -> 91.67
+  operating 918.01 heating 0.00 total 918.01
+  prepayments 0.00 + 0.00 = 0.00 balance 918.01
+  suggestion 0.00/0.00 -> 102.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C17 HEIZUNG 'Heizöl' item 2940.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 1120.00
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 3×365 = 1095 of 2465 (null) -> 427.16
+  line C10 BELEUCHTUNG 'Allgemeinstrom' item 365.00 key UNITS 1×365 = 365 of 1095 (3) -> 121.67
+  operating 1668.83 heating 0.00 total 1668.83
+  prepayments 0.00 + 0.00 = 0.00 balance 1668.83
+  suggestion 0.00/0.00 -> 139.00/0.00 (+0 %)
+landlord total 4266.60 recovered 4001.28 vacancy 265.33 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding -0.01
+warning HINT HEATING_NOT_BY_CONSUMPTION BR-06 cost/C17: „Heizöl“ wird nicht nach Verbrauch abgerechnet. Mieter dürfen ihren Anteil dann um 15 % kürzen (§ 12 HeizkostenV).
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = -0.01 | Rundungsdifferenz: Gesamtkosten 4.266,60 € − verteilte Beträge 4.266,61 € = -0,01 €
+trace tenancy/T1/balance = 1414.44 | Saldo: Kosten 1.414,44 € − Vorauszahlungen 0,00 € = 1.414,44 €
+trace tenancy/T1/cost/C10/share = 121.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 121,67 €
+trace tenancy/T1/cost/C17/share = 1008.00 | Heizöl: 2.940,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 1.008,00 €
+trace tenancy/T1/cost/C9/share = 284.77 | Müllabfuhr: 961,60 € × (2 Personen × 365 Tage) / (2.465 Personentage) = 284,77 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 118.00 | Neue Vorauszahlung: Betriebskosten 1.414,44 € × 365/365 / 12 × (100 + 0) % = 118,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 918.01 | Saldo: Kosten 918,01 € − Vorauszahlungen 0,00 € = 918,01 €
+trace tenancy/T2/cost/C10/share = 91.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 275 Tage) / (3 Einheiten × 365 Tage) = 91,67 €
+trace tenancy/T2/cost/C17/share = 611.78 | Heizöl: 2.940,00 € × (58 m² × 275 Tage) / (210 m² × 365 Tage) = 611,78 €
+trace tenancy/T2/cost/C9/share = 214.56 | Müllabfuhr: 961,60 € × (2 Personen × 275 Tage) / (2.465 Personentage) = 214,56 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 102.00 | Neue Vorauszahlung: Betriebskosten 918,01 € × 365/275 / 12 × (100 + 0) % = 102,00 €; Heizung 0,00 € × 365/275 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = 1668.83 | Saldo: Kosten 1.668,83 € − Vorauszahlungen 0,00 € = 1.668,83 €
+trace tenancy/T3/cost/C10/share = 121.67 | Allgemeinstrom: 365,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 121,67 €
+trace tenancy/T3/cost/C17/share = 1120.00 | Heizöl: 2.940,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 1.120,00 €
+trace tenancy/T3/cost/C9/share = 427.16 | Müllabfuhr: 961,60 € × (3 Personen × 365 Tage) / (2.465 Personentage) = 427,16 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 139.00 | Neue Vorauszahlung: Betriebskosten 1.668,83 € × 365/365 / 12 × (100 + 0) % = 139,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace unit/W2/vacancy/cost/C10/share = 30.00 | Allgemeinstrom: 365,00 € × (1 Einheiten × 90 Tage) / (3 Einheiten × 365 Tage) = 30,00 €
+trace unit/W2/vacancy/cost/C17/share = 200.22 | Heizöl: 2.940,00 € × (58 m² × 90 Tage) / (210 m² × 365 Tage) = 200,22 €
+trace unit/W2/vacancy/cost/C9/share = 35.11 | Müllabfuhr: 961,60 € × (1 Personen × 90 Tage) / (2.465 Personentage) = 35,11 €

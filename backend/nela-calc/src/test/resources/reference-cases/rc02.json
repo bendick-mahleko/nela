@@ -6,6 +6,7 @@
     "CA-03",
     "CR-02"
   ],
+  "rules": "2027",
   "input": {
     "period": [
       "2027-01-01",
@@ -107,7 +108,23 @@
   },
   "expected": {
     "noBlockers": true,
+    "warnings": [],
     "statements": {
+      "T1": {
+        "days": 365,
+        "lines": {
+          "C1": "425.14",
+          "C2": "216.00"
+        },
+        "total": "641.14",
+        "prepayments": "720.00",
+        "balance": "-78.86",
+        "suggestion": {
+          "operating": "53.00",
+          "heating": "0.00",
+          "currentOperating": "60.00"
+        }
+      },
       "T2": {
         "days": 120,
         "lines": {
@@ -119,16 +136,19 @@
         "balance": "-10.20",
         "suggestion": null
       },
-      "T1": {
-        "lines": {
-          "C1": "425.14",
-          "C2": "216.00"
-        }
-      },
       "T3": {
+        "days": 365,
         "lines": {
           "C1": "472.38",
           "C2": "240.00"
+        },
+        "total": "712.38",
+        "prepayments": "720.00",
+        "balance": "-7.62",
+        "suggestion": {
+          "operating": "59.00",
+          "heating": "0.00",
+          "currentOperating": "60.00"
         }
       }
     },
@@ -143,5 +163,5 @@
       "roundingDifference": "0.01"
     }
   },
-  "source": "Expected values computed independently with exact fractions (not with nela-calc) on 30 Nov 2026; Stage 3 adds the lawyer check."
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
 }

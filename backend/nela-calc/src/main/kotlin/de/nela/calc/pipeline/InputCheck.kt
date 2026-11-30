@@ -23,6 +23,7 @@ internal object InputCheck {
         checkTenancies(input, warnings)
         input.costs.forEach { checkCost(it, rules, input, warnings) }
         checkHeating(input, warnings)
+        checkCo2(input, rules, warnings)
         checkSuggestion(input, rules, warnings)
     }
 
@@ -114,6 +115,7 @@ internal object InputCheck {
                 warnings.blocker("KEY_NOT_ALLOWED", "CA-01", subject, name, "key" to rules.keyLabel(key.type))
             }
         }
+        rules.categoryHint(cost.category)?.let { warnings.hint(it, "BR-03", subject, name) }
         if (cost.category.isHeating) {
             if (input.heating != null) {
                 warnings.blocker("HEATING_DOUBLE_COUNTED", "CA-04", subject, name)
@@ -142,6 +144,22 @@ internal object InputCheck {
             if (r.unitId !in units || !tenancyOk) {
                 warnings.blocker("HEATING_UNKNOWN_UNIT", "CA-04", Ids.unit(r.unitId), "unit" to r.unitId.value)
             }
+        }
+    }
+
+    /**
+     * BR-07 (§ 7 Abs. 4 CO2KostAufG): with heating costs for a CO2-priced energy source but no CO2
+     * data, the split can't be shown and tenants may cut their heating share by 3 %.
+     */
+    internal fun checkCo2(
+        input: PeriodInput,
+        rules: RuleSet,
+        warnings: Warnings,
+    ) {
+        val source = input.property.energySource ?: return
+        val hasHeating = input.heating != null || input.costs.any { it.category.isHeating }
+        if (hasHeating && input.co2 == null && rules.co2Model != null && rules.isCo2Priced(source)) {
+            warnings.hint("CO2_SPLIT_MISSING", "BR-07", "co2", "energy" to rules.energySourceLabel(source))
         }
     }
 

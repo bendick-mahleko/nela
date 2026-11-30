@@ -1,0 +1,188 @@
+{
+  "id": "rc26",
+  "title": "Hauswart und Gartenpflege mit Reparatur- und Lohnanteilen, Garten nicht vereinbart",
+  "requirements": [
+    "CE-03",
+    "CE-05",
+    "PT-04",
+    "BR-10"
+  ],
+  "rules": "2027",
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "notAgreed": [
+          "GARTENPFLEGE"
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "id": "C6",
+        "category": "HAUSWART",
+        "description": "Hauswart",
+        "amount": "2400.00",
+        "key": {
+          "type": "LIVING_AREA"
+        },
+        "passable": "1800.00",
+        "labour": "1500.00",
+        "labourType": "HOUSEHOLD_SERVICES"
+      },
+      {
+        "id": "C5",
+        "category": "GARTENPFLEGE",
+        "description": "Gartenpflege",
+        "amount": "600.00",
+        "key": {
+          "type": "LIVING_AREA"
+        },
+        "labour": "450.00",
+        "labourType": "HOUSEHOLD_SERVICES"
+      },
+      {
+        "id": "C15",
+        "category": "SCHORNSTEINREINIGUNG",
+        "description": "Schornsteinfeger",
+        "amount": "180.00",
+        "key": {
+          "type": "LIVING_AREA"
+        },
+        "labour": "120.00",
+        "labourType": "TRADES"
+      }
+    ]
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [
+      "PREPAYMENTS_MISSING"
+    ],
+    "statements": {
+      "T1": {
+        "days": 365,
+        "lines": {
+          "C15": "61.71",
+          "C5": "205.71",
+          "C6": "617.14"
+        },
+        "total": "884.56",
+        "prepayments": "0.00",
+        "balance": "884.56",
+        "labour": {
+          "C15": "41.14",
+          "C5": "154.29",
+          "C6": "514.29"
+        },
+        "suggestion": {
+          "operating": "74.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      },
+      "T2": {
+        "days": 365,
+        "lines": {
+          "C15": "49.71",
+          "C5": "165.71",
+          "C6": "497.14"
+        },
+        "total": "712.56",
+        "prepayments": "0.00",
+        "balance": "712.56",
+        "labour": {
+          "C15": "33.14",
+          "C5": "124.29",
+          "C6": "414.29"
+        },
+        "suggestion": {
+          "operating": "59.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      },
+      "T3": {
+        "days": 365,
+        "lines": {
+          "C15": "68.57",
+          "C6": "685.71"
+        },
+        "total": "754.28",
+        "prepayments": "0.00",
+        "balance": "754.28",
+        "labour": {
+          "C15": "45.71",
+          "C6": "571.43"
+        },
+        "suggestion": {
+          "operating": "63.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "3180.00",
+      "recoveredFromTenants": "2351.40",
+      "vacancy": "0.00",
+      "nonPassable": "600.00",
+      "notAgreed": "228.57",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "0.03"
+    }
+  },
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
+}

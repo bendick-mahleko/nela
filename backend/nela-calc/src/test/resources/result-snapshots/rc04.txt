@@ -1,0 +1,38 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C3 VERSICHERUNG 'Gebäudeversicherung 2026/27' item 452.50 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 155.14
+  line C4 VERSICHERUNG 'Gebäudeversicherung 2027/28' item 477.09 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 163.57
+  operating 318.71 heating 0.00 total 318.71
+  prepayments 300.00 + 0.00 = 300.00 balance 18.71
+  suggestion 25.00/0.00 -> 27.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C3 VERSICHERUNG 'Gebäudeversicherung 2026/27' item 452.50 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 124.98
+  line C4 VERSICHERUNG 'Gebäudeversicherung 2027/28' item 477.09 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 131.77
+  operating 256.75 heating 0.00 total 256.75
+  prepayments 240.00 + 0.00 = 240.00 balance 16.75
+  suggestion 20.00/0.00 -> 21.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C3 VERSICHERUNG 'Gebäudeversicherung 2026/27' item 452.50 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 172.38
+  line C4 VERSICHERUNG 'Gebäudeversicherung 2027/28' item 477.09 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 181.75
+  operating 354.13 heating 0.00 total 354.13
+  prepayments 360.00 + 0.00 = 360.00 balance -5.87
+  suggestion 30.00/0.00 -> 30.00/0.00 (+0 %)
+landlord total 929.59 recovered 929.59 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+trace cost/C3/periodAmount = 452.5000 | Gebäudeversicherung 2026/27: 912,50 € × 181 Tage / 365 Tage = 452,5000 €
+trace cost/C4/periodAmount = 477.0929 | Gebäudeversicherung 2027/28: 949,00 € × 184 Tage / 366 Tage = 477,0929 €
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 929,59 € − verteilte Beträge 929,59 € = 0,00 €
+trace tenancy/T1/balance = 18.71 | Saldo: Kosten 318,71 € − Vorauszahlungen 300,00 € = 18,71 €
+trace tenancy/T1/cost/C3/share = 155.14 | Gebäudeversicherung 2026/27: 452,50 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 155,14 €
+trace tenancy/T1/cost/C4/share = 163.57 | Gebäudeversicherung 2027/28: 477,0929 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 163,57 €
+trace tenancy/T1/prepayments = 300.00 | Vorauszahlungen: 01/2027: 25,00 € + 02/2027: 25,00 € + 03/2027: 25,00 € + 04/2027: 25,00 € + 05/2027: 25,00 € + 06/2027: 25,00 € + 07/2027: 25,00 € + 08/2027: 25,00 € + 09/2027: 25,00 € + 10/2027: 25,00 € + 11/2027: 25,00 € + 12/2027: 25,00 € = 300,00 €
+trace tenancy/T1/suggestion = 27.00 | Neue Vorauszahlung: Betriebskosten 318,71 € × 365/365 / 12 × (100 + 0) % = 27,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 16.75 | Saldo: Kosten 256,75 € − Vorauszahlungen 240,00 € = 16,75 €
+trace tenancy/T2/cost/C3/share = 124.98 | Gebäudeversicherung 2026/27: 452,50 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 124,98 €
+trace tenancy/T2/cost/C4/share = 131.77 | Gebäudeversicherung 2027/28: 477,0929 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 131,77 €
+trace tenancy/T2/prepayments = 240.00 | Vorauszahlungen: 01/2027: 20,00 € + 02/2027: 20,00 € + 03/2027: 20,00 € + 04/2027: 20,00 € + 05/2027: 20,00 € + 06/2027: 20,00 € + 07/2027: 20,00 € + 08/2027: 20,00 € + 09/2027: 20,00 € + 10/2027: 20,00 € + 11/2027: 20,00 € + 12/2027: 20,00 € = 240,00 €
+trace tenancy/T2/suggestion = 21.00 | Neue Vorauszahlung: Betriebskosten 256,75 € × 365/365 / 12 × (100 + 0) % = 21,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = -5.87 | Saldo: Kosten 354,13 € − Vorauszahlungen 360,00 € = -5,87 €
+trace tenancy/T3/cost/C3/share = 172.38 | Gebäudeversicherung 2026/27: 452,50 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 172,38 €
+trace tenancy/T3/cost/C4/share = 181.75 | Gebäudeversicherung 2027/28: 477,0929 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 181,75 €
+trace tenancy/T3/prepayments = 360.00 | Vorauszahlungen: 01/2027: 30,00 € + 02/2027: 30,00 € + 03/2027: 30,00 € + 04/2027: 30,00 € + 05/2027: 30,00 € + 06/2027: 30,00 € + 07/2027: 30,00 € + 08/2027: 30,00 € + 09/2027: 30,00 € + 10/2027: 30,00 € + 11/2027: 30,00 € + 12/2027: 30,00 € = 360,00 €
+trace tenancy/T3/suggestion = 30.00 | Neue Vorauszahlung: Betriebskosten 354,13 € × 365/365 / 12 × (100 + 0) % = 30,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €

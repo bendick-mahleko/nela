@@ -1,0 +1,41 @@
+ruleSet 2026.1.0, engine 0.1.0
+statement T1 unit W1 2026-01-01..2026-12-31 (365 days) [Mieter T1]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1188.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 407.31
+  line C14 SONSTIGE 'Wartung Rauchwarnmelder' item 135.00 key UNITS 1×365 = 365 of 1095 (3) -> 45.00
+  operating 452.31 heating 0.00 total 452.31
+  prepayments 0.00 + 0.00 = 0.00 balance 452.31
+  suggestion 0.00/0.00 -> 38.00/0.00 (+0 %)
+statement T2 unit W2 2026-01-01..2026-12-31 (365 days) [Mieter T2]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1188.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 328.11
+  line C14 SONSTIGE 'Wartung Rauchwarnmelder' item 135.00 key UNITS 1×365 = 365 of 1095 (3) -> 45.00
+  operating 373.11 heating 0.00 total 373.11
+  prepayments 0.00 + 0.00 = 0.00 balance 373.11
+  suggestion 0.00/0.00 -> 31.00/0.00 (+0 %)
+statement T3 unit W3 2026-01-01..2026-12-31 (365 days) [Mieter T3]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1188.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 452.57
+  line C14 SONSTIGE 'Wartung Rauchwarnmelder' item 135.00 key UNITS 1×365 = 365 of 1095 (3) -> 45.00
+  operating 497.57 heating 0.00 total 497.57
+  prepayments 0.00 + 0.00 = 0.00 balance 497.57
+  suggestion 0.00/0.00 -> 41.00/0.00 (+0 %)
+landlord total 1593.00 recovered 1322.99 vacancy 0.00 nonPassable 270.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.01
+warning HINT COST_NOT_PASSABLE_CABLE_TV BR-04 cost/C8: Kabelfernsehen über einen Sammelvertrag kann seit dem 1. Juli 2024 nicht mehr umgelegt werden. „Kabelanschluss“ wird dem Vermieter zugeordnet.
+warning HINT COST_OTHER_MUST_BE_NAMED BR-03 cost/C14: „Wartung Rauchwarnmelder“ ist als sonstige Betriebskosten erfasst. Diese sind nur umlagefähig, wenn sie im Mietvertrag einzeln genannt sind (§ 2 Nr. 17 BetrKV).
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = 0.01 | Rundungsdifferenz: Gesamtkosten 1.593,00 € − verteilte Beträge 1.592,99 € = 0,01 €
+trace tenancy/T1/balance = 452.31 | Saldo: Kosten 452,31 € − Vorauszahlungen 0,00 € = 452,31 €
+trace tenancy/T1/cost/C1/share = 407.31 | Wasser: 1.188,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 407,31 €
+trace tenancy/T1/cost/C14/share = 45.00 | Wartung Rauchwarnmelder: 135,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 45,00 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 38.00 | Neue Vorauszahlung: Betriebskosten 452,31 € × 365/365 / 12 × (100 + 0) % = 38,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 373.11 | Saldo: Kosten 373,11 € − Vorauszahlungen 0,00 € = 373,11 €
+trace tenancy/T2/cost/C1/share = 328.11 | Wasser: 1.188,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 328,11 €
+trace tenancy/T2/cost/C14/share = 45.00 | Wartung Rauchwarnmelder: 135,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 45,00 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 31.00 | Neue Vorauszahlung: Betriebskosten 373,11 € × 365/365 / 12 × (100 + 0) % = 31,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = 497.57 | Saldo: Kosten 497,57 € − Vorauszahlungen 0,00 € = 497,57 €
+trace tenancy/T3/cost/C1/share = 452.57 | Wasser: 1.188,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 452,57 €
+trace tenancy/T3/cost/C14/share = 45.00 | Wartung Rauchwarnmelder: 135,00 € × (1 Einheiten × 365 Tage) / (3 Einheiten × 365 Tage) = 45,00 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 41.00 | Neue Vorauszahlung: Betriebskosten 497,57 € × 365/365 / 12 × (100 + 0) % = 41,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €

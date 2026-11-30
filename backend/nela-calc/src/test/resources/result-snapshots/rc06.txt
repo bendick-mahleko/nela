@@ -1,0 +1,39 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C6 HAUSWART 'Hauswart' item 700.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 240.00
+  operating 240.00 heating 0.00 total 240.00
+  prepayments 0.00 + 0.00 = 0.00 balance 240.00
+  labour C6 HOUSEHOLD_SERVICES 205.71
+  suggestion 0.00/0.00 -> 20.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C6 HAUSWART 'Hauswart' item 700.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 193.33
+  operating 193.33 heating 0.00 total 193.33
+  prepayments 0.00 + 0.00 = 0.00 balance 193.33
+  labour C6 HOUSEHOLD_SERVICES 165.71
+  suggestion 0.00/0.00 -> 16.00/0.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C6 HAUSWART 'Hauswart' item 700.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 266.67
+  operating 266.67 heating 0.00 total 266.67
+  prepayments 0.00 + 0.00 = 0.00 balance 266.67
+  labour C6 HOUSEHOLD_SERVICES 228.57
+  suggestion 0.00/0.00 -> 22.00/0.00 (+0 %)
+landlord total 1000.00 recovered 700.00 vacancy 0.00 nonPassable 300.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 1.000,00 € − verteilte Beträge 1.000,00 € = 0,00 €
+trace tenancy/T1/balance = 240.00 | Saldo: Kosten 240,00 € − Vorauszahlungen 0,00 € = 240,00 €
+trace tenancy/T1/cost/C6/labour = 205.71 | Lohnanteil Hauswart: 600,0000 € × 26.280 / 76.650 = 205,71 €
+trace tenancy/T1/cost/C6/share = 240.00 | Hauswart: 700,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 240,00 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 20.00 | Neue Vorauszahlung: Betriebskosten 240,00 € × 365/365 / 12 × (100 + 0) % = 20,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 193.33 | Saldo: Kosten 193,33 € − Vorauszahlungen 0,00 € = 193,33 €
+trace tenancy/T2/cost/C6/labour = 165.71 | Lohnanteil Hauswart: 600,0000 € × 21.170 / 76.650 = 165,71 €
+trace tenancy/T2/cost/C6/share = 193.33 | Hauswart: 700,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 193,33 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T2/suggestion = 16.00 | Neue Vorauszahlung: Betriebskosten 193,33 € × 365/365 / 12 × (100 + 0) % = 16,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = 266.67 | Saldo: Kosten 266,67 € − Vorauszahlungen 0,00 € = 266,67 €
+trace tenancy/T3/cost/C6/labour = 228.57 | Lohnanteil Hauswart: 600,0000 € × 29.200 / 76.650 = 228,57 €
+trace tenancy/T3/cost/C6/share = 266.67 | Hauswart: 700,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 266,67 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 22.00 | Neue Vorauszahlung: Betriebskosten 266,67 € × 365/365 / 12 × (100 + 0) % = 22,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €

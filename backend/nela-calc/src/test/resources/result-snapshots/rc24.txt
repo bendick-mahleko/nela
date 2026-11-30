@@ -1,0 +1,75 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 216.00
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 425.14
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 2×365 = 730 of 2343 (null) -> 299.60
+  heating 900.00 + 300.00 = 1200.00 split=false provider=Messdienst Beispiel
+  operating 940.74 heating 1200.00 total 2140.74
+  prepayments 600.00 + 840.00 = 1440.00 balance 700.74
+  suggestion 50.00/70.00 -> 78.00/100.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-03-31 (90 days) [Mieter T2]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 58×90 = 5220 of 76650 (210) -> 42.90
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 58×90 = 5220 of 76650 (210) -> 84.45
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 1×90 = 90 of 2343 (null) -> 36.94
+  heating 315.00 + 49.32 = 364.32 split=true provider=Messdienst Beispiel
+  operating 164.29 heating 364.32 total 528.61
+  prepayments 150.00 + 210.00 = 360.00 balance 168.61
+statement T4 unit W2 2027-04-01..2027-08-31 (153 days) [Mieter T4]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 58×153 = 8874 of 76650 (210) -> 72.94
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 58×153 = 8874 of 76650 (210) -> 143.56
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 2×153 = 306 of 2343 (null) -> 125.59
+  heating 112.00 + 83.84 = 195.84 split=true provider=Messdienst Beispiel
+  operating 342.09 heating 195.84 total 537.93
+  prepayments 250.00 + 350.00 = 600.00 balance -62.07
+statement T5 unit W2 2027-09-01..2027-12-31 (122 days) [Mieter T5]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 58×122 = 7076 of 76650 (210) -> 58.16
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 58×122 = 7076 of 76650 (210) -> 114.47
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 1×122 = 122 of 2343 (null) -> 50.07
+  heating 273.00 + 66.85 = 339.85 split=true provider=Messdienst Beispiel
+  operating 222.70 heating 339.85 total 562.55
+  prepayments 200.00 + 280.00 = 480.00 balance 82.55
+  suggestion 50.00/70.00 -> 56.00/85.00 (+0 %)
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 240.00
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 472.38
+  line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 3×365 = 1095 of 2343 (null) -> 449.40
+  heating 1000.00 + 400.00 = 1400.00 split=false provider=Messdienst Beispiel
+  operating 1161.78 heating 1400.00 total 2561.78
+  prepayments 600.00 + 840.00 = 1440.00 balance 1121.78
+  suggestion 50.00/70.00 -> 97.00/117.00 (+0 %)
+landlord total 6331.60 recovered 6331.61 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding -0.01
+warning HINT HEATING_SPLIT_WITHOUT_READING CA-04 unit/W2: Für die Wohnung W2 gibt es keine Zwischenablesung beim Mieterwechsel. Das Messergebnis wird aufgeteilt: Heizung nach Gradtagzahlen, Warmwasser nach Tagen (§ 9b HeizkostenV).
+trace landlord/roundingDifference = -0.01 | Rundungsdifferenz: Gesamtkosten 6.331,60 € − verteilte Beträge 6.331,61 € = -0,01 €
+trace tenancy/T1/balance = 700.74 | Saldo: Kosten 2.140,74 € − Vorauszahlungen 1.440,00 € = 700,74 €
+trace tenancy/T1/cost/C1/share = 425.14 | Wasser: 1.240,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 425,14 €
+trace tenancy/T1/cost/C2/share = 216.00 | Grundsteuer: 630,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 216,00 €
+trace tenancy/T1/cost/C9/share = 299.60 | Müllabfuhr: 961,60 € × (2 Personen × 365 Tage) / (2.343 Personentage) = 299,60 €
+trace tenancy/T1/heating/W1 = 1200.00 | Heizkosten Wohnung W1: Heizung 900,00 € × Anteil nach Gradtagzahlen 1 = 900,00 €; Warmwasser 300,00 € × 365/365 Tage = 300,00 €
+trace tenancy/T1/prepayments = 1440.00 | Vorauszahlungen: 01/2027: 120,00 € + 02/2027: 120,00 € + 03/2027: 120,00 € + 04/2027: 120,00 € + 05/2027: 120,00 € + 06/2027: 120,00 € + 07/2027: 120,00 € + 08/2027: 120,00 € + 09/2027: 120,00 € + 10/2027: 120,00 € + 11/2027: 120,00 € + 12/2027: 120,00 € = 1.440,00 €
+trace tenancy/T1/suggestion = 178.00 | Neue Vorauszahlung: Betriebskosten 940,74 € × 365/365 / 12 × (100 + 0) % = 78,00 €; Heizung 1.200,00 € × 365/365 / 12 × (100 + 0) % = 100,00 €
+trace tenancy/T2/balance = 168.61 | Saldo: Kosten 528,61 € − Vorauszahlungen 360,00 € = 168,61 €
+trace tenancy/T2/cost/C1/share = 84.45 | Wasser: 1.240,00 € × (58 m² × 90 Tage) / (210 m² × 365 Tage) = 84,45 €
+trace tenancy/T2/cost/C2/share = 42.90 | Grundsteuer: 630,00 € × (58 m² × 90 Tage) / (210 m² × 365 Tage) = 42,90 €
+trace tenancy/T2/cost/C9/share = 36.94 | Müllabfuhr: 961,60 € × (1 Personen × 90 Tage) / (2.343 Personentage) = 36,94 €
+trace tenancy/T2/heating/W2 = 364.32 | Heizkosten Wohnung W2: Heizung 700,00 € × Anteil nach Gradtagzahlen 0,45 = 315,00 €; Warmwasser 200,00 € × 90/365 Tage = 49,32 €
+trace tenancy/T2/prepayments = 360.00 | Vorauszahlungen: 01/2027: 120,00 € + 02/2027: 120,00 € + 03/2027: 120,00 € = 360,00 €
+trace tenancy/T3/balance = 1121.78 | Saldo: Kosten 2.561,78 € − Vorauszahlungen 1.440,00 € = 1.121,78 €
+trace tenancy/T3/cost/C1/share = 472.38 | Wasser: 1.240,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 472,38 €
+trace tenancy/T3/cost/C2/share = 240.00 | Grundsteuer: 630,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 240,00 €
+trace tenancy/T3/cost/C9/share = 449.40 | Müllabfuhr: 961,60 € × (3 Personen × 365 Tage) / (2.343 Personentage) = 449,40 €
+trace tenancy/T3/heating/W3 = 1400.00 | Heizkosten Wohnung W3: Heizung 1.000,00 € × Anteil nach Gradtagzahlen 1 = 1.000,00 €; Warmwasser 400,00 € × 365/365 Tage = 400,00 €
+trace tenancy/T3/prepayments = 1440.00 | Vorauszahlungen: 01/2027: 120,00 € + 02/2027: 120,00 € + 03/2027: 120,00 € + 04/2027: 120,00 € + 05/2027: 120,00 € + 06/2027: 120,00 € + 07/2027: 120,00 € + 08/2027: 120,00 € + 09/2027: 120,00 € + 10/2027: 120,00 € + 11/2027: 120,00 € + 12/2027: 120,00 € = 1.440,00 €
+trace tenancy/T3/suggestion = 214.00 | Neue Vorauszahlung: Betriebskosten 1.161,78 € × 365/365 / 12 × (100 + 0) % = 97,00 €; Heizung 1.400,00 € × 365/365 / 12 × (100 + 0) % = 117,00 €
+trace tenancy/T4/balance = -62.07 | Saldo: Kosten 537,93 € − Vorauszahlungen 600,00 € = -62,07 €
+trace tenancy/T4/cost/C1/share = 143.56 | Wasser: 1.240,00 € × (58 m² × 153 Tage) / (210 m² × 365 Tage) = 143,56 €
+trace tenancy/T4/cost/C2/share = 72.94 | Grundsteuer: 630,00 € × (58 m² × 153 Tage) / (210 m² × 365 Tage) = 72,94 €
+trace tenancy/T4/cost/C9/share = 125.59 | Müllabfuhr: 961,60 € × (2 Personen × 153 Tage) / (2.343 Personentage) = 125,59 €
+trace tenancy/T4/heating/W2 = 195.84 | Heizkosten Wohnung W2: Heizung 700,00 € × Anteil nach Gradtagzahlen 0,16 = 112,00 €; Warmwasser 200,00 € × 153/365 Tage = 83,84 €
+trace tenancy/T4/prepayments = 600.00 | Vorauszahlungen: 04/2027: 120,00 € + 05/2027: 120,00 € + 06/2027: 120,00 € + 07/2027: 120,00 € + 08/2027: 120,00 € = 600,00 €
+trace tenancy/T5/balance = 82.55 | Saldo: Kosten 562,55 € − Vorauszahlungen 480,00 € = 82,55 €
+trace tenancy/T5/cost/C1/share = 114.47 | Wasser: 1.240,00 € × (58 m² × 122 Tage) / (210 m² × 365 Tage) = 114,47 €
+trace tenancy/T5/cost/C2/share = 58.16 | Grundsteuer: 630,00 € × (58 m² × 122 Tage) / (210 m² × 365 Tage) = 58,16 €
+trace tenancy/T5/cost/C9/share = 50.07 | Müllabfuhr: 961,60 € × (1 Personen × 122 Tage) / (2.343 Personentage) = 50,07 €
+trace tenancy/T5/heating/W2 = 339.85 | Heizkosten Wohnung W2: Heizung 700,00 € × Anteil nach Gradtagzahlen 0,39 = 273,00 €; Warmwasser 200,00 € × 122/365 Tage = 66,85 €
+trace tenancy/T5/prepayments = 480.00 | Vorauszahlungen: 09/2027: 120,00 € + 10/2027: 120,00 € + 11/2027: 120,00 € + 12/2027: 120,00 € = 480,00 €
+trace tenancy/T5/suggestion = 141.00 | Neue Vorauszahlung: Betriebskosten 222,70 € × 365/122 / 12 × (100 + 0) % = 56,00 €; Heizung 339,85 € × 365/122 / 12 × (100 + 0) % = 85,00 €

@@ -20,10 +20,39 @@ import java.time.ZonedDateTime
  * build if engine code reaches for a framework, IO, randomness or the current time.
  */
 class CalcPurityTest {
-    private val engine =
+    private val allClasses =
         ClassFileImporter()
             .withImportOption(ImportOption.DoNotIncludeTests())
             .importPackages("de.nela.calc")
+
+    /** Everything except the rule-table loader, which reads the library's own JSON tables. */
+    private val engine = allClasses.that(not(resideInAnyPackage("de.nela.calc.rules.tables..")))
+
+    @Test
+    fun `the rule-table loader reads only the library's own resources`() {
+        noClasses()
+            .that()
+            .resideInAPackage("de.nela.calc.rules.tables..")
+            .should()
+            .dependOnClassesThat(
+                not(
+                    resideInAnyPackage(
+                        "de.nela.calc..",
+                        "java.lang..",
+                        "java.math..",
+                        "java.util..",
+                        "kotlin..",
+                        "org.jetbrains.annotations..",
+                    ).or(
+                        com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf(
+                            java.io.InputStream::class.java,
+                            java.io.Closeable::class.java,
+                        ),
+                    ),
+                ),
+            ).because("rule tables ship inside the library; no files, network or clock (N3, N4)")
+            .check(allClasses)
+    }
 
     @Test
     fun `engine code depends only on the JDK basics, Kotlin and itself`() {

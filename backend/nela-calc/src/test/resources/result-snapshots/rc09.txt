@@ -1,0 +1,31 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 425.14
+  operating 425.14 heating 0.00 total 425.14
+  prepayments 780.00 + 0.00 = 780.00 balance -354.86
+  suggestion 70.00/0.00 -> 39.00/0.00 (+10 %)
+statement T2 unit W2 2027-01-01..2027-12-31 (365 days) [Mieter T2]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 58×365 = 21170 of 76650 (210) -> 342.48
+  operating 342.48 heating 0.00 total 342.48
+  prepayments 540.00 + 0.00 = 540.00 balance -197.52
+  suggestion 45.00/0.00 -> 31.00/0.00 (+10 %)
+statement T5 unit W3 2027-03-15..2027-12-31 (292 days) [Mieter T5]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key LIVING_AREA 80×292 = 23360 of 76650 (210) -> 377.90
+  operating 377.90 heating 0.00 total 377.90
+  prepayments 763.87 + 0.00 = 763.87 balance -385.97
+  suggestion 80.00/0.00 -> 43.00/0.00 (+10 %)
+landlord total 1240.00 recovered 1145.52 vacancy 94.48 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 1.240,00 € − verteilte Beträge 1.240,00 € = 0,00 €
+trace tenancy/T1/balance = -354.86 | Saldo: Kosten 425,14 € − Vorauszahlungen 780,00 € = -354,86 €
+trace tenancy/T1/cost/C1/share = 425.14 | Wasser: 1.240,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 425,14 €
+trace tenancy/T1/prepayments = 780.00 | Vorauszahlungen: 01/2027: 60,00 € + 02/2027: 60,00 € + 03/2027: 60,00 € + 04/2027: 60,00 € + 05/2027: 60,00 € + 06/2027: 60,00 € + 07/2027: 70,00 € + 08/2027: 70,00 € + 09/2027: 70,00 € + 10/2027: 70,00 € + 11/2027: 70,00 € + 12/2027: 70,00 € = 780,00 €
+trace tenancy/T1/suggestion = 39.00 | Neue Vorauszahlung: Betriebskosten 425,14 € × 365/365 / 12 × (100 + 10) % = 39,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 10) % = 0,00 €
+trace tenancy/T2/balance = -197.52 | Saldo: Kosten 342,48 € − Vorauszahlungen 540,00 € = -197,52 €
+trace tenancy/T2/cost/C1/share = 342.48 | Wasser: 1.240,00 € × (58 m² × 365 Tage) / (210 m² × 365 Tage) = 342,48 €
+trace tenancy/T2/prepayments = 540.00 | Vorauszahlungen: 01/2027: 45,00 € + 02/2027: 45,00 € + 03/2027: 45,00 € + 04/2027: 45,00 € + 05/2027: 45,00 € + 06/2027: 45,00 € + 07/2027: 45,00 € + 08/2027: 45,00 € + 09/2027: 45,00 € + 10/2027: 45,00 € + 11/2027: 45,00 € + 12/2027: 45,00 € = 540,00 €
+trace tenancy/T2/suggestion = 31.00 | Neue Vorauszahlung: Betriebskosten 342,48 € × 365/365 / 12 × (100 + 10) % = 31,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 10) % = 0,00 €
+trace tenancy/T5/balance = -385.97 | Saldo: Kosten 377,90 € − Vorauszahlungen 763,87 € = -385,97 €
+trace tenancy/T5/cost/C1/share = 377.90 | Wasser: 1.240,00 € × (80 m² × 292 Tage) / (210 m² × 365 Tage) = 377,90 €
+trace tenancy/T5/prepayments = 763.87 | Vorauszahlungen: 03/2027: 80,00 € × 17/31 + 04/2027: 80,00 € + 05/2027: 80,00 € + 06/2027: 80,00 € + 07/2027: 80,00 € + 08/2027: 80,00 € + 09/2027: 80,00 € + 10/2027: 80,00 € + 11/2027: 80,00 € + 12/2027: 80,00 € = 763,87 €
+trace tenancy/T5/suggestion = 43.00 | Neue Vorauszahlung: Betriebskosten 377,90 € × 365/292 / 12 × (100 + 10) % = 43,00 €; Heizung 0,00 € × 365/292 / 12 × (100 + 10) % = 0,00 €
+trace unit/W3/vacancy/cost/C1/share = 94.48 | Wasser: 1.240,00 € × (80 m² × 73 Tage) / (210 m² × 365 Tage) = 94,48 €

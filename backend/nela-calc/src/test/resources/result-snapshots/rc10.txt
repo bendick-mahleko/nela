@@ -1,0 +1,50 @@
+ruleSet test-1, engine 0.1.0
+statement T1 unit W1 2028-01-01..2028-12-31 (366 days) [Mieter T1]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1098.00 key LIVING_AREA 72×366 = 26352 of 76860 (210) -> 376.46
+  heating 800.00 + 200.00 = 1000.00 split=false provider=Messdienst Beispiel
+  operating 376.46 heating 1000.00 total 1376.46
+  prepayments 0.00 + 0.00 = 0.00 balance 1376.46
+  suggestion 0.00/0.00 -> 31.00/83.00 (+0 %)
+statement T2 unit W2 2028-01-01..2028-02-29 (60 days) [Mieter T2]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1098.00 key LIVING_AREA 58×60 = 3480 of 76860 (210) -> 49.71
+  heating 120.00 + 0.00 = 120.00 split=true provider=Messdienst Beispiel
+  operating 49.71 heating 120.00 total 169.71
+  prepayments 0.00 + 0.00 = 0.00 balance 169.71
+statement T4 unit W2 2028-03-01..2028-12-31 (306 days) [Mieter T4]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1098.00 key LIVING_AREA 58×306 = 17748 of 76860 (210) -> 253.54
+  heating 612.00 + 0.00 = 612.00 split=true provider=Messdienst Beispiel
+  operating 253.54 heating 612.00 total 865.54
+  prepayments 0.00 + 0.00 = 0.00 balance 865.54
+  suggestion 0.00/0.00 -> 25.00/61.00 (+0 %)
+statement T3 unit W3 2028-01-01..2028-12-31 (366 days) [Mieter T3]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1098.00 key LIVING_AREA 80×366 = 29280 of 76860 (210) -> 418.29
+  heating 900.00 + 300.00 = 1200.00 split=false provider=Messdienst Beispiel
+  operating 418.29 heating 1200.00 total 1618.29
+  prepayments 0.00 + 0.00 = 0.00 balance 1618.29
+  suggestion 0.00/0.00 -> 35.00/100.00 (+0 %)
+landlord total 4030.00 recovered 4030.00 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+warning HINT HEATING_SPLIT_WITHOUT_READING CA-04 unit/W2: Das Messergebnis der Wohnung W2 wird nach Tagen auf die Mietverhältnisse verteilt, weil es keine Zwischenablesung gibt.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T4: Für das Mietverhältnis T4 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 4.030,00 € − verteilte Beträge 4.030,00 € = 0,00 €
+trace tenancy/T1/balance = 1376.46 | Saldo: Kosten 1.376,46 € − Vorauszahlungen 0,00 € = 1.376,46 €
+trace tenancy/T1/cost/C1/share = 376.46 | Wasser: 1.098,00 € × (72 m² × 366 Tage) / (210 m² × 366 Tage) = 376,46 €
+trace tenancy/T1/heating/W1 = 1000.00 | Heizkosten Wohnung W1: Heizung 800,00 € × 366/366 Tage = 800,00 €; Warmwasser 200,00 € × 366/366 Tage = 200,00 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 114.00 | Neue Vorauszahlung: Betriebskosten 376,46 € × 366/366 / 12 × (100 + 0) % = 31,00 €; Heizung 1.000,00 € × 366/366 / 12 × (100 + 0) % = 83,00 €
+trace tenancy/T2/balance = 169.71 | Saldo: Kosten 169,71 € − Vorauszahlungen 0,00 € = 169,71 €
+trace tenancy/T2/cost/C1/share = 49.71 | Wasser: 1.098,00 € × (58 m² × 60 Tage) / (210 m² × 366 Tage) = 49,71 €
+trace tenancy/T2/heating/W2 = 120.00 | Heizkosten Wohnung W2: Heizung 732,00 € × 60/366 Tage = 120,00 €; Warmwasser 0,00 € × 60/366 Tage = 0,00 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/balance = 1618.29 | Saldo: Kosten 1.618,29 € − Vorauszahlungen 0,00 € = 1.618,29 €
+trace tenancy/T3/cost/C1/share = 418.29 | Wasser: 1.098,00 € × (80 m² × 366 Tage) / (210 m² × 366 Tage) = 418,29 €
+trace tenancy/T3/heating/W3 = 1200.00 | Heizkosten laut Messdienst: 900,00 € + Warmwasser 300,00 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 135.00 | Neue Vorauszahlung: Betriebskosten 418,29 € × 366/366 / 12 × (100 + 0) % = 35,00 €; Heizung 1.200,00 € × 366/366 / 12 × (100 + 0) % = 100,00 €
+trace tenancy/T4/balance = 865.54 | Saldo: Kosten 865,54 € − Vorauszahlungen 0,00 € = 865,54 €
+trace tenancy/T4/cost/C1/share = 253.54 | Wasser: 1.098,00 € × (58 m² × 306 Tage) / (210 m² × 366 Tage) = 253,54 €
+trace tenancy/T4/heating/W2 = 612.00 | Heizkosten Wohnung W2: Heizung 732,00 € × 306/366 Tage = 612,00 €; Warmwasser 0,00 € × 306/366 Tage = 0,00 €
+trace tenancy/T4/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T4/suggestion = 86.00 | Neue Vorauszahlung: Betriebskosten 253,54 € × 366/306 / 12 × (100 + 0) % = 25,00 €; Heizung 612,00 € × 366/306 / 12 × (100 + 0) % = 61,00 €

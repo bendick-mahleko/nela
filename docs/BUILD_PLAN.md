@@ -7,7 +7,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | --- | --- | --- | --- |
 | 1 | Foundations and walking skeleton | Dec 2026 – mid Jan 2027 | Done locally; staging deploy waits for the one-time set-up |
 | 2 | Calculation engine core (`nela-calc`) | mid Jan – Mar 2027 | Done (engine conventions in ADR 0005; ⚖ items for the Stage 3 review) |
-| 3 | Rule sets and reference cases | Apr 2027 | Not started |
+| 3 | Rule sets and reference cases | Apr 2027 | Done; lawyer review package ready, BR-08 question to send |
 | 4 | Accounts, property and tenancy setup | May 2027 | Not started |
 | 5 | Cost entry and receipts | Jun 2027 | Not started |
 | 6 | Calculation, heating import and draft review | Jul 2027 | Not started |
@@ -43,6 +43,19 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 
 Open for Stage 3: the lawyer-reviewed `RuleSet2026` and `RuleSet2027` replace the test rule set; § 9b HeizkostenV
 degree days for unit results at a tenant change; the CO2 tables; the ⚖ items in ADR 0005.
+
+## Stage 3 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| `RuleSet2026` and `RuleSet2027` with versioned legal tables | `rulesets/2026`, `rulesets/2027` (catalogue, CO2 steps, § 9b degree days, texts); `RuleTablesTest` (ADR 0006) |
+| CO2 model, cut-right hints, deadline rule | `Co2StepModel` (every step boundary in rc11–rc22, annualisation in rc33); hints for 15 % (BR-06) and 3 % (BR-07); `Deadlines` (BR-01, BR-02, AC-01) |
+| 30+ reference cases green, checked against an independent calculation and spreadsheet | 34 cases; expected values from `tools/reference-calc` (Python, exact fractions, own transcription of the tables); `docs/legal/reference-cases.xlsx` with 375 formula lines, all matching |
+| Reproducibility (NF-12) | `ReproducibilityTest`: full-result snapshots of all 34 cases; recalculation by recorded rule-set version |
+| Rule-set package for the lawyer | `docs/legal/regelwerk-pruefung-2027.md` (rules, tables, 10 open questions, reference cases) |
+| BR-08 question sent | Draft letter `docs/legal/frage-co2-5050.md`: **to be sent by you**; no RuleSet2028 until it is answered |
+
+Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 
 ## Deviations from the plan
 

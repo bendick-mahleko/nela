@@ -1,0 +1,58 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2026-07-01..2027-06-30 (365 days) [Mieter T1]
+  line C16 GRUNDSTEUER 'Grundsteuer 2027' item 322.33 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 110.51
+  line C2 GRUNDSTEUER 'Grundsteuer 2026' item 312.55 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 107.16
+  line C1 WASSERVERSORGUNG 'Wasser' item 1200.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 411.43
+  operating 629.10 heating 0.00 total 629.10
+  prepayments 720.00 + 0.00 = 720.00 balance -90.90
+  suggestion 60.00/0.00 -> 52.00/0.00 (+0 %)
+statement T2 unit W2 2026-07-01..2026-12-31 (184 days) [Mieter T2]
+  line C16 GRUNDSTEUER 'Grundsteuer 2027' item 322.33 key LIVING_AREA 58×184 = 10672 of 76650 (210) -> 44.88
+  line C2 GRUNDSTEUER 'Grundsteuer 2026' item 312.55 key LIVING_AREA 58×184 = 10672 of 76650 (210) -> 43.52
+  line C1 WASSERVERSORGUNG 'Wasser' item 1200.00 key LIVING_AREA 58×184 = 10672 of 76650 (210) -> 167.08
+  operating 255.48 heating 0.00 total 255.48
+  prepayments 270.00 + 0.00 = 270.00 balance -14.52
+statement T4 unit W2 2027-02-01..2027-06-30 (150 days) [Mieter T4]
+  line C16 GRUNDSTEUER 'Grundsteuer 2027' item 322.33 key LIVING_AREA 58×150 = 8700 of 76650 (210) -> 36.59
+  line C2 GRUNDSTEUER 'Grundsteuer 2026' item 312.55 key LIVING_AREA 58×150 = 8700 of 76650 (210) -> 35.48
+  line C1 WASSERVERSORGUNG 'Wasser' item 1200.00 key LIVING_AREA 58×150 = 8700 of 76650 (210) -> 136.20
+  operating 208.27 heating 0.00 total 208.27
+  prepayments 250.00 + 0.00 = 250.00 balance -41.73
+  suggestion 50.00/0.00 -> 42.00/0.00 (+0 %)
+statement T3 unit W3 2026-07-01..2027-06-30 (365 days) [Mieter T3]
+  line C16 GRUNDSTEUER 'Grundsteuer 2027' item 322.33 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 122.79
+  line C2 GRUNDSTEUER 'Grundsteuer 2026' item 312.55 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 119.07
+  line C1 WASSERVERSORGUNG 'Wasser' item 1200.00 key LIVING_AREA 80×365 = 29200 of 76650 (210) -> 457.14
+  operating 699.00 heating 0.00 total 699.00
+  prepayments 720.00 + 0.00 = 720.00 balance -21.00
+  suggestion 60.00/0.00 -> 58.00/0.00 (+0 %)
+landlord total 1834.88 recovered 1791.85 vacancy 43.04 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding -0.01
+trace cost/C16/periodAmount = 322.3288 | Grundsteuer 2027: 650,00 € × 181 Tage / 365 Tage = 322,3288 €
+trace cost/C2/periodAmount = 312.5479 | Grundsteuer 2026: 620,00 € × 184 Tage / 365 Tage = 312,5479 €
+trace landlord/roundingDifference = -0.01 | Rundungsdifferenz: Gesamtkosten 1.834,88 € − verteilte Beträge 1.834,89 € = -0,01 €
+trace tenancy/T1/balance = -90.90 | Saldo: Kosten 629,10 € − Vorauszahlungen 720,00 € = -90,90 €
+trace tenancy/T1/cost/C1/share = 411.43 | Wasser: 1.200,00 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 411,43 €
+trace tenancy/T1/cost/C16/share = 110.51 | Grundsteuer 2027: 322,3288 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 110,51 €
+trace tenancy/T1/cost/C2/share = 107.16 | Grundsteuer 2026: 312,5479 € × (72 m² × 365 Tage) / (210 m² × 365 Tage) = 107,16 €
+trace tenancy/T1/prepayments = 720.00 | Vorauszahlungen: 07/2026: 60,00 € + 08/2026: 60,00 € + 09/2026: 60,00 € + 10/2026: 60,00 € + 11/2026: 60,00 € + 12/2026: 60,00 € + 01/2027: 60,00 € + 02/2027: 60,00 € + 03/2027: 60,00 € + 04/2027: 60,00 € + 05/2027: 60,00 € + 06/2027: 60,00 € = 720,00 €
+trace tenancy/T1/suggestion = 52.00 | Neue Vorauszahlung: Betriebskosten 629,10 € × 365/365 / 12 × (100 + 0) % = 52,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = -14.52 | Saldo: Kosten 255,48 € − Vorauszahlungen 270,00 € = -14,52 €
+trace tenancy/T2/cost/C1/share = 167.08 | Wasser: 1.200,00 € × (58 m² × 184 Tage) / (210 m² × 365 Tage) = 167,08 €
+trace tenancy/T2/cost/C16/share = 44.88 | Grundsteuer 2027: 322,3288 € × (58 m² × 184 Tage) / (210 m² × 365 Tage) = 44,88 €
+trace tenancy/T2/cost/C2/share = 43.52 | Grundsteuer 2026: 312,5479 € × (58 m² × 184 Tage) / (210 m² × 365 Tage) = 43,52 €
+trace tenancy/T2/prepayments = 270.00 | Vorauszahlungen: 07/2026: 45,00 € + 08/2026: 45,00 € + 09/2026: 45,00 € + 10/2026: 45,00 € + 11/2026: 45,00 € + 12/2026: 45,00 € = 270,00 €
+trace tenancy/T3/balance = -21.00 | Saldo: Kosten 699,00 € − Vorauszahlungen 720,00 € = -21,00 €
+trace tenancy/T3/cost/C1/share = 457.14 | Wasser: 1.200,00 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 457,14 €
+trace tenancy/T3/cost/C16/share = 122.79 | Grundsteuer 2027: 322,3288 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 122,79 €
+trace tenancy/T3/cost/C2/share = 119.07 | Grundsteuer 2026: 312,5479 € × (80 m² × 365 Tage) / (210 m² × 365 Tage) = 119,07 €
+trace tenancy/T3/prepayments = 720.00 | Vorauszahlungen: 07/2026: 60,00 € + 08/2026: 60,00 € + 09/2026: 60,00 € + 10/2026: 60,00 € + 11/2026: 60,00 € + 12/2026: 60,00 € + 01/2027: 60,00 € + 02/2027: 60,00 € + 03/2027: 60,00 € + 04/2027: 60,00 € + 05/2027: 60,00 € + 06/2027: 60,00 € = 720,00 €
+trace tenancy/T3/suggestion = 58.00 | Neue Vorauszahlung: Betriebskosten 699,00 € × 365/365 / 12 × (100 + 0) % = 58,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T4/balance = -41.73 | Saldo: Kosten 208,27 € − Vorauszahlungen 250,00 € = -41,73 €
+trace tenancy/T4/cost/C1/share = 136.20 | Wasser: 1.200,00 € × (58 m² × 150 Tage) / (210 m² × 365 Tage) = 136,20 €
+trace tenancy/T4/cost/C16/share = 36.59 | Grundsteuer 2027: 322,3288 € × (58 m² × 150 Tage) / (210 m² × 365 Tage) = 36,59 €
+trace tenancy/T4/cost/C2/share = 35.48 | Grundsteuer 2026: 312,5479 € × (58 m² × 150 Tage) / (210 m² × 365 Tage) = 35,48 €
+trace tenancy/T4/prepayments = 250.00 | Vorauszahlungen: 02/2027: 50,00 € + 03/2027: 50,00 € + 04/2027: 50,00 € + 05/2027: 50,00 € + 06/2027: 50,00 € = 250,00 €
+trace tenancy/T4/suggestion = 42.00 | Neue Vorauszahlung: Betriebskosten 208,27 € × 365/150 / 12 × (100 + 0) % = 42,00 €; Heizung 0,00 € × 365/150 / 12 × (100 + 0) % = 0,00 €
+trace unit/W2/vacancy/cost/C1/share = 28.15 | Wasser: 1.200,00 € × (58 m² × 31 Tage) / (210 m² × 365 Tage) = 28,15 €
+trace unit/W2/vacancy/cost/C16/share = 7.56 | Grundsteuer 2027: 322,3288 € × (58 m² × 31 Tage) / (210 m² × 365 Tage) = 7,56 €
+trace unit/W2/vacancy/cost/C2/share = 7.33 | Grundsteuer 2026: 312,5479 € × (58 m² × 31 Tage) / (210 m² × 365 Tage) = 7,33 €

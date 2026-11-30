@@ -4,6 +4,7 @@ import de.nela.calc.model.PeriodResult
 import de.nela.calc.model.Severity
 import de.nela.calc.model.TenancyId
 import de.nela.calc.model.ValueId
+import de.nela.calc.rules.NelaRuleSets
 import de.nela.calc.support.ReferenceCase
 import de.nela.calc.support.ReferenceCases
 import de.nela.calc.support.TestRules
@@ -26,12 +27,24 @@ class ReferenceCaseTest {
     @TestFactory
     fun `every reference case matches to the cent`(): List<DynamicTest> {
         val cases = ReferenceCases.all()
-        assertTrue(cases.size >= 10, "Stage 2 needs at least 10 reference cases, found ${cases.size}")
+        assertTrue(cases.size >= 30, "Stage 3 needs at least 30 reference cases, found ${cases.size}")
         return cases.map { case -> DynamicTest.dynamicTest("${case.id}: ${case.title}") { verify(case) } }
     }
 
     private fun verify(case: ReferenceCase) {
-        val result = engine.calculate(case.input, TestRules())
+        val rules =
+            when (case.rules) {
+                "test" -> {
+                    TestRules()
+                }
+
+                else -> {
+                    NelaRuleSets.all.forPeriod(case.input.period).also {
+                        assertEquals(case.rules, it.version.substringBefore('.'), "${case.id}: rule set")
+                    }
+                }
+            }
+        val result = engine.calculate(case.input, rules)
         val expected = case.expected
         val label = case.id
 
@@ -71,6 +84,8 @@ class ReferenceCaseTest {
             assertEquals(expectedLabour, s.labour.associate { it.costId.value to it.amount }, "$at: § 35a labour")
         }
         money(e, "heating")?.let { assertEquals(it, s.heating?.total, "$at: heating") }
+        money(e, "co2Relief")?.let { assertEquals(it, s.co2?.relief, "$at: CO2 relief") }
+        e.path("co2Step").takeIf { it.isNumber }?.let { assertEquals(it.asInt(), s.co2?.step, "$at: CO2 step") }
         money(e, "total")?.let { assertEquals(it, s.totalCosts, "$at: total") }
         money(e, "prepayments")?.let { assertEquals(it, s.prepayments.total, "$at: prepayments") }
         money(e, "balance")?.let { assertEquals(it, s.balance, "$at: balance") }

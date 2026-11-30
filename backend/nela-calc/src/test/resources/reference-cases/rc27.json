@@ -1,0 +1,141 @@
+{
+  "id": "rc27",
+  "title": "Verbrauchsschlüssel mit Verbrauch im Leerstand",
+  "requirements": [
+    "CA-01",
+    "CA-03"
+  ],
+  "rules": "2027",
+  "input": {
+    "period": [
+      "2027-01-01",
+      "2027-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": "2027-06-30"
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null
+      }
+    ],
+    "costs": [
+      {
+        "id": "C11",
+        "category": "WASSERVERSORGUNG",
+        "description": "Wasser",
+        "amount": "1311.00",
+        "key": {
+          "type": "CONSUMPTION",
+          "values": {
+            "T1": "55",
+            "T2": "12",
+            "vacancy:W2": "2",
+            "T3": "61"
+          }
+        }
+      }
+    ]
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [
+      "PREPAYMENTS_MISSING"
+    ],
+    "statements": {
+      "T1": {
+        "days": 365,
+        "lines": {
+          "C11": "554.65"
+        },
+        "total": "554.65",
+        "prepayments": "0.00",
+        "balance": "554.65",
+        "suggestion": {
+          "operating": "46.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      },
+      "T2": {
+        "days": 181,
+        "lines": {
+          "C11": "121.02"
+        },
+        "total": "121.02",
+        "prepayments": "0.00",
+        "balance": "121.02",
+        "suggestion": null
+      },
+      "T3": {
+        "days": 365,
+        "lines": {
+          "C11": "615.16"
+        },
+        "total": "615.16",
+        "prepayments": "0.00",
+        "balance": "615.16",
+        "suggestion": {
+          "operating": "51.00",
+          "heating": "0.00",
+          "currentOperating": "0.00"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "1311.00",
+      "recoveredFromTenants": "1290.83",
+      "vacancy": "20.17",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "0.00"
+    }
+  },
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
+}

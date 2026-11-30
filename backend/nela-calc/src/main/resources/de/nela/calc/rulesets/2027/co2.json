@@ -1,0 +1,22 @@
+{
+  "ruleSet": "2027.1.0",
+  "reviewStatus": "ENTWURF - noch nicht vom Fachanwalt für Mietrecht freigegeben",
+  "sources": [
+    "Kohlendioxidkostenaufteilungsgesetz (CO2KostAufG) § 5 und Anlage, Wohngebäude",
+    "§ 7 Abs. 4 CO2KostAufG: Kürzungsrecht des Mieters um 3 % der Heizkosten, wenn die Aufteilung fehlt"
+  ],
+  "model": "STEPS",
+  "basis": "kg CO2 je m² Wohnfläche und Jahr: Emissionen laut Brennstoffrechnung / Gesamtwohnfläche; bei einem Zeitraum von nicht genau 12 Monaten × 365 / Tage. Die Stufengrenzen werden mit dem ungerundeten Wert verglichen.",
+  "steps": [
+    { "step": 1, "fromKgPerM2": "0", "toKgPerM2": "12", "landlordShare": "0" },
+    { "step": 2, "fromKgPerM2": "12", "toKgPerM2": "17", "landlordShare": "0.10" },
+    { "step": 3, "fromKgPerM2": "17", "toKgPerM2": "22", "landlordShare": "0.20" },
+    { "step": 4, "fromKgPerM2": "22", "toKgPerM2": "27", "landlordShare": "0.30" },
+    { "step": 5, "fromKgPerM2": "27", "toKgPerM2": "32", "landlordShare": "0.40" },
+    { "step": 6, "fromKgPerM2": "32", "toKgPerM2": "37", "landlordShare": "0.50" },
+    { "step": 7, "fromKgPerM2": "37", "toKgPerM2": "42", "landlordShare": "0.60" },
+    { "step": 8, "fromKgPerM2": "42", "toKgPerM2": "47", "landlordShare": "0.70" },
+    { "step": 9, "fromKgPerM2": "47", "toKgPerM2": "52", "landlordShare": "0.80" },
+    { "step": 10, "fromKgPerM2": "52", "toKgPerM2": null, "landlordShare": "0.95" }
+  ]
+}

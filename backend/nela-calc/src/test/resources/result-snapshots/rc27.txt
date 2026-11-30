@@ -1,0 +1,32 @@
+ruleSet 2027.1.0, engine 0.1.0
+statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
+  line C11 WASSERVERSORGUNG 'Wasser' item 1311.00 key CONSUMPTION 55×null = 55 of 130 (null) -> 554.65
+  operating 554.65 heating 0.00 total 554.65
+  prepayments 0.00 + 0.00 = 0.00 balance 554.65
+  suggestion 0.00/0.00 -> 46.00/0.00 (+0 %)
+statement T2 unit W2 2027-01-01..2027-06-30 (181 days) [Mieter T2]
+  line C11 WASSERVERSORGUNG 'Wasser' item 1311.00 key CONSUMPTION 12×null = 12 of 130 (null) -> 121.02
+  operating 121.02 heating 0.00 total 121.02
+  prepayments 0.00 + 0.00 = 0.00 balance 121.02
+statement T3 unit W3 2027-01-01..2027-12-31 (365 days) [Mieter T3]
+  line C11 WASSERVERSORGUNG 'Wasser' item 1311.00 key CONSUMPTION 61×null = 61 of 130 (null) -> 615.16
+  operating 615.16 heating 0.00 total 615.16
+  prepayments 0.00 + 0.00 = 0.00 balance 615.16
+  suggestion 0.00/0.00 -> 51.00/0.00 (+0 %)
+landlord total 1311.00 recovered 1290.83 vacancy 20.17 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T1: Für das Mietverhältnis T1 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T2: Für das Mietverhältnis T2 sind keine Vorauszahlungen erfasst.
+warning HINT PREPAYMENTS_MISSING CA-07 tenancy/T3: Für das Mietverhältnis T3 sind keine Vorauszahlungen erfasst.
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 1.311,00 € − verteilte Beträge 1.311,00 € = 0,00 €
+trace tenancy/T1/balance = 554.65 | Saldo: Kosten 554,65 € − Vorauszahlungen 0,00 € = 554,65 €
+trace tenancy/T1/cost/C11/share = 554.65 | Wasser: 1.311,00 € × 55 Verbrauchseinheiten / 130 Verbrauchseinheiten = 554,65 €
+trace tenancy/T1/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T1/suggestion = 46.00 | Neue Vorauszahlung: Betriebskosten 554,65 € × 365/365 / 12 × (100 + 0) % = 46,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = 121.02 | Saldo: Kosten 121,02 € − Vorauszahlungen 0,00 € = 121,02 €
+trace tenancy/T2/cost/C11/share = 121.02 | Wasser: 1.311,00 € × 12 Verbrauchseinheiten / 130 Verbrauchseinheiten = 121,02 €
+trace tenancy/T2/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/balance = 615.16 | Saldo: Kosten 615,16 € − Vorauszahlungen 0,00 € = 615,16 €
+trace tenancy/T3/cost/C11/share = 615.16 | Wasser: 1.311,00 € × 61 Verbrauchseinheiten / 130 Verbrauchseinheiten = 615,16 €
+trace tenancy/T3/prepayments = 0.00 | Vorauszahlungen:  = 0,00 €
+trace tenancy/T3/suggestion = 51.00 | Neue Vorauszahlung: Betriebskosten 615,16 € × 365/365 / 12 × (100 + 0) % = 51,00 €; Heizung 0,00 € × 365/365 / 12 × (100 + 0) % = 0,00 €
+trace unit/W2/vacancy/cost/C11/share = 20.17 | Wasser: 1.311,00 € × 2 Verbrauchseinheiten / 130 Verbrauchseinheiten = 20,17 €
