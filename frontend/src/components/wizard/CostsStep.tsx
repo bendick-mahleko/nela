@@ -17,10 +17,11 @@ import {
   type Receipt,
 } from "@/lib/api/browser";
 import { toApiDecimal, toGermanDecimal } from "@/lib/decimal";
+import { cents, euro, german } from "@/lib/format";
 import { RECEIPT_ACCEPT, uploadReceipt } from "@/lib/receipts";
 import { useAutosave } from "@/lib/useAutosave";
 
-/** Keys the landlord picks here; consumption values come with the distribution step (Stage 6). */
+/** Keys the landlord picks here; consumption values are entered in the distribution step (Stage 6). */
 const KEYS: KeyType[] = ["LIVING_AREA", "OCCUPANTS", "UNITS", "OWNERSHIP_SHARE", "CUSTOM"];
 
 /** Wizard step "Kosten und Belege" (UC-03, CE-01 to CE-06). Every cost saves itself (NF-03). */
@@ -297,8 +298,11 @@ type CostDraft = {
   ownPeriod: boolean;
   billedFrom: string;
   billedTo: string;
-  keyType: KeyType;
+  /** "" = not chosen yet: the cost is calculated but blocks finalising (BR-09). */
+  keyType: KeyType | "";
   keyName: string;
+  /** Consumption values from the distribution step, kept unchanged here. */
+  keyValues: Record<string, string> | undefined;
   receiptId: string;
 };
 
@@ -317,8 +321,9 @@ function draftOf(c: Cost | null): CostDraft {
     ownPeriod: !!c?.billedFrom,
     billedFrom: c?.billedFrom ?? "",
     billedTo: c?.billedTo ?? "",
-    keyType: c?.key.type ?? "LIVING_AREA",
-    keyName: c?.key.name ?? "",
+    keyType: c ? (c.key?.type ?? "") : "LIVING_AREA",
+    keyName: c?.key?.name ?? "",
+    keyValues: c?.key?.values,
     receiptId: c?.receiptId ?? "",
   };
 }
@@ -343,7 +348,14 @@ function inputOf(d: CostDraft): CostInput | null {
     labourType: d.labour && d.labourType ? d.labourType : undefined,
     billedFrom: d.ownPeriod ? d.billedFrom : undefined,
     billedTo: d.ownPeriod ? d.billedTo : undefined,
-    key: d.keyType === "CUSTOM" ? { type: "CUSTOM", name: d.keyName.trim() } : { type: d.keyType },
+    key:
+      d.keyType === ""
+        ? undefined
+        : d.keyType === "CUSTOM"
+          ? { type: "CUSTOM", name: d.keyName.trim() }
+          : d.keyType === "CONSUMPTION"
+            ? { type: "CONSUMPTION", values: d.keyValues ?? {} }
+            : { type: d.keyType },
     receiptId: d.receiptId || undefined,
   };
 }
@@ -470,7 +482,12 @@ function CostCard({
   const otherCats = categories.filter((c) => !c.passable);
 
   return (
-    <fieldset className="space-y-4 rounded border border-slate-300 p-4" onBlur={flush} disabled={locked}>
+    <fieldset
+      id={initial ? `cost-${initial.id}` : undefined}
+      className="scroll-mt-4 space-y-4 rounded border border-slate-300 p-4"
+      onBlur={flush}
+      disabled={locked}
+    >
       <legend className="px-1 font-semibold">{t("costLabel", { number })}</legend>
 
       <SelectField
@@ -609,9 +626,10 @@ function CostCard({
           label={t("key")}
           hint={t("keyHint")}
           value={draft.keyType}
-          onChange={(e) => set("keyType", e.target.value as KeyType)}
+          onChange={(e) => set("keyType", e.target.value as KeyType | "")}
         >
-          {KEYS.map((k) => (
+          <option value="">{t("keyLater")}</option>
+          {[...KEYS, ...(draft.keyType === "CONSUMPTION" ? (["CONSUMPTION"] as KeyType[]) : [])].map((k) => (
             <option key={k} value={k}>
               {t(`keys.${k}`)}
             </option>
@@ -727,23 +745,4 @@ function knownUploadError(code: string) {
 const REJECTIONS = ["INFECTED", "UNSUPPORTED_TYPE"];
 function knownRejection(reason: string | undefined) {
   return reason && REJECTIONS.includes(reason) ? reason : "generic";
-}
-
-/** "1234.50" → 123450 cents, exact (no floating point). */
-function cents(api: string): bigint {
-  const [whole = "0", fraction = ""] = api.split(".");
-  return BigInt(whole) * BigInt(100) + BigInt((fraction + "00").slice(0, 2));
-}
-
-function euro(value: bigint): string {
-  const negative = value < BigInt(0);
-  const abs = negative ? -value : value;
-  const whole = (abs / BigInt(100)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const fraction = (abs % BigInt(100)).toString().padStart(2, "0");
-  return `${negative ? "-" : ""}${whole},${fraction} €`;
-}
-
-function german(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
 }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.5.0
+  version: 0.6.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -824,10 +824,201 @@ paths:
       responses:
         "200":
           description: The period.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [periods]
+      operationId: updatePeriodSettings
+      summary: CO2 figures and the prepayment surcharge of a draft period (CA-06, CA-08)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeriodSettings"
+            example:
+              co2Cost: "420.00"
+              co2EmissionsKg: "3570.00"
+              surchargePercent: "5.00"
+      responses:
+        "200":
+          description: Updated.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/consumers:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [periods]
+      operationId: listConsumers
+      summary: Tenancies and vacancies of the period, for consumption values and heating results (CA-01, CA-04)
+      responses:
+        "200":
+          description: By unit, then by start date.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConsumerInfo"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/heating:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [periods]
+      operationId: getHeating
+      summary: The metering service's heating and hot-water results of the period (CA-04)
+      responses:
+        "200":
+          description: The results; an empty list if none were entered.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatingResults"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [periods]
+      operationId: saveHeating
+      summary: Replace the heating results as a whole (If-Match is the period's ETag)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeatingResults"
+      responses:
+        "200":
+          description: Saved.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatingResults"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/heating/template:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [periods]
+      operationId: heatingTemplate
+      summary: A CSV template with one line per unit, for the figures of any metering service
+      responses:
+        "200":
+          description: Semicolon-separated, UTF-8 with BOM, German decimal commas.
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/heating/import:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    post:
+      tags: [periods]
+      operationId: importHeating
+      summary: Read a filled-in CSV template; nothing is saved, the landlord checks the lines first
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              maxLength: 200000
+      responses:
+        "200":
+          description: The lines read, and the lines that could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatingImport"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/calculation:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [periods]
+      operationId: getCalculation
+      summary: The draft statement of every tenant, the landlord summary and the warnings (UC-05 to UC-07)
+      description: >-
+        Calculated from the current data with the period's rule set. The result is cached under the
+        hash of the input, so an unchanged period is not calculated again. Blockers never stop the
+        calculation; they only stop finalising (Stage 7).
+      responses:
+        "200":
+          description: The draft calculation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Calculation"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/acknowledgements:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    post:
+      tags: [periods]
+      operationId: acknowledgeHint
+      summary: Mark a hint as read (blockers can't be acknowledged); repeating it changes nothing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Acknowledgement"
+      responses:
+        "204":
+          description: Acknowledged.
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [periods]
+      operationId: withdrawAcknowledgement
+      summary: Show an acknowledged hint again
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 80
+        - name: subject
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "204":
+          description: Withdrawn.
         default:
           $ref: "#/components/responses/Problem"
   /periods/{periodId}/cost-categories:
@@ -1655,7 +1846,7 @@ components:
           format: date
     Period:
       type: object
-      required: [id, propertyId, dateFrom, dateTo, state, ruleSetVersion, statementDue]
+      required: [id, propertyId, dateFrom, dateTo, state, ruleSetVersion, statementDue, version, surchargePercent]
       properties:
         id:
           type: string
@@ -1677,6 +1868,375 @@ components:
           type: string
           format: date
           description: The statement must reach the tenants by this day (BR-01).
+        version:
+          type: integer
+          format: int32
+        co2Cost:
+          $ref: "#/components/schemas/Decimal2"
+        co2EmissionsKg:
+          $ref: "#/components/schemas/Decimal2"
+        surchargePercent:
+          $ref: "#/components/schemas/Decimal2"
+    PeriodSettings:
+      type: object
+      required: [surchargePercent]
+      properties:
+        co2Cost:
+          $ref: "#/components/schemas/Decimal2"
+          description: CO2 costs contained in the fuel invoices of the period, as the supplier states them (CA-06).
+        co2EmissionsKg:
+          $ref: "#/components/schemas/Decimal2"
+          description: Emissions of the building in the period in kg CO2, as the supplier states them.
+        surchargePercent:
+          $ref: "#/components/schemas/Decimal2"
+          description: Surcharge on the suggested new prepayments for expected price rises, 0 to 10 (CA-08).
+    ConsumerInfo:
+      type: object
+      required: [consumer, unitId, unitName, from, to]
+      properties:
+        consumer:
+          type: string
+          description: 'The key for consumption values: a tenancy id, or "vacancy:<unitId>".'
+        unitId:
+          type: string
+          format: uuid
+        unitName:
+          type: string
+        tenancyId:
+          type: string
+          format: uuid
+        tenantNames:
+          type: array
+          items:
+            type: string
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    HeatingResultEntry:
+      type: object
+      required: [unitId, heating, hotWater]
+      properties:
+        unitId:
+          type: string
+          format: uuid
+        tenancyId:
+          type: string
+          format: uuid
+          description: Set when the service read the meters at a tenant change; else the unit's result is split by days.
+        heating:
+          $ref: "#/components/schemas/Decimal2"
+        hotWater:
+          $ref: "#/components/schemas/Decimal2"
+    HeatingResults:
+      type: object
+      required: [results]
+      properties:
+        provider:
+          type: string
+          maxLength: 80
+          examples: ["ista"]
+        results:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/HeatingResultEntry"
+    HeatingImportError:
+      type: object
+      required: [line, code]
+      properties:
+        line:
+          type: integer
+          format: int32
+        code:
+          type: string
+          examples: ["UNKNOWN_UNIT"]
+    HeatingImport:
+      type: object
+      required: [results, errors]
+      properties:
+        provider:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeatingResultEntry"
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeatingImportError"
+    Acknowledgement:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          maxLength: 80
+        subject:
+          type: string
+          maxLength: 200
+    Amount:
+      type: string
+      description: Signed decimal, e.g. "-532.80".
+      examples: ["139.77"]
+    Severity:
+      type: string
+      enum: [BLOCKER, HINT]
+    WarningTargetKind:
+      type: string
+      enum: [COST, UNIT, TENANCY, PROPERTY, PERIOD, HEATING, CO2, SUGGESTION]
+    CalculationWarning:
+      type: object
+      required: [code, severity, rule, message, acknowledged]
+      properties:
+        code:
+          type: string
+        severity:
+          $ref: "#/components/schemas/Severity"
+        rule:
+          type: string
+          examples: ["BR-09"]
+        message:
+          type: string
+        subject:
+          type: string
+          description: The engine's subject, e.g. "cost/<id>"; send it back to acknowledge.
+        targetKind:
+          $ref: "#/components/schemas/WarningTargetKind"
+        targetId:
+          type: string
+          format: uuid
+        acknowledged:
+          type: boolean
+    Traced:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          $ref: "#/components/schemas/Amount"
+        formula:
+          type: string
+          description: How the value was computed (design decision N7).
+    CalculationLine:
+      type: object
+      required: [costId, category, description, itemTotal, keyType, keyLabel, keyUnit, tenantKeyValue, tenantKeyUnits, totalKeyUnits, periodDays, share]
+      properties:
+        costId:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/CostCategory"
+        description:
+          type: string
+        itemTotal:
+          $ref: "#/components/schemas/Amount"
+        keyType:
+          $ref: "#/components/schemas/KeyType"
+        keyLabel:
+          type: string
+        keyUnit:
+          type: string
+        tenantKeyValue:
+          $ref: "#/components/schemas/Amount"
+        tenantDays:
+          type: integer
+          format: int64
+        tenantKeyUnits:
+          $ref: "#/components/schemas/Amount"
+        totalKeyUnits:
+          $ref: "#/components/schemas/Amount"
+        totalKeyValue:
+          $ref: "#/components/schemas/Amount"
+        periodDays:
+          type: integer
+          format: int64
+        share:
+          $ref: "#/components/schemas/Traced"
+    CalculationHeating:
+      type: object
+      required: [heating, hotWater, total, splitByDays]
+      properties:
+        heating:
+          $ref: "#/components/schemas/Amount"
+        hotWater:
+          $ref: "#/components/schemas/Amount"
+        total:
+          $ref: "#/components/schemas/Traced"
+        provider:
+          type: string
+        splitByDays:
+          type: boolean
+    CalculationCo2:
+      type: object
+      required: [landlordFraction, model, relief]
+      properties:
+        landlordFraction:
+          $ref: "#/components/schemas/Amount"
+        model:
+          type: string
+        relief:
+          $ref: "#/components/schemas/Traced"
+        emissionsPerM2:
+          $ref: "#/components/schemas/Amount"
+        step:
+          type: integer
+          format: int32
+    CalculationLabour:
+      type: object
+      required: [costId, category, type, amount]
+      properties:
+        costId:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/CostCategory"
+        type:
+          $ref: "#/components/schemas/LabourType"
+        amount:
+          $ref: "#/components/schemas/Amount"
+    CalculationSuggestion:
+      type: object
+      required: [currentOperatingCosts, currentHeating, suggestedOperatingCosts, suggestedHeating, surchargePercent]
+      properties:
+        currentOperatingCosts:
+          $ref: "#/components/schemas/Amount"
+        currentHeating:
+          $ref: "#/components/schemas/Amount"
+        suggestedOperatingCosts:
+          $ref: "#/components/schemas/Amount"
+        suggestedHeating:
+          $ref: "#/components/schemas/Amount"
+        surchargePercent:
+          $ref: "#/components/schemas/Amount"
+        formula:
+          type: string
+    CalculationStatement:
+      type: object
+      required: [tenancyId, unitId, unitName, tenantNames, billedFrom, billedTo, days, lines, operatingCosts, heatingCosts, totalCosts, prepayments, balance, labour]
+      properties:
+        tenancyId:
+          type: string
+          format: uuid
+        unitId:
+          type: string
+          format: uuid
+        unitName:
+          type: string
+        tenantNames:
+          type: array
+          items:
+            type: string
+        billedFrom:
+          type: string
+          format: date
+        billedTo:
+          type: string
+          format: date
+        days:
+          type: integer
+          format: int64
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalculationLine"
+        heating:
+          $ref: "#/components/schemas/CalculationHeating"
+        co2:
+          $ref: "#/components/schemas/CalculationCo2"
+        operatingCosts:
+          $ref: "#/components/schemas/Amount"
+        heatingCosts:
+          $ref: "#/components/schemas/Amount"
+        totalCosts:
+          $ref: "#/components/schemas/Amount"
+        prepayments:
+          $ref: "#/components/schemas/Traced"
+        balance:
+          $ref: "#/components/schemas/Traced"
+        labour:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalculationLabour"
+        suggestion:
+          $ref: "#/components/schemas/CalculationSuggestion"
+    CostSplit:
+      type: object
+      required: [costId, category, description, total, tenants, vacancy, landlord]
+      description: One cost in the period, split into what the tenants, the empty units and the landlord carry.
+      properties:
+        costId:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/CostCategory"
+        description:
+          type: string
+        total:
+          $ref: "#/components/schemas/Amount"
+        tenants:
+          type: object
+          description: Share per tenancy id.
+          additionalProperties:
+            $ref: "#/components/schemas/Amount"
+        vacancy:
+          $ref: "#/components/schemas/Amount"
+        landlord:
+          $ref: "#/components/schemas/Amount"
+          description: Non-passable part, items not agreed in the lease, unallocated amounts and rounding.
+    LandlordSummary:
+      type: object
+      required: [totalCosts, recoveredFromTenants, vacancy, nonPassable, notAgreed, unallocated, co2, roundingDifference, landlordShare]
+      properties:
+        totalCosts:
+          $ref: "#/components/schemas/Amount"
+        recoveredFromTenants:
+          $ref: "#/components/schemas/Amount"
+        vacancy:
+          $ref: "#/components/schemas/Amount"
+        nonPassable:
+          $ref: "#/components/schemas/Amount"
+        notAgreed:
+          $ref: "#/components/schemas/Amount"
+        unallocated:
+          $ref: "#/components/schemas/Amount"
+        co2:
+          $ref: "#/components/schemas/Amount"
+        roundingDifference:
+          $ref: "#/components/schemas/Amount"
+        landlordShare:
+          $ref: "#/components/schemas/Amount"
+    Calculation:
+      type: object
+      required: [periodId, inputHash, ruleSetVersion, engineVersion, hasBlockers, warnings, statements, costs, landlord]
+      properties:
+        periodId:
+          type: string
+          format: uuid
+        inputHash:
+          type: string
+          description: SHA-256 of the engine input; equal hashes give equal results.
+        ruleSetVersion:
+          type: string
+        engineVersion:
+          type: string
+        hasBlockers:
+          type: boolean
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalculationWarning"
+        statements:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalculationStatement"
+        costs:
+          type: array
+          items:
+            $ref: "#/components/schemas/CostSplit"
+        landlord:
+          $ref: "#/components/schemas/LandlordSummary"
     CostCategoryInfo:
       type: object
       required: [category, label, explanation, passable]
@@ -1717,7 +2277,7 @@ components:
       enum: [HOUSEHOLD_SERVICES, TRADES]
     CostInput:
       type: object
-      required: [category, description, amount, passableAmount, labourAmount, key]
+      required: [category, description, amount, passableAmount, labourAmount]
       properties:
         category:
           $ref: "#/components/schemas/CostCategory"
@@ -1748,6 +2308,7 @@ components:
           format: date
         key:
           $ref: "#/components/schemas/AllocationKey"
+          description: How the cost is split; without a key the cost blocks finalising, not calculating (BR-09).
         receiptId:
           type: string
           format: uuid

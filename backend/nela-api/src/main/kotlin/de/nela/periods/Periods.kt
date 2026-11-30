@@ -10,6 +10,7 @@ import de.nela.costs.PeriodLookup
 import de.nela.platform.audit.AuditableEvent
 import de.nela.platform.runtime.RuntimeInstance
 import de.nela.platform.security.NelaPrincipal
+import de.nela.platform.web.Etags
 import de.nela.platform.web.NelaException
 import de.nela.platform.web.notFound
 import de.nela.properties.PropertyDirectory
@@ -21,11 +22,19 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
+import java.math.BigDecimal
 import java.sql.ResultSet
 import java.time.LocalDate
 import java.util.UUID
 
 enum class PeriodState { DRAFT, FINAL, SENT }
+
+/** CO2 figures from the fuel invoices (CA-06) and the prepayment surcharge (CA-08). */
+data class PeriodSettings(
+    val co2Cost: BigDecimal?,
+    val co2EmissionsKg: BigDecimal?,
+    val surchargePercent: BigDecimal,
+)
 
 data class PeriodRow(
     val id: UUID,
@@ -33,9 +42,29 @@ data class PeriodRow(
     val range: DateRange,
     val ruleSetVersion: String,
     val state: PeriodState,
+    val version: Int = 0,
+    val settings: PeriodSettings = PeriodSettings(null, null, BigDecimal.ZERO),
+    val heatingProvider: String? = null,
+    /** Hints the landlord has read, as "CODE|subject". */
+    val acknowledged: Set<String> = emptySet(),
 ) {
     /** BR-01: the statement must reach the tenants by this day. */
     val statementDue: LocalDate get() = Deadlines.statementDue(range)
+
+    val ruleSet: RuleSet get() = NelaRuleSets.all.byVersion(ruleSetVersion)
+
+    val draft: Boolean get() = state == PeriodState.DRAFT
+}
+
+/** A draft period's settings, heating results or acknowledged hints changed (audited). */
+data class PeriodChanged(
+    override val accountId: UUID,
+    override val actorId: UUID,
+    val periodId: UUID,
+    val change: String,
+) : AuditableEvent {
+    override val action = "periods.period.$change"
+    override val details get() = mapOf("period" to periodId.toString())
 }
 
 data class PeriodCreated(
@@ -101,6 +130,35 @@ class PeriodsService(
         return id
     }
 
+    /** CO2 figures and the surcharge (CA-06, CA-08); only while the period is a draft. */
+    fun updateSettings(
+        id: UUID,
+        version: Int,
+        settings: PeriodSettings,
+    ): PeriodRow {
+        val period = editable(id)
+        if ((settings.co2Cost == null) != (settings.co2EmissionsKg == null)) {
+            invalid("CO2_FIGURES_INCOMPLETE", "Please enter both the CO2 costs and the emissions from the fuel invoice.")
+        }
+        if (settings.surchargePercent > period.ruleSet.maxSurchargePercent) {
+            invalid("SURCHARGE_OUT_OF_RANGE", "The surcharge can be at most ${period.ruleSet.maxSurchargePercent.toPlainString()} %.")
+        }
+        if (!repository.updateSettings(id, version, settings)) throw Etags.conflict()
+        publish(PeriodChanged(NelaPrincipal.current().accountId, NelaPrincipal.current().userId, id, "settings"))
+        return get(id)
+    }
+
+    /** A period whose data can still change (Stage 7 freezes it when finalised). */
+    fun editable(id: UUID): PeriodRow {
+        val period = get(id)
+        if (!period.draft) {
+            throw NelaException("PERIOD_NOT_DRAFT", HttpStatus.CONFLICT, "This statement is finalised and can't be changed.")
+        }
+        return period
+    }
+
+    private fun publish(event: AuditableEvent) = events.publishEvent(event)
+
     private fun overlap(): Nothing =
         throw NelaException("PERIOD_OVERLAP", HttpStatus.CONFLICT, "This property already has a statement period covering these days.")
 
@@ -162,12 +220,82 @@ class PeriodRepository(
             .update()
     }
 
-    private fun row(rs: ResultSet) =
-        PeriodRow(
+    fun updateSettings(
+        id: UUID,
+        version: Int,
+        s: PeriodSettings,
+    ): Boolean =
+        jdbc
+            .sql(
+                """
+                UPDATE period SET co2_cost = :co2, co2_emissions_kg = :kg, surcharge_percent = :surcharge, version = version + 1
+                 WHERE id = :id AND version = :version AND state = 'DRAFT'
+                """.trimIndent(),
+            ).param("id", id)
+            .param("version", version)
+            .param("co2", s.co2Cost)
+            .param("kg", s.co2EmissionsKg)
+            .param("surcharge", s.surchargePercent)
+            .update() == 1
+
+    /** Bumps the version (optimistic lock) when the heating results are replaced. */
+    fun touchHeating(
+        id: UUID,
+        version: Int,
+        provider: String?,
+    ): Boolean =
+        jdbc
+            .sql(
+                "UPDATE period SET heating_provider = :provider, version = version + 1 WHERE id = :id AND version = :version AND state = 'DRAFT'",
+            ).param("id", id)
+            .param("version", version)
+            .param("provider", provider)
+            .update() == 1
+
+    fun acknowledge(
+        id: UUID,
+        entry: String,
+    ) {
+        jdbc
+            .sql(
+                """
+                UPDATE period SET acknowledged_hints = array_append(acknowledged_hints, :entry)
+                 WHERE id = :id AND NOT (:entry = ANY (acknowledged_hints))
+                """.trimIndent(),
+            ).param("id", id)
+            .param("entry", entry)
+            .update()
+    }
+
+    fun withdraw(
+        id: UUID,
+        entry: String,
+    ) {
+        jdbc
+            .sql("UPDATE period SET acknowledged_hints = array_remove(acknowledged_hints, :entry) WHERE id = :id")
+            .param("id", id)
+            .param("entry", entry)
+            .update()
+    }
+
+    private fun row(rs: ResultSet): PeriodRow {
+        @Suppress("UNCHECKED_CAST")
+        val acknowledged = (rs.getArray("acknowledged_hints").array as Array<String>).toSet()
+        return PeriodRow(
             id = rs.getObject("id", UUID::class.java),
             propertyId = rs.getObject("property_id", UUID::class.java),
             range = DateRange(rs.getObject("date_from", LocalDate::class.java), rs.getObject("date_to", LocalDate::class.java)),
             ruleSetVersion = rs.getString("rule_set_version"),
             state = PeriodState.valueOf(rs.getString("state")),
+            version = rs.getInt("version"),
+            settings =
+                PeriodSettings(
+                    rs.getBigDecimal("co2_cost"),
+                    rs.getBigDecimal("co2_emissions_kg"),
+                    rs.getBigDecimal("surcharge_percent"),
+                ),
+            heatingProvider = rs.getString("heating_provider"),
+            acknowledged = acknowledged,
         )
+    }
 }

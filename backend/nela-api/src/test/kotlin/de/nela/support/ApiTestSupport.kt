@@ -69,6 +69,34 @@ class TestClient(
 
     fun delete(path: String) = send("DELETE", path, null)
 
+    fun put(
+        path: String,
+        body: Any,
+        etag: String,
+    ) = send("PUT", path, body, "If-Match" to etag)
+
+    /** A request with a non-JSON body, e.g. a CSV file. */
+    fun sendText(
+        method: String,
+        path: String,
+        text: String,
+        contentType: String,
+    ): Response {
+        if (method != "GET" && cookie("XSRF-TOKEN") == null) get("/api/v1/auth/session")
+        val builder =
+            HttpRequest
+                .newBuilder(URI.create("$baseUrl$path"))
+                .header("X-Forwarded-For", ip)
+                .header("Content-Type", contentType)
+        cookie("XSRF-TOKEN")?.let { builder.header("X-XSRF-TOKEN", it) }
+        val response =
+            http.send(
+                builder.method(method, HttpRequest.BodyPublishers.ofString(text)).build(),
+                HttpResponse.BodyHandlers.ofString(),
+            )
+        return Response(response.statusCode(), response.body(), response.headers(), json)
+    }
+
     fun send(
         method: String,
         path: String,

@@ -67,7 +67,8 @@ data class CostData(
     val labourType: LabourType?,
     val billedFrom: LocalDate?,
     val billedTo: LocalDate?,
-    val key: KeyData,
+    /** Null until chosen: a blocker for finalising, not for calculating (BR-09). */
+    val key: KeyData?,
     val receiptId: UUID?,
 )
 
@@ -229,14 +230,15 @@ class CostsService(
                 invalid("COST_OUTSIDE_PERIOD", "The billing period has no day in the statement period.")
             }
         }
-        if (d.key.type !in period.ruleSet.allowedKeys) invalid("KEY_NOT_ALLOWED", "This allocation key is not allowed.")
-        when (d.key.type) {
+        val key = d.key
+        if (key != null && key.type !in period.ruleSet.allowedKeys) invalid("KEY_NOT_ALLOWED", "This allocation key is not allowed.")
+        when (key?.type) {
             KeyType.CUSTOM -> {
-                if (d.key.name.isNullOrBlank()) invalid("KEY_NAME_REQUIRED", "Please choose which custom key to use.")
+                if (key.name.isNullOrBlank()) invalid("KEY_NAME_REQUIRED", "Please choose which custom key to use.")
             }
 
             KeyType.CONSUMPTION -> {
-                val values = d.key.values.orEmpty()
+                val values = key.values.orEmpty()
                 if (values.isEmpty()) invalid("KEY_VALUES_REQUIRED", "Please enter the consumption per tenancy.")
                 if (values.keys.any { !CONSUMER.matches(it) }) invalid("KEY_VALUES_INVALID", "Unknown consumer in the consumption values.")
             }
@@ -290,7 +292,7 @@ class CostInputs(
                 labourType = data.labourType,
                 billedFrom = data.billedFrom,
                 billedTo = data.billedTo,
-                key = data.key.engineKey(),
+                key = data.key?.engineKey(),
             )
 
         private fun KeyData.engineKey(): AllocationKey? =
@@ -420,13 +422,15 @@ class CostRepository(
             "labourType" to d.labourType?.name,
             "billedFrom" to d.billedFrom,
             "billedTo" to d.billedTo,
-            "keyType" to d.key.type.name,
+            "keyType" to d.key?.type?.name,
             "keyName" to
-                d.key.name
+                d.key
+                    ?.name
                     ?.trim()
                     ?.takeIf { d.key.type == KeyType.CUSTOM && it.isNotEmpty() },
             "keyValues" to
-                d.key.values
+                d.key
+                    ?.values
                     ?.takeIf { d.key.type == KeyType.CONSUMPTION }
                     ?.mapValues { it.value.toPlainString() }
                     ?.let { json.writeValueAsString(it.toSortedMap()) },
@@ -453,7 +457,7 @@ class CostRepository(
                     labourType = rs.getString("labour_type")?.let { LabourType.valueOf(it) },
                     billedFrom = rs.getObject("billed_from", LocalDate::class.java),
                     billedTo = rs.getObject("billed_to", LocalDate::class.java),
-                    key = KeyData(KeyType.valueOf(rs.getString("key_type")), rs.getString("key_name"), values),
+                    key = rs.getString("key_type")?.let { KeyData(KeyType.valueOf(it), rs.getString("key_name"), values) },
                     receiptId = rs.getObject("receipt_id", UUID::class.java),
                 ),
             source = rs.getString("source"),

@@ -27,6 +27,12 @@ export type KeyType = components["schemas"]["KeyType"];
 export type LabourType = components["schemas"]["LabourType"];
 export type Receipt = components["schemas"]["Receipt"];
 export type ReceiptPrefill = components["schemas"]["ReceiptPrefill"];
+export type ConsumerInfo = components["schemas"]["ConsumerInfo"];
+export type HeatingResults = components["schemas"]["HeatingResults"];
+export type Calculation = components["schemas"]["Calculation"];
+export type CalculationStatement = components["schemas"]["CalculationStatement"];
+export type CalculationWarning = components["schemas"]["CalculationWarning"];
+export type Traced = components["schemas"]["Traced"];
 
 function readCookie(name: string): string | undefined {
   return document.cookie

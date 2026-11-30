@@ -10,7 +10,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 3 | Rule sets and reference cases | Apr 2027 | Done; lawyer review package ready, BR-08 question to send |
 | 4 | Accounts, property and tenancy setup | May 2027 | Done (ADR 0007) |
 | 5 | Cost entry and receipts | Jun 2027 | Done (ADR 0008) |
-| 6 | Calculation, heating import and draft review | Jul 2027 | Not started |
+| 6 | Calculation, heating import and draft review | Jul 2027 | Done (ADR 0009); staging check of the 3-unit house waits for the staging set-up |
 | 7 | Finalise, PDFs and delivery | Aug 2027 | Not started |
 | 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Not started |
 | 9 | ERIKA link | Oct 2027 | Not started |
@@ -86,11 +86,27 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 
 200 back-end tests and 20 browser tests (desktop and 375 px, axe on every page) pass.
 
+## Stage 6 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| The 3-unit test property shows the same numbers as its reference case | `ReferenceCasesThroughApiIT`: all 33 reference cases with a released rule set are typed in through HTTP (property, units, tenancies, period, costs, heating, CO2, surcharge) and the draft matches the independent expectations to the cent; staging run after the one-time set-up |
+| Imported heating amounts appear as a separate block (CA-04) | CSV template and import (`CalculationIT`, `review.spec.ts`); heating block with provider and CO2 relief on each tenant's draft |
+| A cost without a key blocks finalising but not calculating | `CalculationIT`: blocker `COST_WITHOUT_KEY`, amount in `unallocated`, other costs calculated; the review links to the cost (`review.spec.ts`) |
+| Key review, consumption and custom keys (CA-01, UC-04) | Distribution step; consumption per tenancy and vacancy (`CalculationIT`) |
+| Warnings with rule reference, hints acknowledged, trace on every number (CA-02, CA-03, CA-07) | Review step: blockers and hints, `<details>` formula behind each amount, tenant/vacancy/landlord split per cost |
+| CO2 split and surcharge slider (CA-06, CA-08) | Period settings; `CalculationIT`, `review.spec.ts` |
+| Account isolation | `CalculationIT`; RLS on `heating_result` (`TenancyDatabaseIT`) |
+
+247 back-end tests (33 of them the reference cases through the API) and 26 browser tests (desktop and 375 px, axe on every page) pass.
+
 ## Deviations from the plan
 
 - **`platform-commons` does not exist as a library.** NELA adapts ERIKA's platform code into `de.nela.platform`
   (ADR 0002). ERIKA is unchanged.
 - **`Idempotency-Key` and ETags** moved from Stage 1 to Stage 4, with the first endpoints that create or edit records.
 - **Breached-password check** (ERIKA has it) moves to Stage 10 (security hardening).
+- **Draft recalculation** runs on request with an input-hash cache instead of a debounced background job: the
+  engine takes about 0.1 s for 10 units (ADR 0009).
 - **Staging deploy** needs the one-time set-up in `docs/ops/staging.md`, including two small changes in ERIKA's
   staging files (Caddy import and mount). These are deliberately not made from NELA.

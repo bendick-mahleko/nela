@@ -55,6 +55,12 @@ data class TenancyChanged(
     override val details get() = mapOf("tenancy" to tenancyId.toString())
 }
 
+/** Published interface for the periods module: the tenancies of a unit of the current account. */
+interface TenancyDirectory {
+    /** The unit's tenancies by start date, with their prepayments (RLS scopes the query). */
+    fun tenanciesOf(unitId: UUID): List<TenancyRow>
+}
+
 /** Tenancies, prepayments and agreed cost items (PT-03, PT-04). Runs in the request's tenant transaction. */
 @Service
 @Profile(RuntimeInstance.PROFILE_API)
@@ -62,7 +68,9 @@ class TenanciesService(
     private val repository: TenancyRepository,
     private val units: UnitDirectory,
     private val events: ApplicationEventPublisher,
-) {
+) : TenancyDirectory {
+    override fun tenanciesOf(unitId: UUID): List<TenancyRow> = repository.forUnit(unitId)
+
     fun list(unitId: UUID): List<TenancyRow> {
         units.find(unitId) ?: throw notFound("UNIT")
         return repository.forUnit(unitId)

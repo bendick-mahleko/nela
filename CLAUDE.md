@@ -45,6 +45,9 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
 - Receipts (ADR 0008): the browser uploads to `upload/<account>/<id>` with a pre-signed PUT; only the worker reads it,
   ClamAV first (fail closed), then type check, store under `acc/<account>/<sha256>`, invoice-core pre-fill. Keep only
   pre-fill values, never invoice content. `costs` reaches periods only through `PeriodLookup`.
+- Draft calculation (ADR 0009): `periods.CalculationService` assembles `PeriodInput` only through published
+  interfaces (`PropertyDirectory`, `TenancyDirectory`, `CostInputs`); results are cached by input hash. Engine ids
+  are UUIDs; the API turns them into names in messages and formulas.
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.

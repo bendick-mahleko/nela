@@ -109,13 +109,15 @@ internal class CostsController(
             billedFrom = billedFrom,
             billedTo = billedTo,
             key =
-                KeyData(
-                    type =
-                        de.nela.calc.model.KeyType
-                            .valueOf(key.type.value),
-                    name = key.name,
-                    values = key.propertyValues?.mapValues { BigDecimal(it.value) },
-                ),
+                key?.let {
+                    KeyData(
+                        type =
+                            de.nela.calc.model.KeyType
+                                .valueOf(it.type.value),
+                        name = it.name,
+                        values = it.propertyValues?.mapValues { v -> BigDecimal(v.value) },
+                    )
+                },
             receiptId = receiptId,
         )
 
@@ -128,11 +130,13 @@ internal class CostsController(
             passableAmount = d.passableAmount.money(),
             labourAmount = d.labourAmount.money(),
             key =
-                AllocationKey(
-                    type = KeyType.forValue(d.key.type.name),
-                    name = d.key.name,
-                    propertyValues = d.key.values?.mapValues { it.value.stripTrailingZeros().toPlainString() },
-                ),
+                d.key?.let {
+                    AllocationKey(
+                        type = KeyType.forValue(it.type.name),
+                        name = it.name,
+                        propertyValues = it.values?.mapValues { v -> v.value.stripTrailingZeros().toPlainString() },
+                    )
+                },
             id = row.id,
             periodId = row.periodId,
             source = CostSource.forValue(row.source),
