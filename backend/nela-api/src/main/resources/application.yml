@@ -80,6 +80,11 @@ management:
   info:
     env:
       enabled: false
+  # NF-08 alert (NelaCalculationSlow): histogram buckets for the calculation timer.
+  metrics:
+    distribution:
+      percentiles-histogram:
+        nela.calculation: true
 
 logging:
   structured:
@@ -109,6 +114,9 @@ nela:
   worker:
     heartbeat-interval: 30s
     stale-after: 2m
+  # ASVS 2.1.7: new passwords against known breaches (k-anonymity, fail open). Off in local tests.
+  passwords:
+    breach-check: ${NELA_PASSWORD_BREACH_CHECK:true}
   identity:
     totp-encryption-key: ${NELA_TOTP_ENCRYPTION_KEY:}
     secure-cookies: ${NELA_SECURE_COOKIES:true}

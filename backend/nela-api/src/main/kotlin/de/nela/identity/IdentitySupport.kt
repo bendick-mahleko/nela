@@ -6,15 +6,20 @@ import de.nela.platform.mail.Mail
 import de.nela.platform.mail.MailProperties
 import de.nela.platform.runtime.RuntimeInstance
 import de.nela.platform.web.NelaException
+import org.slf4j.LoggerFactory
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.MessageSource
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpStatus
+import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.stereotype.Component
+import org.springframework.web.client.RestClient
+import java.security.MessageDigest
 import java.time.Clock
 import java.time.Duration
+import java.util.HexFormat
 import java.util.Locale
 
 @ConfigurationProperties("nela.identity")
@@ -50,13 +55,37 @@ class IdentityConfiguration {
     fun totp(): Totp = Totp(Clock.systemUTC())
 }
 
+/** ASVS 2.1.7: new passwords are checked against known breaches with the k-anonymity range API. */
+@ConfigurationProperties("nela.passwords")
+data class PasswordProperties(
+    val breachCheck: Boolean = true,
+    val breachApi: String = "https://api.pwnedpasswords.com",
+)
+
 /**
  * Rules for new passwords (sign-up, reset): at least 12 characters (also in the contract), not
- * containing the email address or account name. The breached-password check of ERIKA (ASVS 2.1.7)
- * follows with the security hardening in Stage 10.
+ * containing the email address or account name, and not in a known breach.
+ *
+ * The breach check (as in ERIKA, Stage 10) sends only the first 5 hex characters of the password's
+ * SHA-1 (k-anonymity) and asks for padded answers. If the service can't be reached, the password is
+ * accepted (fail open): sign-up must stay available, and the other rules still apply.
  */
 @Component
-class PasswordPolicy {
+class PasswordPolicy(
+    private val props: PasswordProperties,
+) {
+    private val log = LoggerFactory.getLogger(javaClass)
+    private val http: RestClient =
+        RestClient
+            .builder()
+            .baseUrl(props.breachApi)
+            .requestFactory(
+                SimpleClientHttpRequestFactory().apply {
+                    setConnectTimeout(Duration.ofSeconds(2))
+                    setReadTimeout(Duration.ofSeconds(3))
+                },
+            ).build()
+
     fun check(
         password: String,
         email: String,
@@ -69,9 +98,43 @@ class PasswordPolicy {
         ) {
             throw IdentityErrors.weakPassword()
         }
+        if (props.breachCheck && breached(password)) {
+            throw NelaException(
+                "PASSWORD_BREACHED",
+                HttpStatus.BAD_REQUEST,
+                "This password appears in known data breaches. Please choose another one.",
+            )
+        }
+    }
+
+    /** True if the password appears in the breach corpus; false if not or if the service is unavailable. */
+    fun breached(password: String): Boolean {
+        val sha1 = HexFormat.of().withUpperCase().formatHex(MessageDigest.getInstance("SHA-1").digest(password.toByteArray()))
+        val prefix = sha1.take(PREFIX)
+        val suffix = sha1.drop(PREFIX)
+        return try {
+            val body =
+                http
+                    .get()
+                    .uri("/range/{prefix}", prefix)
+                    .header("Add-Padding", "true")
+                    .retrieve()
+                    .body(String::class.java)
+                    .orEmpty()
+            body.lineSequence().any { line ->
+                val (hash, count) = line.trim().split(':').let { (it.getOrNull(0) ?: "") to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+                hash.equals(suffix, ignoreCase = true) && count > 0
+            }
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+        ) {
+            log.warn("Breached-password check unavailable ({}); password accepted", e.javaClass.simpleName)
+            false
+        }
     }
 
     private companion object {
+        const val PREFIX = 5
         const val MIN_LENGTH = 12
     }
 }

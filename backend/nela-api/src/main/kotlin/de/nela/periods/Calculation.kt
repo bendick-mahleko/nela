@@ -93,6 +93,7 @@ class CalculationService(
     private val costs: CostInputs,
     private val heating: HeatingRepository,
     private val events: ApplicationEventPublisher,
+    private val meters: io.micrometer.core.instrument.MeterRegistry,
 ) {
     private val engine = StatementEngine.create()
     private val cache: MutableMap<String, PeriodResult> =
@@ -106,8 +107,24 @@ class CalculationService(
         val context = context(periodId)
         val input = input(context)
         val hash = hash(input, context.period.ruleSetVersion)
-        val result = cache[hash] ?: engine.calculate(input, context.period.ruleSet).also { cache[hash] = it }
+        val result = cache[hash] ?: timed { engine.calculate(input, context.period.ruleSet) }.also { cache[hash] = it }
         return DraftCalculation(context, input, hash, result)
+    }
+
+    /** NF-07/NF-08: duration of each calculation (p95 < 3 s) and failures, for the alerts. */
+    private fun <T> timed(block: () -> T): T {
+        val sample =
+            io.micrometer.core.instrument.Timer
+                .start(meters)
+        try {
+            return block().also { sample.stop(meters.timer("nela.calculation", "outcome", "ok")) }
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+        ) {
+            sample.stop(meters.timer("nela.calculation", "outcome", "failed"))
+            meters.counter("nela.calculation.failures").increment()
+            throw e
+        }
     }
 
     fun context(periodId: UUID): PeriodContext {

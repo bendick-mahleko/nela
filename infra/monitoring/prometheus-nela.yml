@@ -1,0 +1,15 @@
+# The lines ERIKA's Prometheus needs for NELA (docs/ops/production.md). Added to ERIKA's
+# infra/monitoring/prometheus/prometheus.yml by ERIKA's operator; not changed from NELA's repository.
+#
+# rule_files:
+#   - /etc/prometheus/nela-alerts.yml            # this repository: infra/monitoring/nela-alerts.yml
+#
+# scrape_configs:
+  - job_name: nela-api
+    metrics_path: /actuator/prometheus
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/nela-api.json]   # example: targets/nela-api.json.example
+#
+# Blackbox (job blackbox-https): add https://nela-app.de/api/v1/health to the probe targets.
+# The database server's node_exporter textfile collector already reads /var/lib/node_exporter/textfile,
+# where the NELA backup scripts write nela_backup_* and nela_restore_drill_*.

@@ -53,6 +53,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/auftragsverarbeitung" className="underline-offset-4 hover:underline">
               {tf("dpa")}
             </Link>
+            <Link href="/datenschutz" className="underline-offset-4 hover:underline">
+              {tf("privacy")}
+            </Link>
+            <Link href="/impressum" className="underline-offset-4 hover:underline">
+              {tf("imprint")}
+            </Link>
           </nav>
         </footer>
       </body>

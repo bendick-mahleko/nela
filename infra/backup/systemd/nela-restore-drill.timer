@@ -1,0 +1,10 @@
+[Unit]
+Description=Monthly restore drill of the nela database (schedule)
+
+[Timer]
+OnCalendar=*-*-01 05:00:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

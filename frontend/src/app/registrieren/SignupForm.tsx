@@ -8,6 +8,7 @@ import { browserApi, problemCode } from "@/lib/api/browser";
 
 const KNOWN = [
   "WEAK_PASSWORD",
+  "PASSWORD_BREACHED",
   "TERMS_REQUIRED",
   "TERMS_OUTDATED",
   "ACCOUNT_NAME_REQUIRED",

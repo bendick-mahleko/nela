@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly copy of the nela bucket to the second data centre (NELA, ADR 0013)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/nela/backup/backup.env
+ExecStart=/opt/nela/backup/nela-replicate-bucket.sh

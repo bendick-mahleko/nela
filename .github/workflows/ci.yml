@@ -33,18 +33,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shell scripts
-        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 -S warning infra/staging/deploy.sh infra/local/seaweedfs/init.sh
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 -S warning -x infra/staging/deploy.sh infra/production/deploy.sh infra/local/seaweedfs/init.sh infra/backup/*.sh
       - name: Caddy site
         run: |
           sed 's/__NELA_DOMAIN__/nela.example/' infra/staging/nela.caddy > "$RUNNER_TEMP/Caddyfile"
           docker run --rm -e STAGING_USER=u -e STAGING_PASSWORD_HASH='$2a$14$LdBIUeP2jWNFJtb4Dfw64OvBqGZvh/xkeLu0JtPxlYz1gUUBwvFOq' \
             -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          sed 's/__NELA_DOMAIN__/nela.example/g' infra/production/nela.caddy > "$RUNNER_TEMP/Caddyfile.prod"
+          docker run --rm -v "$RUNNER_TEMP/Caddyfile.prod:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Alert rules (promtool)
+        run: |
+          docker run --rm -v "$PWD/infra/monitoring:/m" -w /m --entrypoint promtool prom/prometheus:v3.5.0 check rules nela-alerts.yml
+          docker run --rm -v "$PWD/infra/monitoring:/m" -w /m --entrypoint promtool prom/prometheus:v3.5.0 test rules tests/nela-alerts.test.yml
       - name: Compose files
         run: |
           docker compose -f infra/local/compose.yml --profile app config -q
           # The staging file requires every secret; empty ones get placeholders for this syntax check.
           sed 's/=$/=ci-placeholder/' infra/staging/.env.example > "$RUNNER_TEMP/staging.env"
           NELA_IMAGE_TAG=ci docker compose --env-file "$RUNNER_TEMP/staging.env" -f infra/staging/compose.yml config -q
+          sed 's/=$/=ci-placeholder/' infra/production/.env.example > "$RUNNER_TEMP/production.env"
+          NELA_IMAGE_TAG=ci docker compose --env-file "$RUNNER_TEMP/production.env" -f infra/production/compose.yml config -q
 
   backend:
     name: Back end (lint, engine purity, unit, integration, modularity)

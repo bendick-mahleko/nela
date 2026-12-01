@@ -59,6 +59,9 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
 - ERIKA link (ADR 0012): `/api/v1/internal/**` exists only on the internal mutual-TLS port and needs the link token;
   NELA stores only hashes of codes and tokens and never ERIKA credentials. ERIKA's pushes go through the normal
   receipt pipeline (scan first) and create costs without a key.
+- Operations (ADR 0013): new background work gets a figure in `ops_metrics()` and an alert in
+  `infra/monitoring/nela-alerts.yml` with a promtool test; backup scripts must fail loudly. Production files mirror
+  staging (`infra/production`).
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.

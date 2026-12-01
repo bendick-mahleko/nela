@@ -1,0 +1,151 @@
+# NELA's alert rules on ERIKA's monitoring stack (NF-07, ADR 0013). ERIKA's Prometheus loads this
+# file next to its own alerts.yml (docs/ops/production.md). Runbooks: docs/ops/monitoring.md.
+# Unit tests: infra/monitoring/tests/nela-alerts.test.yml (promtool test rules, run in CI).
+#
+# severity: page   → email + push, any time (landlords affected or data at risk now)
+#           ticket → email, look at it the same working day
+groups:
+  - name: nela-availability
+    rules:
+      # Probed from ERIKA's ops server through the internet, like a landlord.
+      - alert: NelaSiteDown
+        expr: probe_success{job="blackbox-https", instance=~"https://nela-app.de.*"} == 0
+        for: 2m
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "NELA ({{ $labels.instance }}) is not reachable or not healthy"
+          runbook: docs/ops/monitoring.md#nelasitedown
+
+      - alert: NelaApiDown
+        expr: up{job="nela-api"} == 0
+        for: 3m
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "Prometheus can't scrape nela-api ({{ $labels.instance }})"
+          runbook: docs/ops/monitoring.md#nelaapidown
+
+      - alert: NelaHighErrorRate
+        expr: |
+          (
+            sum(rate(caddy_http_request_duration_seconds_count{host="nela-app.de", code=~"5.."}[5m]))
+              / sum(rate(caddy_http_request_duration_seconds_count{host="nela-app.de"}[5m]))
+          ) > 0.01
+          and sum(rate(caddy_http_request_duration_seconds_count{host="nela-app.de"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "More than 1 % of NELA requests fail with 5xx ({{ $value | humanizePercentage }})"
+          runbook: docs/ops/monitoring.md#nelahigherrorrate
+
+  - name: nela-processing
+    rules:
+      # A calculation that throws is a bug in the engine or its input assembly.
+      - alert: NelaCalculationErrors
+        expr: increase(nela_calculation_failures_total[15m]) > 0
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} calculations failed in the last 15 minutes"
+          runbook: docs/ops/monitoring.md#nelacalculationerrors
+
+      # NF-08: a 10-unit calculation under 3 s at the 95th percentile.
+      - alert: NelaCalculationSlow
+        expr: |
+          histogram_quantile(0.95, sum(rate(nela_calculation_seconds_bucket{outcome="ok"}[30m])) by (le)) > 3
+        for: 30m
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "Calculations take {{ $value | humanizeDuration }} at the 95th percentile"
+          runbook: docs/ops/monitoring.md#nelacalculationslow
+
+      - alert: NelaPdfJobsFailing
+        expr: nela_jobs_failed_24h{type="statements.render"} > 0
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} statement PDF jobs failed in the last 24 hours"
+          runbook: docs/ops/monitoring.md#nelapdfjobsfailing
+
+      # NF-08: the PDF set of a statement in under 5 s.
+      - alert: NelaPdfSlow
+        expr: nela_pdf_render_p95_seconds > 5
+        for: 1h
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "Statement PDFs take {{ $value | humanizeDuration }} at the 95th percentile"
+          runbook: docs/ops/monitoring.md#nelapdfslow
+
+      - alert: NelaMailFailing
+        expr: nela_jobs_failed_24h{type=~"statements.send-mail|platform.send-mail"} > 0
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} mails ({{ $labels.type }}) could not be sent in the last 24 hours"
+          runbook: docs/ops/monitoring.md#nelamailfailing
+
+      - alert: NelaMailBounces
+        expr: nela_mail_bounces_24h > 3
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} statement mails bounced in the last 24 hours"
+          runbook: docs/ops/monitoring.md#nelamailbounces
+
+      # AC-01: yesterday's reminders should have gone out this morning at the latest.
+      - alert: NelaRemindersNotSent
+        expr: nela_deadline_reminders_overdue > 0
+        for: 2h
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} deadline reminders are overdue"
+          runbook: docs/ops/monitoring.md#nelaremindersnotsent
+
+      - alert: NelaJobQueueStuck
+        expr: nela_job_queue_oldest_seconds > 900
+        for: 10m
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "The oldest NELA job has waited {{ $value | humanizeDuration }}; is nela-worker running?"
+          runbook: docs/ops/monitoring.md#nelajobqueuestuck
+
+      - alert: NelaJobsFailing
+        expr: nela_jobs_failed_24h{type!~"statements.render|statements.send-mail|platform.send-mail"} > 0
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} jobs of type {{ $labels.type }} failed in the last 24 hours"
+          runbook: docs/ops/monitoring.md#nelajobsfailing
+
+      - alert: NelaStripeEventsPending
+        expr: nela_stripe_events_pending > 0
+        for: 15m
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} Stripe events have not been applied for over 10 minutes"
+          runbook: docs/ops/monitoring.md#nelastripeeventspending
+
+  - name: nela-backups
+    rules:
+      - alert: NelaBackupFailed
+        expr: nela_backup_last_status == 0
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "NELA backup {{ $labels.kind }} failed"
+          runbook: docs/ops/monitoring.md#nelabackupfailed
+
+      - alert: NelaBackupMissing
+        expr: time() - nela_backup_last_success_timestamp_seconds > 26 * 3600
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "No successful NELA backup {{ $labels.kind }} for {{ $value | humanizeDuration }}"
+          runbook: docs/ops/monitoring.md#nelabackupmissing
+
+      - alert: NelaBackupMetricsAbsent
+        expr: absent(nela_backup_last_success_timestamp_seconds{kind="pg_dump"})
+        for: 30h
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "The nela dump never reported (timer or textfile collector missing)"
+          runbook: docs/ops/monitoring.md#nelabackupmissing
+
+      - alert: NelaRestoreDrillFailed
+        expr: nela_restore_drill_last_status == 0 or time() - nela_restore_drill_last_success_timestamp_seconds > 35 * 86400
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "The monthly restore drill of nela failed or didn't run"
+          runbook: docs/ops/monitoring.md#nelarestoredrillfailed

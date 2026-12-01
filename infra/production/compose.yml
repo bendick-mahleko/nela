@@ -1,0 +1,89 @@
+# NELA on ERIKA's production app server in Nuremberg (Software Design §2, §9; ADR 0004, ADR 0013).
+#
+# Three containers of its own (nela-web, nela-api, nela-worker), started as the separate Compose
+# project "nela". They join ERIKA's Docker network only to reach the shared Caddy and the shared
+# PostgreSQL server (Falkenstein, private network); NELA has its own database, roles, bucket, keys
+# and secrets. The app server was resized one step up for the second and third JVM.
+# Values come from /opt/nela/.env (see .env.example). Deployed by deploy.sh.
+name: nela
+
+x-backend: &backend
+  image: ghcr.io/${NELA_IMAGE_REPO:?}/backend:${NELA_IMAGE_TAG:?set by deploy.sh}
+  restart: unless-stopped
+  networks: [shared]
+  # Two JVMs on the app server next to ERIKA's: cap the heap at 70 % of each limit.
+  mem_limit: ${NELA_BACKEND_MEMORY:-1536m}
+  environment: &backend-env
+    JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    NELA_ENVIRONMENT: production
+    NELA_DB_URL: jdbc:postgresql://${NELA_DB_HOST:?private address of the database server}:5432/nela?currentSchema=nela
+    NELA_DB_APP_PASSWORD: ${NELA_DB_APP_PASSWORD:?}
+    NELA_DB_OWNER_PASSWORD: ${NELA_DB_OWNER_PASSWORD:?}
+    NELA_S3_ENDPOINT: ${NELA_S3_ENDPOINT:?}
+    NELA_S3_REGION: ${NELA_S3_REGION:-eu-central}
+    NELA_S3_BUCKET: ${NELA_S3_BUCKET:?}
+    NELA_S3_ACCESS_KEY: ${NELA_S3_ACCESS_KEY:?}
+    NELA_S3_SECRET_KEY: ${NELA_S3_SECRET_KEY:?}
+    NELA_S3_PATH_STYLE: ${NELA_S3_PATH_STYLE:-false}
+    # Receipt virus scan (Stage 5): ERIKA's stateless clamd on the shared network; it keeps no
+    # NELA data (ADR 0008).
+    NELA_CLAMAV_HOST: ${NELA_CLAMAV_HOST:-clamav}
+    NELA_CLAMAV_PORT: ${NELA_CLAMAV_PORT:-3310}
+    # Identity and account emails (Stage 4).
+    NELA_TOTP_ENCRYPTION_KEY: ${NELA_TOTP_ENCRYPTION_KEY:?}
+    NELA_WEB_BASE_URL: https://${NELA_DOMAIN:?}
+    NELA_MAIL_FROM: ${NELA_MAIL_FROM:?}
+    NELA_SMTP_HOST: ${NELA_SMTP_HOST:?}
+    NELA_MAIL_WEBHOOK_SECRET: ${NELA_MAIL_WEBHOOK_SECRET:-}
+    NELA_BILLING_ENABLED: ${NELA_BILLING_ENABLED:-false}
+    NELA_PRICE_MODEL: ${NELA_PRICE_MODEL:-FLAT}
+    NELA_STRIPE_PRICE_FLAT: ${NELA_STRIPE_PRICE_FLAT:-}
+    NELA_STRIPE_PRICE_PER_UNIT: ${NELA_STRIPE_PRICE_PER_UNIT:-}
+    NELA_STRIPE_SECRET_KEY: ${NELA_STRIPE_SECRET_KEY:-}
+    NELA_STRIPE_WEBHOOK_SECRET: ${NELA_STRIPE_WEBHOOK_SECRET:-}
+    NELA_SMTP_PORT: ${NELA_SMTP_PORT:-587}
+    NELA_SMTP_USER: ${NELA_SMTP_USER:-}
+    NELA_SMTP_PASSWORD: ${NELA_SMTP_PASSWORD:-}
+
+services:
+  nela-api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: api
+      # ERIKA link (Stage 9, ADR 0012): consent page, and port 8443 with mutual TLS for ERIKA's calls.
+      # 8443 is not published: only containers on the shared network (erika-api) reach it.
+      NELA_ERIKA_ENABLED: ${NELA_ERIKA_ENABLED:-false}
+      NELA_ERIKA_REDIRECT_URIS: ${NELA_ERIKA_REDIRECT_URIS:-}
+      NELA_INTERNAL_PORT: ${NELA_INTERNAL_PORT:-0}
+      NELA_INTERNAL_TLS_CERT: /run/nela-internal/nela-api.crt
+      NELA_INTERNAL_TLS_KEY: /run/nela-internal/nela-api.key
+      NELA_INTERNAL_CLIENT_CA: /run/nela-internal/erika-client-ca.crt
+    volumes:
+      - /opt/nela/internal-tls:/run/nela-internal:ro
+    # Management port only on the host loopback, for deploy.sh health checks (ERIKA uses 8081).
+    ports: ["127.0.0.1:8181:8081"]
+
+  nela-worker:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: worker
+    depends_on:
+      nela-api: { condition: service_started }
+
+  nela-web:
+    image: ghcr.io/${NELA_IMAGE_REPO:?}/frontend:${NELA_IMAGE_TAG:?set by deploy.sh}
+    restart: unless-stopped
+    networks: [shared]
+    environment:
+      NELA_API_INTERNAL_URL: http://nela-api:8080
+      # The browser uploads receipts straight to the bucket (pre-signed PUT).
+      NELA_CSP_CONNECT_SRC: ${NELA_CSP_CONNECT_SRC:?the bucket origin, e.g. https://nela.fsn1.your-objectstorage.com}
+
+networks:
+  # ERIKA's Compose network (project "erika"): Caddy reaches nela-web and nela-api by their
+  # service names, and nela-api reaches the PostgreSQL server as "postgres".
+  shared:
+    external: true
+    name: ${NELA_SHARED_NETWORK:-erika_default}

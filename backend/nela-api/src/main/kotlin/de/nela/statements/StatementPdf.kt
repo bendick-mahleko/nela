@@ -144,6 +144,14 @@ object StatementPdf {
         }
         val bytes = ByteArrayOutputStream().also { XmpSerializer().serialize(xmp, it, true) }.toByteArray()
         pdf.documentCatalog.metadata = PDMetadata(pdf).apply { importXMPMetadata(bytes) }
+        // Accessibility basics (NF-09): document language and the title shown instead of the file name.
+        pdf.documentCatalog.language = "de-DE"
+        pdf.documentCatalog.viewerPreferences =
+            org.apache.pdfbox.pdmodel.interactive.viewerpreferences
+                .PDViewerPreferences(
+                    org.apache.pdfbox.cos
+                        .COSDictionary(),
+                ).apply { setDisplayDocTitle(true) }
         val icc = ICC_Profile.getInstance(ColorSpace.CS_sRGB).data
         pdf.documentCatalog.addOutputIntent(
             PDOutputIntent(pdf, ByteArrayInputStream(icc)).apply {

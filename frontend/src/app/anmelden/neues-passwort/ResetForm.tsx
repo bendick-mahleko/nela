@@ -24,7 +24,13 @@ export function ResetForm({ token }: { token: string }) {
     setBusy(false);
     if (error) {
       const code = problemCode(error);
-      return setError(te(["INVALID_TOKEN", "WEAK_PASSWORD", "VALIDATION_FAILED"].includes(code) ? code : "generic"));
+      return setError(
+        te(
+          ["INVALID_TOKEN", "WEAK_PASSWORD", "PASSWORD_BREACHED", "VALIDATION_FAILED"].includes(code)
+            ? code
+            : "generic",
+        ),
+      );
     }
     setDone(true);
   }

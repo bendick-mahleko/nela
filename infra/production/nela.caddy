@@ -1,0 +1,37 @@
+# NELA's site on ERIKA's Caddy (ADR 0004). deploy.sh replaces __NELA_DOMAIN__ and copies this
+# file into the directory ERIKA's Caddyfile imports (docs/ops/production.md), then reloads Caddy.
+# Production: public, indexed, with the security headers below (ASVS V14).
+__NELA_DOMAIN__, www.__NELA_DOMAIN__ {
+	@www host www.__NELA_DOMAIN__
+	redir @www https://__NELA_DOMAIN__{uri} permanent
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# The ERIKA -> NELA cost push (Stage 9) is service-to-service only, never through the public site.
+	handle /api/v1/internal/* {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy nela-api:8080 {
+			header_up X-Request-Id {http.request.uuid}
+		}
+	}
+
+	handle {
+		reverse_proxy nela-web:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -1,0 +1,4 @@
+# Minimum rows per table after restoring a production dump (nela-restore-drill.sh --latest).
+# Adjust once real data exists; the schema checks run regardless.
+flyway_schema_history 9
+account 1

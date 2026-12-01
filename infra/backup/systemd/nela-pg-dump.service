@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly dump of the nela database (NELA, ADR 0013)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/nela/backup/backup.env
+ExecStart=/opt/nela/backup/nela-dump.sh

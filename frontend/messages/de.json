@@ -8,7 +8,9 @@
     "noLegalAdvice": "NELA ist ein Rechenwerkzeug und ersetzt keine Rechtsberatung.",
     "terms": "Nutzungsbedingungen",
     "dpa": "Auftragsverarbeitung",
-    "label": "Rechtliches"
+    "label": "Rechtliches",
+    "privacy": "Datenschutz",
+    "imprint": "Impressum"
   },
   "Nav": {
     "label": "Hauptnavigation",
@@ -51,7 +53,8 @@
     "CURRENT_PASSWORD_WRONG": "Das Passwort ist falsch.",
     "LOGIN_REQUIRED": "Bitte melden Sie sich erneut an.",
     "VALIDATION_FAILED": "Bitte prüfen Sie Ihre Eingaben.",
-    "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+    "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+    "PASSWORD_BREACHED": "Dieses Passwort ist aus bekannten Datenlecks bekannt und daher unsicher. Bitte wählen Sie ein anderes."
   },
   "Login": {
     "title": "Anmelden",
@@ -278,11 +281,129 @@
     "SONSTIGE": "Sonstige Betriebskosten"
   },
   "Legal": {
-    "draft": "Entwurf: Dieser Text wird vor dem Start von einem Fachanwalt geprüft.",
+    "draft": "Entwurf: Dieser Text wird vor dem Start von einem Fachanwalt geprüft. Angaben in eckigen Klammern trägt der Anbieter vor dem Start ein.",
     "termsTitle": "Nutzungsbedingungen",
-    "termsBody": "NELA ist ein Rechenwerkzeug für Betriebskostenabrechnungen. NELA gibt keine Rechtsberatung. Für die Richtigkeit Ihrer Angaben und die rechtzeitige Zustellung der Abrechnung sind Sie selbst verantwortlich.",
     "dpaTitle": "Vereinbarung zur Auftragsverarbeitung",
-    "dpaBody": "Sie sind für die Daten Ihrer Mieter verantwortlich (Verantwortlicher), NELA verarbeitet sie nur in Ihrem Auftrag (Auftragsverarbeiter). NELA speichert nur, was die Abrechnung braucht, ausschließlich in Rechenzentren in Deutschland, und gibt nichts an Dritte weiter."
+    "dpaBody": "Sie sind für die Daten Ihrer Mieter verantwortlich (Verantwortlicher), NELA verarbeitet sie nur in Ihrem Auftrag (Auftragsverarbeiter). NELA speichert nur, was die Abrechnung braucht, ausschließlich in Rechenzentren in Deutschland, und gibt nichts an Dritte weiter.",
+    "asOf": "Stand: Entwurf vom 1. Dezember 2026 (Version 2027-05)",
+    "privacyTitle": "Datenschutzerklärung",
+    "imprintTitle": "Impressum",
+    "termsSections": [
+      {
+        "title": "1. Leistung",
+        "paragraphs": [
+          "NELA ist ein Rechenwerkzeug für die Betriebs- und Heizkostenabrechnung privater Vermieter. NELA rechnet nach den hinterlegten, versionierten Regelwerken, erstellt die Abrechnungen als PDF und hilft beim Versand."
+        ]
+      },
+      {
+        "title": "2. Keine Rechtsberatung",
+        "paragraphs": [
+          "NELA gibt keine Rechtsberatung und ersetzt sie nicht. Hinweise in NELA sind allgemeine Erläuterungen. Ob eine Kostenart nach Ihrem Mietvertrag umlagefähig ist, prüfen Sie selbst oder lassen es prüfen."
+        ]
+      },
+      {
+        "title": "3. Ihre Pflichten",
+        "paragraphs": [
+          "Sie sind für die Richtigkeit und Vollständigkeit Ihrer Angaben verantwortlich, insbesondere für Flächen, Zeiträume, Vorauszahlungen und Belege, sowie für die rechtzeitige Zustellung der Abrechnung an Ihre Mieter (§ 556 Abs. 3 BGB)."
+        ]
+      },
+      {
+        "title": "4. Lizenz und Preise",
+        "paragraphs": [
+          "Das Erfassen und Berechnen ist kostenlos. Für das Abschließen der Abrechnung und die fertigen PDFs ist eine Jahreslizenz nötig. Sie verlängert sich jährlich, bis Sie sie kündigen; Rechnungen, Zahlungsart und Kündigung verwalten Sie im Kundenportal. [Preis und Preismodell nach der Beta-Entscheidung einzutragen.]"
+        ]
+      },
+      {
+        "title": "5. Haftung",
+        "paragraphs": [
+          "[Haftungsregelung und Haftungsbegrenzung nach Abstimmung mit dem Anwalt und der Berufshaftpflichtversicherung einzutragen.]"
+        ]
+      },
+      {
+        "title": "6. Laufzeit, Kündigung, Löschung",
+        "paragraphs": [
+          "Sie können Ihr Konto jederzeit unter „Konto“ kündigen. 30 Tage danach löschen wir alle Daten, Belege und Abrechnungen endgültig. Vorher können Sie alles als ZIP-Datei exportieren. Gesetzliche Aufbewahrungspflichten für Ihre Abrechnungen und Belege erfüllen Sie selbst."
+        ]
+      },
+      {
+        "title": "7. Datenschutz",
+        "paragraphs": [
+          "Die Datenschutzerklärung und die Vereinbarung zur Auftragsverarbeitung sind Teil dieser Bedingungen."
+        ]
+      }
+    ],
+    "privacySections": [
+      {
+        "title": "1. Verantwortlicher",
+        "paragraphs": [
+          "[Anbieter: Name bzw. Firma, Anschrift – vor dem Start einzutragen], E-Mail: [datenschutz@nela-app.de]."
+        ]
+      },
+      {
+        "title": "2. Welche Daten wir verarbeiten",
+        "paragraphs": [
+          "Für Ihr Konto: Name, E-Mail-Adresse, Passwort (nur als sicherer Hash), auf Wunsch die Zwei-Faktor-Anmeldung, die Zustimmung zu den Bedingungen und ein Protokoll sicherheitsrelevanter Vorgänge.",
+          "Für Ihre Abrechnungen verarbeiten wir in Ihrem Auftrag die Daten Ihrer Mieter (Namen, Anschrift, E-Mail-Adresse, Mietzeiten, Vorauszahlungen) und Ihre Belege. Dafür sind Sie verantwortlich; dazu gilt die Vereinbarung zur Auftragsverarbeitung."
+        ]
+      },
+      {
+        "title": "3. Zwecke und Rechtsgrundlagen",
+        "paragraphs": [
+          "Wir verarbeiten Ihre Daten, um den Vertrag mit Ihnen zu erfüllen (Art. 6 Abs. 1 lit. b DSGVO), zum Schutz vor Missbrauch und zur Sicherheit des Dienstes (Art. 6 Abs. 1 lit. f DSGVO) und um gesetzliche Pflichten zu erfüllen, etwa steuerliche Aufbewahrung von Rechnungen (Art. 6 Abs. 1 lit. c DSGVO)."
+        ]
+      },
+      {
+        "title": "4. Empfänger",
+        "paragraphs": [
+          "Wir setzen sorgfältig ausgewählte Auftragsverarbeiter ein: Hetzner Online GmbH (Rechenzentren in Nürnberg, Falkenstein und Helsinki für Server, Datenbank, Speicher und Sicherungen), [E-Mail-Dienstleister mit Sitz in der EU] für den Versand von E-Mails und Stripe Payments Europe Ltd. für die Zahlung der Lizenz.",
+          "Bei einem neuen Passwort prüfen wir, ob es in bekannten Datenlecks vorkommt. Dafür senden wir nur die ersten fünf Zeichen eines Prüfwerts (SHA-1) an den Dienst „Pwned Passwords“; Ihr Passwort selbst verlässt NELA nie."
+        ]
+      },
+      {
+        "title": "5. Speicherdauer",
+        "paragraphs": [
+          "Wir speichern die Daten, solange Ihr Konto besteht. Nach einer Kündigung löschen wir alle Daten nach 30 Tagen; Sicherungskopien werden spätestens 13 Monate danach überschrieben. [Aufbewahrungsfristen nach Prüfung durch Anwalt und Steuerberatung bestätigen.]"
+        ]
+      },
+      {
+        "title": "6. Cookies",
+        "paragraphs": [
+          "NELA setzt nur technisch notwendige Cookies: eines für die Anmeldung und eines zum Schutz vor gefälschten Anfragen. Es gibt keine Werbe- oder Analyse-Cookies und kein Tracking."
+        ]
+      },
+      {
+        "title": "7. Ihre Rechte",
+        "paragraphs": [
+          "Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit (Export unter „Konto“) und Widerspruch. Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren."
+        ]
+      }
+    ],
+    "imprintSections": [
+      {
+        "title": "Angaben gemäß § 5 DDG",
+        "paragraphs": [
+          "[Anbieter: Name bzw. Firma, Anschrift – vor dem Start einzutragen]",
+          "[Vertreten durch: Name der vertretungsberechtigten Person]"
+        ]
+      },
+      {
+        "title": "Kontakt",
+        "paragraphs": ["E-Mail: [kontakt@nela-app.de]", "Telefon: [Telefonnummer]"]
+      },
+      {
+        "title": "Register und Umsatzsteuer",
+        "paragraphs": [
+          "[Registergericht und Registernummer, falls eingetragen]",
+          "[Umsatzsteuer-Identifikationsnummer nach § 27a UStG, falls vorhanden]"
+        ]
+      },
+      {
+        "title": "Verbraucherstreitbeilegung",
+        "paragraphs": [
+          "[Erklärung zur Teilnahme an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle einzutragen.]"
+        ]
+      }
+    ]
   },
   "Wizard": {
     "label": "Schritte der Abrechnung",

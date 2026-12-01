@@ -14,7 +14,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 7 | Finalise, PDFs and delivery | Aug 2027 | Done (ADR 0010); templates sent to the lawyer by you |
 | 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Done (ADR 0011); Stripe test-mode run on staging after set-up |
 | 9 | ERIKA link | Oct 2027 | NELA side done (ADR 0012); ERIKA side to be built in ERIKA's repository |
-| 10 | Production readiness | Oct 2027 | Not started |
+| 10 | Production readiness | Oct 2027 | Prepared (ADR 0013); production deploy and production restore drill wait for the one-time set-up |
 | 11 | Beta | Nov – Dec 2027 | Not started |
 | 12 | Launch and first season | Jan – May 2028 | Not started |
 | 13 | Release 1.1 | Jun – Oct 2028 | Not started |
@@ -138,12 +138,27 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 
 269 back-end tests and 40 browser tests (desktop and 375 px, axe on every page) pass.
 
+## Stage 10 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| Production health checks green | `infra/production` (compose, Caddy, deploy with health checks and rollback), checked in CI; **the deploy itself follows the one-time set-up in `docs/ops/production.md`** |
+| Restore test passed | `infra/backup/nela-restore-drill.sh`: rehearsal with the local stack passed (35 tables, identical counts, schema version, RLS); monthly drill on the production backup after the first deploy |
+| ASVS L1 and WCAG findings closed or accepted | `docs/security/asvs-l1.md` (all L1 areas met; 3 accepted, pen test open for launch); `docs/accessibility/wcag-2.1-aa.md` (automated pass; untagged PDFs accepted; manual pass to be done by a person) |
+| Playwright end-to-end flow setup → costs → finalise → send for a 3-unit house | `full-flow.spec.ts` through the screens only, desktop and 375 px, axe on every step, against the production-like stack |
+| Backups, monitoring, alerts | Dump, bucket copy, drill with textfile metrics and systemd timers; `nela-alerts.yml` with promtool tests; `ops_metrics()` figures (`ProductionReadinessIT`) |
+| Security | Breached-password check (`PasswordPolicyTest`); XXE and billion laughs (`ProductionReadinessIT`); Trivy: 0 high/critical in both images |
+| Performance (NF-08) | `ProductionReadinessIT`: 10 units, 20 costs, uncached calculation p95 < 3 s, PDF set < 5 s |
+| Legal pages | Terms, privacy notice, imprint, AVV as drafts for the lawyer (operator details to fill in) |
+
+275 back-end tests and 44 browser tests (desktop and 375 px, axe on every page) pass.
+
 ## Deviations from the plan
 
 - **`platform-commons` does not exist as a library.** NELA adapts ERIKA's platform code into `de.nela.platform`
   (ADR 0002). ERIKA is unchanged.
 - **`Idempotency-Key` and ETags** moved from Stage 1 to Stage 4, with the first endpoints that create or edit records.
-- **Breached-password check** (ERIKA has it) moves to Stage 10 (security hardening).
+- **Breached-password check** (ERIKA has it) moved to Stage 10 and is done there.
 - **Draft recalculation** runs on request with an input-hash cache instead of a debounced background job: the
   engine takes about 0.1 s for 10 units (ADR 0009).
 - **PDFs with PDFBox in the worker** (as ERIKA's report PDFs) instead of an HTML-to-PDF renderer (Gotenberg):

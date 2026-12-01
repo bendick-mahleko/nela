@@ -110,6 +110,8 @@ object TestInfrastructure {
             // Every test client has its own IP (X-Forwarded-For), but the whole suite signs in a lot.
             "nela.identity.login-rate-limit" to "1000",
             "nela.mail.webhook-secret" to MAIL_WEBHOOK_SECRET,
+            // The breach check calls a public API; PasswordPolicyTest covers it with a local stand-in.
+            "nela.passwords.breach-check" to "false",
         )
 
     fun register(registry: DynamicPropertyRegistry) {

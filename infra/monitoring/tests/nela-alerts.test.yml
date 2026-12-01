@@ -1,0 +1,105 @@
+# promtool test rules infra/monitoring/tests/nela-alerts.test.yml (CI job "Infrastructure").
+rule_files:
+  - ../nela-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: site down pages after two minutes, not before
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-https", instance="https://nela-app.de/api/v1/health"}'
+        values: "1 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: NelaSiteDown
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: NelaSiteDown
+        exp_alerts:
+          - exp_labels: { severity: page, app: nela, job: blackbox-https, instance: "https://nela-app.de/api/v1/health" }
+            exp_annotations:
+              summary: "NELA (https://nela-app.de/api/v1/health) is not reachable or not healthy"
+              runbook: docs/ops/monitoring.md#nelasitedown
+
+  - name: a failed calculation pages at once
+    interval: 1m
+    input_series:
+      - series: "nela_calculation_failures_total"
+        values: "0 0 1 1"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NelaCalculationErrors
+        exp_alerts:
+          - exp_labels: { severity: page, app: nela }
+            exp_annotations:
+              summary: "1 calculations failed in the last 15 minutes"
+              runbook: docs/ops/monitoring.md#nelacalculationerrors
+
+  - name: failed PDF and mail jobs page, other job types make a ticket
+    interval: 1m
+    input_series:
+      - series: 'nela_jobs_failed_24h{type="statements.render"}'
+        values: "1"
+      - series: 'nela_jobs_failed_24h{type="statements.send-mail"}'
+        values: "2"
+      - series: 'nela_jobs_failed_24h{type="costs.process-receipt"}'
+        values: "1"
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: NelaPdfJobsFailing
+        exp_alerts:
+          - exp_labels: { severity: page, app: nela, type: statements.render }
+            exp_annotations:
+              summary: "1 statement PDF jobs failed in the last 24 hours"
+              runbook: docs/ops/monitoring.md#nelapdfjobsfailing
+      - eval_time: 0m
+        alertname: NelaMailFailing
+        exp_alerts:
+          - exp_labels: { severity: page, app: nela, type: statements.send-mail }
+            exp_annotations:
+              summary: "2 mails (statements.send-mail) could not be sent in the last 24 hours"
+              runbook: docs/ops/monitoring.md#nelamailfailing
+      - eval_time: 0m
+        alertname: NelaJobsFailing
+        exp_alerts:
+          - exp_labels: { severity: ticket, app: nela, type: costs.process-receipt }
+            exp_annotations:
+              summary: "1 jobs of type costs.process-receipt failed in the last 24 hours"
+              runbook: docs/ops/monitoring.md#nelajobsfailing
+
+  - name: overdue reminders page after two hours
+    interval: 1m
+    input_series:
+      - series: "nela_deadline_reminders_overdue"
+        values: "0 2x180"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: NelaRemindersNotSent
+        exp_alerts: []
+      - eval_time: 150m
+        alertname: NelaRemindersNotSent
+        exp_alerts:
+          - exp_labels: { severity: page, app: nela }
+            exp_annotations:
+              summary: "2 deadline reminders are overdue"
+              runbook: docs/ops/monitoring.md#nelaremindersnotsent
+
+  - name: a missing nightly dump pages after 26 hours
+    interval: 1h
+    input_series:
+      - series: 'nela_backup_last_success_timestamp_seconds{kind="pg_dump"}'
+        values: "0x30"
+      - series: 'nela_backup_last_status{kind="pg_dump"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: NelaBackupMissing
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: NelaBackupMissing
+        exp_alerts:
+          - exp_labels: { severity: page, app: nela, kind: pg_dump }
+            exp_annotations:
+              summary: "No successful NELA backup pg_dump for 1d 3h 0m 0s"
+              runbook: docs/ops/monitoring.md#nelabackupmissing

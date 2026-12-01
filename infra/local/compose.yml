@@ -89,6 +89,8 @@ services:
       NELA_CLAMAV_PORT: "3310"
       # ERIKA link (Stage 9): consent page on, returning to a test address; no internal mTLS port locally.
       NELA_ERIKA_ENABLED: "true"
+      # The local stack and its browser tests don't call the public breach API.
+      NELA_PASSWORD_BREACH_CHECK: "false"
       NELA_ERIKA_REDIRECT_URIS: http://localhost:3100/erika-test/rueckkehr
       NELA_SMTP_HOST: mailpit
       NELA_SMTP_PORT: "1025"
