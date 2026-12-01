@@ -6,6 +6,7 @@ import de.nela.calc.model.CostCategory
 import de.nela.calc.model.CostId
 import de.nela.calc.model.KeyType
 import de.nela.calc.model.LabourType
+import de.nela.calc.model.MeterType
 import de.nela.calc.model.TenancyId
 import de.nela.calc.model.UnitId
 import de.nela.calc.rules.NelaRuleSets
@@ -63,6 +64,8 @@ data class KeyData(
     val name: String? = null,
     /** Consumption per tenancy id or `vacancy:<unitId>` (CONSUMPTION only). */
     val values: Map<String, BigDecimal>? = null,
+    /** Whose readings give the consumption (METER only, PT-05). */
+    val meterType: MeterType? = null,
 )
 
 data class CostData(
@@ -93,6 +96,8 @@ data class CostRow(
     val data: CostData,
     val source: String,
     val version: Int,
+    /** Suggested from last year and not confirmed yet (CE-07): not calculated, finalising waits. */
+    val draft: Boolean = false,
 )
 
 data class CostView(
@@ -185,6 +190,19 @@ class CostsService(
         publish(id, "deleted")
     }
 
+    /** CE-07: the landlord has checked a cost suggested from last year; from now on it is calculated. */
+    fun confirm(
+        id: UUID,
+        version: Int,
+    ): CostView {
+        val current = repository.find(id) ?: throw notFound("COST")
+        val period = editable(current.periodId)
+        validate(current.data, period)
+        if (!repository.confirm(id, version)) throw Etags.conflict()
+        publish(id, "confirmed")
+        return get(id)
+    }
+
     /**
      * Hints shown next to a cost line (CE-06): the category can't be passed on, or needs a mention in
      * the lease. The texts are the rule set's, the same the statement warnings use.
@@ -252,6 +270,10 @@ class CostsService(
                 if (values.keys.any { !CONSUMER.matches(it) }) invalid("KEY_VALUES_INVALID", "Unknown consumer in the consumption values.")
             }
 
+            KeyType.METER -> {
+                if (key.meterType == null) invalid("KEY_METER_TYPE_REQUIRED", "Please choose which meters give the consumption.")
+            }
+
             else -> {
                 Unit
             }
@@ -287,9 +309,58 @@ class CostsService(
 class CostInputs(
     private val repository: CostRepository,
 ) {
-    fun forPeriod(periodId: UUID): List<de.nela.calc.model.Cost> = repository.forPeriod(periodId).map { it.engineCost() }
+    /** Confirmed costs only: a suggestion from last year counts once the landlord has checked it (CE-07). */
+    fun forPeriod(periodId: UUID): List<de.nela.calc.model.Cost> =
+        repository.forPeriod(periodId).filter { !it.draft }.map { it.engineCost() }
+
+    /** Suggestions from last year still waiting for the landlord (finalising is refused while any are open). */
+    fun openDrafts(periodId: UUID): Int = repository.forPeriod(periodId).count { it.draft }
+
+    /**
+     * CE-07: the fixed yearly costs of the previous period (property tax, insurance, waste and street
+     * cleaning, chimney sweep, aerial) as unconfirmed drafts of the new one, with their billing period
+     * moved by [months]. Without receipts; consumption values aren't carried, they change every year.
+     */
+    fun carryOver(
+        fromPeriodId: UUID,
+        toPeriodId: UUID,
+        accountId: UUID,
+        months: Long,
+    ): Int {
+        val recurring = repository.forPeriod(fromPeriodId).filter { !it.draft && it.data.category in RECURRING }
+        recurring.forEach { cost ->
+            val d = cost.data
+            val key = d.key?.let { if (it.type == KeyType.CONSUMPTION) it.copy(values = null) else it }
+            repository.insert(
+                UUID.randomUUID(),
+                accountId,
+                toPeriodId,
+                d.copy(
+                    costDate = d.costDate?.plusMonths(months),
+                    billedFrom = d.billedFrom?.plusMonths(months),
+                    billedTo = d.billedTo?.plusMonths(months),
+                    key = key,
+                    receiptId = null,
+                ),
+                source = "CARRIED_OVER",
+                draft = true,
+                carriedFrom = cost.id,
+            )
+        }
+        return recurring.size
+    }
 
     companion object {
+        /** Fixed yearly costs offered again in the next period (CE-07). */
+        val RECURRING =
+            setOf(
+                CostCategory.GRUNDSTEUER,
+                CostCategory.VERSICHERUNG,
+                CostCategory.STRASSENREINIGUNG_MUELL,
+                CostCategory.SCHORNSTEINREINIGUNG,
+                CostCategory.ANTENNE_BREITBAND,
+            )
+
         fun CostRow.engineCost(): de.nela.calc.model.Cost =
             de.nela.calc.model.Cost(
                 id = CostId(id.toString()),
@@ -324,6 +395,10 @@ class CostInputs(
 
                 KeyType.CUSTOM -> {
                     name?.let { AllocationKey.Custom(it) }
+                }
+
+                KeyType.METER -> {
+                    meterType?.let { AllocationKey.Meters(it) }
                 }
 
                 KeyType.CONSUMPTION -> {
@@ -379,19 +454,25 @@ class CostRepository(
         periodId: UUID,
         d: CostData,
         source: String,
+        draft: Boolean = false,
+        carriedFrom: UUID? = null,
     ) {
         jdbc
             .sql(
                 """
                 INSERT INTO cost (id, account_id, period_id, category, description, supplier, cost_date, amount, passable_amount,
-                                  labour_amount, labour_type, billed_from, billed_to, key_type, key_name, key_values, receipt_id, source)
+                                  labour_amount, labour_type, billed_from, billed_to, key_type, key_name, key_values, receipt_id, source,
+                                  draft, carried_from)
                 VALUES (:id, :account, :period, :category, :description, :supplier, :costDate, :amount, :passable,
-                        :labour, :labourType, :billedFrom, :billedTo, :keyType, :keyName, CAST(:keyValues AS jsonb), :receipt, :source)
+                        :labour, :labourType, :billedFrom, :billedTo, :keyType, :keyName, CAST(:keyValues AS jsonb), :receipt, :source,
+                        :draft, :carriedFrom)
                 """.trimIndent(),
             ).param("id", id)
             .param("account", accountId)
             .param("period", periodId)
             .param("source", source)
+            .param("draft", draft)
+            .param("carriedFrom", carriedFrom)
             .params(params(d))
             .update()
     }
@@ -419,6 +500,16 @@ class CostRepository(
         jdbc.sql("DELETE FROM cost WHERE id = :id").param("id", id).update()
     }
 
+    fun confirm(
+        id: UUID,
+        version: Int,
+    ): Boolean =
+        jdbc
+            .sql("UPDATE cost SET draft = false, version = version + 1, updated_at = now() WHERE id = :id AND version = :version AND draft")
+            .param("id", id)
+            .param("version", version)
+            .update() == 1
+
     private fun params(d: CostData) =
         mapOf(
             "category" to d.category.name,
@@ -433,10 +524,21 @@ class CostRepository(
             "billedTo" to d.billedTo,
             "keyType" to d.key?.type?.name,
             "keyName" to
-                d.key
-                    ?.name
-                    ?.trim()
-                    ?.takeIf { d.key.type == KeyType.CUSTOM && it.isNotEmpty() },
+                when (d.key?.type) {
+                    KeyType.CUSTOM -> {
+                        d.key.name
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                    }
+
+                    KeyType.METER -> {
+                        d.key.meterType?.name
+                    }
+
+                    else -> {
+                        null
+                    }
+                },
             "keyValues" to
                 d.key
                     ?.values
@@ -466,11 +568,21 @@ class CostRepository(
                     labourType = rs.getString("labour_type")?.let { LabourType.valueOf(it) },
                     billedFrom = rs.getObject("billed_from", LocalDate::class.java),
                     billedTo = rs.getObject("billed_to", LocalDate::class.java),
-                    key = rs.getString("key_type")?.let { KeyData(KeyType.valueOf(it), rs.getString("key_name"), values) },
+                    key =
+                        rs.getString("key_type")?.let {
+                            val type = KeyType.valueOf(it)
+                            val name = rs.getString("key_name")
+                            if (type == KeyType.METER) {
+                                KeyData(type, meterType = name?.let(MeterType::valueOf))
+                            } else {
+                                KeyData(type, name, values)
+                            }
+                        },
                     receiptId = rs.getObject("receipt_id", UUID::class.java),
                 ),
             source = rs.getString("source"),
             version = rs.getInt("version"),
+            draft = rs.getBoolean("draft"),
         )
     }
 }

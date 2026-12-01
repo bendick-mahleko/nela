@@ -82,6 +82,7 @@ internal object Allocation {
         ledger: Ledger,
         warnings: Warnings,
         trace: Trace,
+        meters: MeterConsumption? = null,
     ) {
         val cost = spread.cost
         val key = cost.key
@@ -89,7 +90,7 @@ internal object Allocation {
             ledger.unallocated += Amounts.cents(amount)
             return
         }
-        val basis = basis(key, timeline, units, rules, cost.description, cost.id.value, warnings)
+        val basis = basis(key, timeline, units, rules, cost.description, cost.id.value, warnings, meters)
         if (basis == null) {
             warnings.blocker("KEY_WITHOUT_UNITS", "CA-01", Ids.cost(cost.id), "cost" to cost.description, "key" to rules.keyLabel(key.type))
             ledger.unallocated += Amounts.cents(amount)
@@ -97,8 +98,18 @@ internal object Allocation {
         }
         val itemTotal = Amounts.cents(amount)
         val keyUnit =
-            rules.keyUnit(key.type, (key as? AllocationKey.Custom)?.name).let {
-                if (key is AllocationKey.Consumption) key.unitLabel else it
+            when (key) {
+                is AllocationKey.Consumption -> key.unitLabel
+                is AllocationKey.Meters -> rules.meterUnit(key.meterType)
+                else -> rules.keyUnit(key.type, (key as? AllocationKey.Custom)?.name)
+            }
+        val keyLabel =
+            if (key is AllocationKey.Meters) {
+                "${rules.keyLabel(
+                    key.type,
+                )} (${rules.meterTypeLabel(key.meterType)})"
+            } else {
+                rules.keyLabel(key.type)
             }
         basis.parts.forEach { part ->
             val share = Amounts.centsOf(amount * part.units, basis.total)
@@ -131,7 +142,7 @@ internal object Allocation {
                             description = cost.description,
                             itemTotal = itemTotal,
                             key = key.type,
-                            keyLabel = rules.keyLabel(key.type),
+                            keyLabel = keyLabel,
                             keyUnit = keyUnit,
                             tenantKeyValue = part.keyValue,
                             tenantDays = part.days,
@@ -179,10 +190,17 @@ internal object Allocation {
         costName: String,
         costId: String,
         warnings: Warnings,
+        meters: MeterConsumption? = null,
     ): AllocationBasis? {
         val parts =
             if (key is AllocationKey.Consumption) {
                 consumptionParts(key, timeline, costName, costId, warnings)
+            } else if (key is AllocationKey.Meters) {
+                val consumption = meters?.ofUnits(key.meterType).orEmpty()
+                timeline.parties.map { party ->
+                    val value = consumption[MeterConsumption.consumer(party)] ?: BigDecimal.ZERO
+                    PartyUnits(party, value, null, value)
+                }
             } else {
                 timeline.parties.map { party ->
                     val value = keyValue(key, party, rules)
@@ -193,7 +211,7 @@ internal object Allocation {
         if (total.signum() <= 0) return null
         val totalKeyValue =
             when (key) {
-                AllocationKey.Occupants, is AllocationKey.Consumption -> null
+                AllocationKey.Occupants, is AllocationKey.Consumption, is AllocationKey.Meters -> null
                 else -> units.fold(BigDecimal.ZERO) { acc, u -> acc + (staticValue(key, u) ?: BigDecimal.ZERO) }
             }
         return AllocationBasis(parts, total, totalKeyValue)
@@ -259,7 +277,7 @@ internal object Allocation {
             AllocationKey.Units -> BigDecimal.ONE
             AllocationKey.OwnershipShare -> unit.ownershipShare ?: BigDecimal.ZERO
             is AllocationKey.Custom -> unit.customKeys[key.name] ?: BigDecimal.ZERO
-            AllocationKey.Occupants, is AllocationKey.Consumption -> null
+            AllocationKey.Occupants, is AllocationKey.Consumption, is AllocationKey.Meters -> null
         }
 
     /** e.g. "Wasser: 1.240,00 € × (72 m² × 120 Tage) / (210 m² × 365 Tage) = 139,77 €". */

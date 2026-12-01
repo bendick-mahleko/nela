@@ -37,7 +37,7 @@ class RuleSetsTest {
         assertEquals(CostCategory.entries.toSet(), AbstractRuleSet.CATEGORY_LABELS.keys, "every category has a label")
         KeyType.entries.forEach { assertEquals(true, rules.keyLabel(it).isNotBlank()) }
         assertEquals(
-            listOf("m²", "Personen", "Einheiten", "MEA", "Garten", "Verbrauchseinheiten"),
+            listOf("m²", "Personen", "Einheiten", "MEA", "Garten", "Verbrauchseinheiten", "Verbrauchseinheiten"),
             KeyType.entries.map {
                 rules.keyUnit(it, "Garten")
             },

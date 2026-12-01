@@ -5,6 +5,11 @@ import de.nela.contract.model.AreaCheck
 import de.nela.contract.model.AreaCheckStatus
 import de.nela.contract.model.EnergySource
 import de.nela.contract.model.HeatingType
+import de.nela.contract.model.Meter
+import de.nela.contract.model.MeterInput
+import de.nela.contract.model.MeterReading
+import de.nela.contract.model.MeterReadingInput
+import de.nela.contract.model.MeterType
 import de.nela.contract.model.Property
 import de.nela.contract.model.PropertyInput
 import de.nela.contract.model.RentalUnit
@@ -13,9 +18,13 @@ import de.nela.platform.runtime.RuntimeInstance
 import de.nela.platform.security.NelaPrincipal
 import de.nela.platform.web.Etags
 import de.nela.platform.web.Idempotency
+import de.nela.properties.MeterData
+import de.nela.properties.MeterRow
+import de.nela.properties.MetersService
 import de.nela.properties.PropertiesService
 import de.nela.properties.PropertyData
 import de.nela.properties.PropertyRow
+import de.nela.properties.ReadingRow
 import de.nela.properties.UnitData
 import de.nela.properties.UnitRow
 import org.springframework.context.annotation.Profile
@@ -29,6 +38,7 @@ import java.util.UUID
 @Profile(RuntimeInstance.PROFILE_API)
 internal class PropertiesController(
     private val properties: PropertiesService,
+    private val meters: MetersService,
     private val idempotency: Idempotency,
 ) : PropertiesApi {
     override fun listProperties(): ResponseEntity<List<Property>> = ResponseEntity.ok(properties.list().map { it.api() })
@@ -99,6 +109,73 @@ internal class PropertiesController(
         properties.deleteUnit(unitId)
         return ResponseEntity.noContent().build()
     }
+
+    override fun listMeters(propertyId: UUID): ResponseEntity<List<Meter>> = ResponseEntity.ok(meters.list(propertyId).map { it.api() })
+
+    override fun createMeter(
+        idempotencyKey: String,
+        propertyId: UUID,
+        meterInput: MeterInput,
+    ): ResponseEntity<Meter> {
+        val id =
+            idempotency.once(NelaPrincipal.current().accountId, idempotencyKey, "createMeter") {
+                meters.create(propertyId, meterInput.domain())
+            }
+        val created = meters.get(id.resourceId)
+        return ResponseEntity.status(HttpStatus.CREATED).eTag(Etags.of(created.version)).body(created.api())
+    }
+
+    override fun updateMeter(
+        ifMatch: String,
+        meterId: UUID,
+        meterInput: MeterInput,
+    ): ResponseEntity<Meter> {
+        val meter = meters.update(meterId, Etags.required(ifMatch), meterInput.domain())
+        return ResponseEntity.ok().eTag(Etags.of(meter.version)).body(meter.api())
+    }
+
+    override fun deleteMeter(meterId: UUID): ResponseEntity<Unit> {
+        meters.delete(meterId)
+        return ResponseEntity.noContent().build()
+    }
+
+    override fun saveMeterReading(
+        ifMatch: String,
+        meterId: UUID,
+        readOn: java.time.LocalDate,
+        meterReadingInput: MeterReadingInput,
+    ): ResponseEntity<MeterReading> {
+        val reading = meters.saveReading(meterId, readOn, Etags.required(ifMatch), BigDecimal(meterReadingInput.value))
+        return ResponseEntity.ok().eTag(Etags.of(reading.version)).body(reading.api())
+    }
+
+    override fun deleteMeterReading(
+        meterId: UUID,
+        readOn: java.time.LocalDate,
+    ): ResponseEntity<Unit> {
+        meters.deleteReading(meterId, readOn)
+        return ResponseEntity.noContent().build()
+    }
+
+    private fun MeterInput.domain() =
+        MeterData(
+            unitId,
+            de.nela.calc.model.MeterType
+                .valueOf(type.value),
+            label,
+        )
+
+    private fun MeterRow.api() =
+        Meter(
+            type = MeterType.forValue(data.type.name),
+            label = data.label,
+            id = id,
+            propertyId = propertyId,
+            version = version,
+            unitId = data.unitId,
+        )
+
+    private fun ReadingRow.api() = MeterReading(readOn, value.toPlainString(), version)
 
     private fun PropertyInput.domain() =
         PropertyData(street, postalCode, city, BigDecimal(totalLivingArea), heatingType?.value, energySource?.value, heatingInstalledOn)

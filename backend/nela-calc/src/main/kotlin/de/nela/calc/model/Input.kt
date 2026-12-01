@@ -42,6 +42,10 @@ public data class PeriodInput(
     /** The statement period, at most 12 months (BR-01). */
     val period: DateRange,
     val suggestion: SuggestionOptions = SuggestionOptions(),
+    /** Meters with their readings (PT-05); consumption is calculated from the readings. */
+    val meters: List<Meter> = emptyList(),
+    /** HeizkostenV split for buildings without a metering service (CA-05), or null. */
+    val heatingCostSplit: HeatingCostSplit? = null,
 )
 
 public data class Property(
@@ -193,9 +197,19 @@ public sealed interface AllocationKey {
     ) : AllocationKey {
         override val type: KeyType get() = KeyType.CONSUMPTION
     }
+
+    /**
+     * Consumption calculated from the readings of the units' meters of [meterType] (PT-05); like
+     * [Consumption] already period-specific. Rule sets from 2028 allow it.
+     */
+    public data class Meters(
+        val meterType: MeterType,
+    ) : AllocationKey {
+        override val type: KeyType get() = KeyType.METER
+    }
 }
 
-public enum class KeyType { LIVING_AREA, OCCUPANTS, UNITS, OWNERSHIP_SHARE, CUSTOM, CONSUMPTION }
+public enum class KeyType { LIVING_AREA, OCCUPANTS, UNITS, OWNERSHIP_SHARE, CUSTOM, CONSUMPTION, METER }
 
 /** Who consumed: a tenancy, or a unit while it stood empty. */
 public sealed interface Consumer {
@@ -240,3 +254,62 @@ public data class SuggestionOptions(
     /** Suggestions are rounded to multiples of this amount (default: whole euros). */
     val roundTo: BigDecimal = BigDecimal.ONE,
 )
+
+@JvmInline
+public value class MeterId(
+    public val value: String,
+) {
+    override fun toString(): String = value
+}
+
+/**
+ * What a meter measures (PT-05). Unit meters feed the meter key and the HeizkostenV split; a
+ * building meter (no unit) of type [HOT_WATER_HEAT] or [HOT_WATER] gives the hot-water share of a
+ * combined heating system (§ 9 HeizkostenV).
+ */
+public enum class MeterType { COLD_WATER, HOT_WATER, HEAT, HEAT_COST_ALLOCATOR, HOT_WATER_HEAT, ELECTRICITY, GAS }
+
+/** A meter of a unit, or of the building when [unitId] is null (PT-05). */
+public data class Meter(
+    val id: MeterId,
+    val unitId: UnitId?,
+    val type: MeterType,
+    /** e.g. "Bad" or the meter number, shown in the trace. */
+    val label: String,
+    val readings: List<MeterReading>,
+)
+
+/**
+ * A reading: the meter's value at the end of [date]. A reading on the last day before a boundary or
+ * on the boundary day itself counts for that boundary (31.12. or 1.1. for a calendar year).
+ */
+public data class MeterReading(
+    val date: LocalDate,
+    val value: BigDecimal,
+)
+
+/**
+ * The HeizkostenV split for a building whose landlord reads the meters (CA-05, §§ 7–9 HeizkostenV):
+ * heating costs 50–70 % by the heating meters, the rest by living area; hot-water costs 50–70 % by the
+ * hot-water meters, the rest by living area. The costs of a combined system (category
+ * HEIZUNG_UND_WARMWASSER) are first divided into heating and hot water by § 9 HeizkostenV.
+ */
+public data class HeatingCostSplit(
+    val heatingByConsumptionPercent: BigDecimal,
+    val hotWaterByConsumptionPercent: BigDecimal,
+    /** Meters that record heating per unit: heat meters or heat cost allocators. */
+    val heatingMeterType: MeterType = MeterType.HEAT,
+    /** How the hot-water part of a combined system is determined; null if there is none. */
+    val hotWaterMethod: HotWaterMethod? = null,
+    /** Hot-water temperature in °C for [HotWaterMethod.VOLUME] (§ 9 Abs. 2 HeizkostenV). */
+    val hotWaterTemperature: BigDecimal? = null,
+    /** Fuel used by the combined system in the period, in [fuelUnit]. */
+    val fuelQuantity: BigDecimal? = null,
+    val fuelUnit: FuelUnit? = null,
+)
+
+/** § 9 Abs. 2 HeizkostenV: the heat for hot water measured, from the volume, or from the living area. */
+public enum class HotWaterMethod { MEASURED, VOLUME, AREA }
+
+/** Unit of the fuel quantity: kWh by net or gross calorific value, or the energy source's own unit (l, kg, m³). */
+public enum class FuelUnit { KWH_NET, KWH_GROSS, SOURCE_UNIT }

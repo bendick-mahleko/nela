@@ -1,4 +1,4 @@
-ruleSet test-1, engine 0.1.0
+ruleSet test-1, engine 1.1.0
 statement T1 unit W1 2028-01-01..2028-12-31 (366 days) [Mieter T1]
   line C1 WASSERVERSORGUNG 'Wasser' item 1098.00 key LIVING_AREA 72×366 = 26352 of 76860 (210) -> 376.46
   heating 800.00 + 200.00 = 1000.00 split=false provider=Messdienst Beispiel

@@ -2,6 +2,7 @@ package de.nela.calc.rules
 
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.KeyType
+import de.nela.calc.model.MeterType
 import de.nela.calc.money.Fraction
 import java.math.BigDecimal
 
@@ -38,6 +39,7 @@ public abstract class AbstractRuleSet : RuleSet {
             KeyType.OWNERSHIP_SHARE -> "Miteigentumsanteile"
             KeyType.CUSTOM -> "Sonderschlüssel"
             KeyType.CONSUMPTION -> "Verbrauch"
+            KeyType.METER -> "Verbrauch laut Zähler"
         }
 
     override fun keyUnit(
@@ -51,7 +53,17 @@ public abstract class AbstractRuleSet : RuleSet {
             KeyType.OWNERSHIP_SHARE -> "MEA"
             KeyType.CUSTOM -> customName ?: "Anteile"
             KeyType.CONSUMPTION -> "Verbrauchseinheiten"
+            KeyType.METER -> "Verbrauchseinheiten"
         }
+
+    /** Test and default rule sets have every feature, with the HeizkostenV figures of [DEFAULT_HEATING_COST_SPLIT]. */
+    override val features: Set<RuleFeature> get() = RuleFeature.entries.toSet()
+
+    override val heatingCostSplit: HeatingCostSplitRules? get() = DEFAULT_HEATING_COST_SPLIT
+
+    override fun meterTypeLabel(type: MeterType): String = METER_TYPES.getValue(type).first
+
+    override fun meterUnit(type: MeterType): String = METER_TYPES.getValue(type).second
 
     override fun warningText(
         code: String,
@@ -62,6 +74,28 @@ public abstract class AbstractRuleSet : RuleSet {
     }
 
     public companion object {
+        public val METER_TYPES: Map<MeterType, Pair<String, String>> =
+            mapOf(
+                MeterType.COLD_WATER to ("Kaltwasser" to "m³"),
+                MeterType.HOT_WATER to ("Warmwasser" to "m³"),
+                MeterType.HEAT to ("Wärme" to "kWh"),
+                MeterType.HEAT_COST_ALLOCATOR to ("Heizkostenverteiler" to "Einheiten"),
+                MeterType.HOT_WATER_HEAT to ("Wärme für Warmwasser" to "kWh"),
+                MeterType.ELECTRICITY to ("Strom" to "kWh"),
+                MeterType.GAS to ("Gas" to "m³"),
+            )
+
+        public val DEFAULT_HEATING_COST_SPLIT: HeatingCostSplitRules =
+            HeatingCostSplitRules(
+                minConsumptionPercent = BigDecimal(50),
+                maxConsumptionPercent = BigDecimal(70),
+                hotWaterFactor = BigDecimal("2.5"),
+                baseTemperature = BigDecimal(10),
+                areaKwhPerM2 = BigDecimal(32),
+                netCalorificValues = mapOf("HEIZOEL" to BigDecimal(10), "ERDGAS" to BigDecimal(10), "FLUESSIGGAS" to BigDecimal(13)),
+                grossToNetDivisor = BigDecimal("1.11"),
+            )
+
         public val CATEGORY_LABELS: Map<CostCategory, String> =
             mapOf(
                 CostCategory.GRUNDSTEUER to "Grundsteuer",
@@ -87,6 +121,30 @@ public abstract class AbstractRuleSet : RuleSet {
                 CostCategory.BANKGEBUEHREN to "Bankgebühren",
                 CostCategory.RUECKLAGE to "Instandhaltungsrücklage",
                 CostCategory.ABSCHREIBUNG to "Abschreibung",
+            )
+
+        /** Texts of the Stage 13 features (also in the 2028 rule set's texts.json). */
+        public val NEW_WARNING_TEXTS: Map<String, String> =
+            mapOf(
+                "METER_MISSING" to "Für die Wohnung {unit} ist kein Zähler „{meterType}“ erfasst. Ihr Verbrauch zählt mit 0.",
+                "METER_READING_MISSING" to
+                    "Für den Zähler „{meter}“ ({unit}) fehlt der Stand zum {date}. Ohne ihn kann der Verbrauch nicht berechnet werden.",
+                "METER_READING_DECREASING" to
+                    "Der Stand des Zählers „{meter}“ ({unit}) ist am {date} kleiner als vorher. Bitte die Ablesung prüfen; nach einem Zählertausch den neuen Zähler getrennt erfassen.",
+                "METER_SPLIT_BY_DAYS" to
+                    "Für den Zähler „{meter}“ ({unit}) fehlt der Stand beim Mieterwechsel. Der Verbrauch wird nach Tagen aufgeteilt.",
+                "HEATING_SPLIT_WITH_IMPORT" to
+                    "Es sind Ergebnisse eines Messdienstes und eine eigene Heizkostenverteilung erfasst. Es gelten die Ergebnisse des Messdienstes.",
+                "HEATING_SPLIT_PERCENT_INVALID" to "Der Verbrauchsanteil muss zwischen {min} und {max} % liegen.",
+                "HEATING_HOT_WATER_METHOD_MISSING" to
+                    "Für die Kosten von Heizung und Warmwasser fehlt, wie der Warmwasseranteil bestimmt wird. Sie werden vollständig als Heizkosten verteilt.",
+                "HEATING_FUEL_MISSING" to "Für den Warmwasseranteil fehlt der Brennstoffverbrauch der Heizung.",
+                "HEATING_HOT_WATER_SHARE_INVALID" to
+                    "Der berechnete Warmwasseranteil ist größer als der gesamte Brennstoffverbrauch. Bitte Zählerstände und Brennstoffmenge prüfen.",
+                "HEATING_CONSUMPTION_MISSING" to
+                    "Für {part} ist kein Verbrauch abgelesen. Die Kosten werden vollständig nach Wohnfläche verteilt.",
+                "CO2_INSTALLATION_DATE_MISSING" to
+                    "Für die Heizung fehlt das Einbaudatum. NELA teilt die CO2-Kosten nach dem Stufenmodell; für neu eingebaute Anlagen kann die hälftige Teilung gelten.",
             )
 
         /** Warning texts by code; `{name}` placeholders are filled from the warning's parameters. */
@@ -128,6 +186,6 @@ public abstract class AbstractRuleSet : RuleSet {
                 "CO2_WITHOUT_HEATING" to "Die CO2-Kosten können nicht verteilt werden, weil keine Heizkosten erfasst sind.",
                 "PREPAYMENTS_MISSING" to "Für das Mietverhältnis {tenancy} sind keine Vorauszahlungen erfasst.",
                 "SURCHARGE_OUT_OF_RANGE" to "Der Zuschlag auf die neuen Vorauszahlungen muss zwischen 0 und {max} % liegen.",
-            )
+            ) + NEW_WARNING_TEXTS
     }
 }

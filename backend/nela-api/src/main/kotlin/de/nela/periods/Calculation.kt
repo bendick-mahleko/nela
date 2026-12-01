@@ -6,6 +6,9 @@ import de.nela.calc.model.Co2Input
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.HeatingInput
 import de.nela.calc.model.HeatingResult
+import de.nela.calc.model.Meter
+import de.nela.calc.model.MeterId
+import de.nela.calc.model.MeterReading
 import de.nela.calc.model.PeriodInput
 import de.nela.calc.model.PeriodResult
 import de.nela.calc.model.Prepayment
@@ -16,6 +19,7 @@ import de.nela.calc.model.SuggestionOptions
 import de.nela.calc.model.Tenancy
 import de.nela.calc.model.TenancyId
 import de.nela.calc.model.UnitId
+import de.nela.calc.rules.RuleFeature
 import de.nela.calc.time.DateRange
 import de.nela.costs.CostInputs
 import de.nela.platform.runtime.RuntimeInstance
@@ -61,6 +65,21 @@ data class PeriodContext(
     }
 }
 
+enum class ReadingPurpose { PERIOD_START, TENANT_CHANGE, PERIOD_END }
+
+data class RequiredReading(
+    /** The day whose end the reading is for. */
+    val readOn: LocalDate,
+    val purpose: ReadingPurpose,
+    val reading: de.nela.properties.ReadingRow?,
+)
+
+data class ReadingSheetEntry(
+    val meter: de.nela.properties.MeterRow,
+    val unitName: String?,
+    val required: List<RequiredReading>,
+)
+
 /** A draft calculation: the input snapshot, its hash and the engine's result (Software Design §4). */
 data class DraftCalculation(
     val context: PeriodContext,
@@ -92,6 +111,7 @@ class CalculationService(
     private val tenancies: TenancyDirectory,
     private val costs: CostInputs,
     private val heating: HeatingRepository,
+    private val meterDirectory: de.nela.properties.MeterDirectory,
     private val events: ApplicationEventPublisher,
     private val meters: io.micrometer.core.instrument.MeterRegistry,
 ) {
@@ -243,7 +263,81 @@ class CalculationService(
                 },
             period = period.range,
             suggestion = SuggestionOptions(surchargePercent = settings.surchargePercent),
+            meters = if (RuleFeature.METERS in period.ruleSet.features) meters(period) else emptyList(),
+            heatingCostSplit = settings.heatingCostSplit?.takeIf { RuleFeature.HEATING_COST_SPLIT in period.ruleSet.features },
         )
+    }
+
+    /**
+     * PT-05: the property's meters with the readings the period can use (from the day before it starts
+     * to the day after it ends), so older and later readings don't change this period's input hash.
+     */
+    private fun meters(period: PeriodRow): List<Meter> {
+        val from = period.range.start.minusDays(1)
+        val to = period.range.endInclusive.plusDays(1)
+        return meterDirectory.metersOf(period.propertyId).map { m ->
+            Meter(
+                id = MeterId(m.meter.id.toString()),
+                unitId =
+                    m.meter.data.unitId
+                        ?.let { UnitId(it.toString()) },
+                type = m.meter.data.type,
+                label = m.meter.data.label,
+                readings =
+                    m.readings
+                        .filter {
+                            !it.readOn.isBefore(
+                                from,
+                            ) && !it.readOn.isAfter(to)
+                        }.map { MeterReading(it.readOn, it.value) },
+            )
+        }
+    }
+
+    /**
+     * The readings a period needs per meter (PT-05): at its start, at each change of tenancy or vacancy
+     * in the meter's unit, and at its end; a reading on the following day counts too.
+     */
+    fun readingSheet(periodId: UUID): List<ReadingSheetEntry> {
+        val context = context(periodId)
+        val range = context.period.range
+        return meterDirectory.metersOf(context.period.propertyId).map { m ->
+            val changes =
+                m.meter.data.unitId?.let { unitId ->
+                    val occupied =
+                        context.tenancies
+                            .filter { it.unitId == unitId }
+                            .map {
+                                DateRange(
+                                    maxOf(it.data.startDate, range.start),
+                                    minOf(it.data.endDate ?: range.endInclusive, range.endInclusive),
+                                )
+                            }
+                    (occupied + gaps(range, occupied))
+                        .map { it.start }
+                        .filter { it.isAfter(range.start) }
+                        .distinct()
+                        .sorted()
+                } ?: emptyList()
+            val required =
+                listOf(range.start to ReadingPurpose.PERIOD_START) +
+                    changes.map { it to ReadingPurpose.TENANT_CHANGE } +
+                    listOf(range.endInclusive.plusDays(1) to ReadingPurpose.PERIOD_END)
+            val byDate = m.readings.associateBy { it.readOn }
+            ReadingSheetEntry(
+                meter = m.meter,
+                unitName =
+                    context.units
+                        .firstOrNull { it.id == m.meter.data.unitId }
+                        ?.data
+                        ?.name,
+                required =
+                    required.map { (boundary, purpose) ->
+                        val day = boundary.minusDays(1)
+                        RequiredReading(day, purpose, byDate[day] ?: byDate[boundary])
+                    },
+            )
+        }
     }
 
     private fun TenancyRow.engineTenancy() =

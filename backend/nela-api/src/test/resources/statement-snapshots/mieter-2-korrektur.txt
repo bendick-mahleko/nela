@@ -21,8 +21,8 @@ Mit freundlichen Grüßen
 Erika Vermieterin
 0341 123456 · erika@example.org
 Anlagen: Betriebskostenabrechnung, Aufstellung nach § 35a EStG, Anpassung der monatlichen Vorauszahlungen
-Seite 1 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
-89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542
+Seite 1 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 1.1.0 · Vorlage 2028.1 · SHA-256
+1b625be26be713d92955d120ac13343cdeff1f59dc3ba34ac571206ed7de0e65
 Betriebskostenabrechnung (korrigierte Abrechnung)
 Abrechnungszeitraum: 01.01.2027 bis 31.12.2027 (365 Tage)
 Objekt: Lindenstraße 5, 04109 Leipzig
@@ -52,8 +52,8 @@ Guthaben 117,98 €
 Hinweise
 Kosten für Zeiten, in denen Wohnungen leer standen, trägt der Vermieter; sie sind in den Gesamtkosten enthalten, aber auf niemanden
 umgelegt.
-Seite 2 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
-89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542
+Seite 2 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 1.1.0 · Vorlage 2028.1 · SHA-256
+1b625be26be713d92955d120ac13343cdeff1f59dc3ba34ac571206ed7de0e65
 Aufstellung nach § 35a EStG
 In Ihrem Anteil an den Betriebskosten sind folgende Arbeitskosten enthalten. Sie können sie in Ihrer
 Einkommensteuererklärung als haushaltsnahe Dienstleistungen oder Handwerkerleistungen geltend
@@ -61,8 +61,8 @@ machen.
 Hausmeister – Haushaltsnahe Dienstleistung (§ 35a Abs. 2 120,61 €
 EStG)
 Summe 120,61 €
-Seite 3 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
-89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542
+Seite 3 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 1.1.0 · Vorlage 2028.1 · SHA-256
+1b625be26be713d92955d120ac13343cdeff1f59dc3ba34ac571206ed7de0e65
 Anpassung der monatlichen Vorauszahlungen
 Auf Grundlage der Abrechnung für 01.01.2027 bis 31.12.2027 betragen Ihre monatlichen Vorauszahlungen
 ab der nächsten Mietzahlung, die nach Zugang dieses Schreibens fällig wird:
@@ -71,5 +71,5 @@ Betriebskosten 150,00 € 149,00 €
 Heizkosten 90,00 € 84,00 €
 Summe 240,00 € 233,00 €
 Die neuen Beträge enthalten einen Zuschlag von 5 % für zu erwartende Preissteigerungen.
-Seite 4 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
-89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542
+Seite 4 · Fassung 2 · Regelwerk 2027.1.0 · Rechenkern 1.1.0 · Vorlage 2028.1 · SHA-256
+1b625be26be713d92955d120ac13343cdeff1f59dc3ba34ac571206ed7de0e65

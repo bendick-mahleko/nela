@@ -316,7 +316,14 @@ function FinalisePanel({
   );
 }
 
-const FINALISE_ERRORS = ["PERIOD_HAS_BLOCKERS", "SENDER_MISSING", "PERIOD_NOT_DRAFT", "FORBIDDEN", "LICENCE_REQUIRED"];
+const FINALISE_ERRORS = [
+  "PERIOD_HAS_BLOCKERS",
+  "SENDER_MISSING",
+  "PERIOD_NOT_DRAFT",
+  "FORBIDDEN",
+  "LICENCE_REQUIRED",
+  "COST_DRAFTS_OPEN",
+];
 
 /** AC-02: calculating is free; finalising needs the annual licence (Stripe Checkout). */
 function LicencePanel({ billing, owner }: { billing: BillingState; owner: boolean }) {
@@ -576,6 +583,17 @@ function TenantDelivery({
           ? t("backPayment", { amount: euroOf(tenant.balance) })
           : t("refund", { amount: euro(-balance) })}
       </p>
+      {version.documentsReady && (
+        <p>
+          <a
+            className="text-brand-700 underline"
+            href={`/api/v1/statements/${version.id}/tenants/${tenant.id}/receipts`}
+            data-testid="receipt-pack"
+          >
+            {t("receiptPack")}
+          </a>
+        </p>
+      )}
       <p role="status" data-testid="delivery-status">
         {tenant.delivery
           ? t(`status.${tenant.delivery.status}`, {

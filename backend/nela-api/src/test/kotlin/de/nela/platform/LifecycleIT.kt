@@ -175,8 +175,10 @@ class LifecycleIT : ApiIntegrationTest() {
             "prepayments carried with the tenancy",
         )
 
-        // 2027 → 2028 waits for RuleSet2028 (BR-08).
-        assertEquals("NO_RULE_SET", client.create("/api/v1/periods/$nextId/next", emptyMap<String, Any>()).code)
+        // 2027 → 2028 takes RuleSet2028 (Release 1.1); periods ending in 2029 wait for their rule set.
+        val y2028 = client.create("/api/v1/periods/$nextId/next", emptyMap<String, Any>()).ok()
+        assertEquals("2028.1.0", y2028.path("ruleSetVersion").asString())
+        assertEquals("NO_RULE_SET", client.create("/api/v1/periods/${y2028.path("id").asString()}/next", emptyMap<String, Any>()).code)
         assertEquals("PERIOD_OVERLAP", client.create("/api/v1/periods/${house.period}/next", emptyMap<String, Any>()).code)
     }
 

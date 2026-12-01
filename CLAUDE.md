@@ -1,6 +1,6 @@
 # NELA – notes for Claude Code
 
-Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links. Decisions: `docs/adr/`. Setup: `docs/dev-setup.md`.
+Plan: the shared build-plan document; `docs/BUILD_PLAN.md` holds the status locally (not in the repository). Decisions: `docs/adr/`. Setup: `docs/dev-setup.md`.
 
 ## Commands
 - Back end (from `backend/`): `./gradlew check` (format, engine purity, all tests; needs Docker), `./gradlew spotlessApply`.
@@ -67,6 +67,9 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
 - Season (ADR 0015): the nightly reproducibility check reads production per account and stores counts and ids only;
   a difference blocks releases. Deploy freeze 1 Jan – 31 Mar (`infra/release/freeze-check.sh`): patch releases or
   a `Freeze-Exception:` tag. Objections and support requests are account tables (export, `delete_account`).
+- Release 1.1 (ADR 0016): new engine features belong to rule sets (`RuleSet.features`); a feature's warning codes need
+  texts only where it exists. Never add fields to `PeriodResult` (its text is the result hash): new detail goes into
+  the trace. Recalculation compares under the stored engine version. BR-08 values in `2028/co2.json` are provisional.
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.

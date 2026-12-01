@@ -22,6 +22,10 @@ public object GermanFormat {
         return grouped(if (stripped.scale() < 0) stripped.setScale(0) else stripped)
     }
 
+    /** A date as `31.12.2028` (no java.text, independent of the locale). */
+    public fun date(value: java.time.LocalDate): String =
+        "${value.dayOfMonth.toString().padStart(2, '0')}.${value.monthValue.toString().padStart(2, '0')}.${value.year}"
+
     private fun grouped(value: BigDecimal): String {
         val plain = value.abs().toPlainString()
         val intPart = plain.substringBefore('.')

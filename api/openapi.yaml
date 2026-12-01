@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.11.0
+  version: 0.12.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -1671,6 +1671,194 @@ paths:
           description: Sent to support.
         default:
           $ref: "#/components/responses/Problem"
+  /properties/{propertyId}/meters:
+    parameters:
+      - $ref: "#/components/parameters/PropertyId"
+    get:
+      tags: [properties]
+      operationId: listMeters
+      summary: Meters of a property and its units (PT-05)
+      responses:
+        "200":
+          description: Meters, building meters first, then by unit and label.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Meter"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [properties]
+      operationId: createMeter
+      summary: Add a meter to a unit, or to the building without a unit (PT-05)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeterInput"
+            example:
+              unitId: 3f2a6c1e-0d7b-4c55-9b0e-2a1d4c6e8f10
+              type: COLD_WATER
+              label: Bad
+      responses:
+        "201":
+          description: Created.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meter"
+        default:
+          $ref: "#/components/responses/Problem"
+  /meters/{meterId}:
+    parameters:
+      - $ref: "#/components/parameters/MeterId"
+    patch:
+      tags: [properties]
+      operationId: updateMeter
+      summary: Rename a meter or change its type (autosave)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeterInput"
+      responses:
+        "200":
+          description: Updated.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meter"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [properties]
+      operationId: deleteMeter
+      summary: Delete a meter and its readings
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /meters/{meterId}/readings/{readOn}:
+    parameters:
+      - $ref: "#/components/parameters/MeterId"
+      - name: readOn
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    put:
+      tags: [properties]
+      operationId: saveMeterReading
+      summary: Record the meter's value at the end of a day (autosave; If-Match "0" for a new reading)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeterReadingInput"
+            example:
+              value: "145.500"
+      responses:
+        "200":
+          description: Saved.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReading"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [properties]
+      operationId: deleteMeterReading
+      summary: Delete a reading
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/meter-readings:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [periods]
+      operationId: getMeterReadingSheet
+      summary: The readings a period needs per meter (start, tenant changes, end), with the values entered so far (PT-05)
+      responses:
+        "200":
+          description: One entry per meter.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MeterReadingSheetEntry"
+        default:
+          $ref: "#/components/responses/Problem"
+  /costs/{costId}/confirm:
+    parameters:
+      - $ref: "#/components/parameters/CostId"
+    post:
+      tags: [costs]
+      operationId: confirmCost
+      summary: Take a cost suggested from last year into the period (CE-07)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: Confirmed; the cost now counts in the calculation.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cost"
+        default:
+          $ref: "#/components/responses/Problem"
+  /statements/{versionId}/tenants/{tenantStatementId}/receipts:
+    parameters:
+      - $ref: "#/components/parameters/VersionId"
+      - name: tenantStatementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [statements]
+      operationId: downloadReceiptPack
+      summary: ZIP of the receipts behind one tenant's statement, with an index, for the tenant's inspection (OD-06)
+      responses:
+        "200":
+          description: The receipt pack.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
   /periods/{periodId}/cost-categories:
     parameters:
       - $ref: "#/components/parameters/PeriodId"
@@ -1954,6 +2142,13 @@ components:
         format: uuid
     CostId:
       name: costId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MeterId:
+      name: meterId
       in: path
       required: true
       schema:
@@ -2550,6 +2745,13 @@ components:
           description: Keys used per cost category in the previous period (carry-over, AC-04); suggested for new costs.
           additionalProperties:
             $ref: "#/components/schemas/AllocationKey"
+        ruleSetFeatures:
+          type: array
+          description: What the period's rule set offers beyond the 2026/2027 rules (Release 1.1).
+          items:
+            $ref: "#/components/schemas/RuleSetFeature"
+        heatingCostSplit:
+          $ref: "#/components/schemas/HeatingCostSplit"
     PeriodSettings:
       type: object
       required: [surchargePercent]
@@ -2563,6 +2765,9 @@ components:
         surchargePercent:
           $ref: "#/components/schemas/Decimal2"
           description: Surcharge on the suggested new prepayments for expected price rises, 0 to 10 (CA-08).
+        heatingCostSplit:
+          $ref: "#/components/schemas/HeatingCostSplit"
+          description: Absent = no HeizkostenV split (costs by their own keys, or the metering service's results).
     ConsumerInfo:
       type: object
       required: [consumer, unitId, unitName, from, to]
@@ -2739,6 +2944,10 @@ components:
           $ref: "#/components/schemas/Traced"
         provider:
           type: string
+        basis:
+          type: string
+          description: Metering service results (CA-04) or NELA's HeizkostenV split from the meter readings (CA-05); absent in versions before Release 1.1.
+          enum: [METERING_SERVICE, HEIZKOSTENV]
         splitByDays:
           type: boolean
     CalculationCo2:
@@ -3438,9 +3647,121 @@ components:
           format: int32
         passable:
           type: boolean
+    MeterType:
+      type: string
+      description: >-
+        What a meter measures (PT-05). HOT_WATER_HEAT is the building's heat meter for hot water
+        (§ 9 HeizkostenV); HEAT_COST_ALLOCATOR are the units on the radiators.
+      enum: [COLD_WATER, HOT_WATER, HEAT, HEAT_COST_ALLOCATOR, HOT_WATER_HEAT, ELECTRICITY, GAS]
+    MeterInput:
+      type: object
+      required: [type, label]
+      properties:
+        unitId:
+          type: string
+          format: uuid
+          description: The unit; without it a building meter.
+        type:
+          $ref: "#/components/schemas/MeterType"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 60
+    Meter:
+      allOf:
+        - $ref: "#/components/schemas/MeterInput"
+        - type: object
+          required: [id, propertyId, version]
+          properties:
+            id:
+              type: string
+              format: uuid
+            propertyId:
+              type: string
+              format: uuid
+            version:
+              type: integer
+              format: int32
+    MeterReadingInput:
+      type: object
+      required: [value]
+      properties:
+        value:
+          $ref: "#/components/schemas/Decimal4"
+    MeterReading:
+      type: object
+      required: [readOn, value, version]
+      properties:
+        readOn:
+          type: string
+          format: date
+        value:
+          $ref: "#/components/schemas/Decimal4"
+        version:
+          type: integer
+          format: int32
+    ReadingPurpose:
+      type: string
+      enum: [PERIOD_START, TENANT_CHANGE, PERIOD_END]
+    RequiredReading:
+      type: object
+      required: [readOn, purpose]
+      properties:
+        readOn:
+          type: string
+          format: date
+          description: The day whose end the reading is for; a reading on the following day counts too.
+        purpose:
+          $ref: "#/components/schemas/ReadingPurpose"
+        reading:
+          $ref: "#/components/schemas/MeterReading"
+    MeterReadingSheetEntry:
+      type: object
+      required: [meter, required]
+      properties:
+        meter:
+          $ref: "#/components/schemas/Meter"
+        unitName:
+          type: string
+        required:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequiredReading"
+    RuleSetFeature:
+      type: string
+      enum: [METERS, HEATING_COST_SPLIT, CO2_HALF_SPLIT]
+    HotWaterMethod:
+      type: string
+      description: "§ 9 Abs. 2 HeizkostenV: heat for hot water measured, from the hot-water volume, or from the living area."
+      enum: [MEASURED, VOLUME, AREA]
+    FuelUnit:
+      type: string
+      description: kWh by net calorific value (Heizwert), by gross calorific value (Brennwert, as gas bills), or the energy source's own unit (l, kg, m³).
+      enum: [KWH_NET, KWH_GROSS, SOURCE_UNIT]
+    HeatingCostSplit:
+      type: object
+      description: HeizkostenV split for buildings without a metering service (CA-05).
+      required: [heatingByConsumptionPercent, hotWaterByConsumptionPercent, heatingMeterType]
+      properties:
+        heatingByConsumptionPercent:
+          $ref: "#/components/schemas/Decimal2"
+          description: 50 to 70 (§ 7 Abs. 1 HeizkostenV).
+        hotWaterByConsumptionPercent:
+          $ref: "#/components/schemas/Decimal2"
+          description: 50 to 70 (§ 8 Abs. 1 HeizkostenV).
+        heatingMeterType:
+          $ref: "#/components/schemas/MeterType"
+        hotWaterMethod:
+          $ref: "#/components/schemas/HotWaterMethod"
+        hotWaterTemperature:
+          $ref: "#/components/schemas/Decimal2"
+        fuelQuantity:
+          $ref: "#/components/schemas/Decimal2"
+        fuelUnit:
+          $ref: "#/components/schemas/FuelUnit"
     KeyType:
       type: string
-      enum: [LIVING_AREA, OCCUPANTS, UNITS, OWNERSHIP_SHARE, CUSTOM, CONSUMPTION]
+      enum: [LIVING_AREA, OCCUPANTS, UNITS, OWNERSHIP_SHARE, CUSTOM, CONSUMPTION, METER]
     AllocationKey:
       type: object
       required: [type]
@@ -3457,6 +3778,9 @@ components:
           maxProperties: 40
           additionalProperties:
             $ref: "#/components/schemas/Decimal4"
+        meterType:
+          $ref: "#/components/schemas/MeterType"
+          description: Whose readings give the consumption (METER only; rule sets from 2028).
     LabourType:
       type: string
       description: § 35a EStG, household-related services (Abs. 2) or trades work (Abs. 3).
@@ -3512,12 +3836,13 @@ components:
           type: string
     CostSource:
       type: string
-      enum: [MANUAL, ERIKA, OCR]
+      description: CARRIED_OVER = suggested from last year's period (CE-07).
+      enum: [MANUAL, ERIKA, OCR, CARRIED_OVER]
     Cost:
       allOf:
         - $ref: "#/components/schemas/CostInput"
         - type: object
-          required: [id, periodId, source, version, hints]
+          required: [id, periodId, source, version, hints, draft]
           properties:
             id:
               type: string
@@ -3525,6 +3850,9 @@ components:
             periodId:
               type: string
               format: uuid
+            draft:
+              type: boolean
+              description: A suggestion from last year that isn't confirmed yet; not calculated, and finalising waits for it (CE-07).
             source:
               $ref: "#/components/schemas/CostSource"
             version:

@@ -269,7 +269,13 @@ object StatementPdf {
         columns(listOf(t.text("statement.operatingCosts"), "", euro(s.operatingCosts)), bold = true)
         s.heating?.let { heating ->
             gap(10f)
-            line(t.text("statement.heatingTitle", "provider" to (heating.provider ?: t.text("statement.meteringService"))), bold = true)
+            val heizkostenV =
+                heating.basis == de.nela.contract.model.CalculationHeating.Basis.HEIZKOSTENV && t.has("statement.heatingTitleSplit")
+            if (heizkostenV) {
+                line(t.text("statement.heatingTitleSplit"), bold = true)
+            } else {
+                line(t.text("statement.heatingTitle", "provider" to (heating.provider ?: t.text("statement.meteringService"))), bold = true)
+            }
             columns(listOf(t.text("statement.heating"), "", euro(heating.heating)))
             columns(listOf(t.text("statement.hotWater"), "", euro(heating.hotWater)))
             s.co2?.let { co2 ->
@@ -278,6 +284,13 @@ object StatementPdf {
             }
             columns(listOf(t.text("statement.heatingTotal"), "", euro(s.heatingCosts)), bold = true)
             if (heating.splitByDays) small(t.text("statement.splitByDays"))
+            if (heizkostenV) {
+                // BR-09: how the tenant's heating share was calculated (the engine's formula, with names).
+                heating.total.formula
+                    ?.split("; ")
+                    ?.forEach { small(it, indent = 10f) }
+                small(t.text("statement.heatingSplitNote"))
+            }
         }
         gap(10f)
         rule()

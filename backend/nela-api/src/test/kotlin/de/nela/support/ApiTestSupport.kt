@@ -119,6 +119,18 @@ class TestClient(
         return Response(response.statusCode(), response.body(), response.headers(), json)
     }
 
+    /** A GET whose body is binary (ZIP, PDF), with the session's cookies. */
+    fun getBytes(path: String): Pair<Int, ByteArray> {
+        val request =
+            HttpRequest
+                .newBuilder(URI.create("$baseUrl$path"))
+                .header("X-Forwarded-For", ip)
+                .GET()
+                .build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofByteArray())
+        return response.statusCode() to response.body()
+    }
+
     fun cookie(name: String): String? =
         cookies.cookieStore.cookies
             .firstOrNull { it.name == name }

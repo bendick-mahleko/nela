@@ -1,0 +1,34 @@
+ruleSet 2028.1.0, engine 1.1.0
+statement T1 unit W1 2028-01-01..2028-12-31 (366 days) [Mieter T1]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key METER 45.5000×null = 45.5000 of 100.6250 (null) -> 560.70
+  operating 560.70 heating 0.00 total 560.70
+  prepayments 720.00 + 1080.00 = 1800.00 balance -1239.30
+  suggestion 60.00/90.00 -> 47.00/0.00 (+0 %)
+statement T2 unit W2 2028-01-01..2028-12-31 (366 days) [Mieter T2]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key METER 0.0000×null = 0.0000 of 100.6250 (null) -> 0.00
+  operating 0.00 heating 0.00 total 0.00
+  prepayments 540.00 + 840.00 = 1380.00 balance -1380.00
+  suggestion 45.00/70.00 -> 0.00/0.00 (+0 %)
+statement T3 unit W3 2028-01-01..2028-12-31 (366 days) [Mieter T3]
+  line C1 WASSERVERSORGUNG 'Wasser' item 1240.00 key METER 55.1250×null = 55.1250 of 100.6250 (null) -> 679.30
+  operating 679.30 heating 0.00 total 679.30
+  prepayments 720.00 + 1200.00 = 1920.00 balance -1240.70
+  suggestion 60.00/100.00 -> 57.00/0.00 (+0 %)
+landlord total 1240.00 recovered 1240.00 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+warning BLOCKER METER_READING_MISSING PT-05 meter/M2/2028-12-31: Für den Zähler „Bad“ (W2) fehlt der Stand zum 31.12.2028. Ohne ihn kann der Verbrauch nicht berechnet werden.
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 1.240,00 € − verteilte Beträge 1.240,00 € = 0,00 €
+trace meters/COLD_WATER/tenancy/T1 = 45.5000 | Verbrauch Kaltwasser Wohnung W1 (T1): Zähler „Küche/Bad“: 145,5 (31.12.2028) − 100 (31.12.2027) = 45,5 m³
+trace meters/COLD_WATER/tenancy/T2 = 0.0000 | Verbrauch Kaltwasser Wohnung W2 (T2): Zähler „Bad“: Stand fehlt
+trace meters/COLD_WATER/tenancy/T3 = 55.1250 | Verbrauch Kaltwasser Wohnung W3 (T3): Zähler „Bad“: 50 (31.12.2028) − 10 (31.12.2027) = 40 m³; Zähler „Küche“: 215,125 (31.12.2028) − 200 (31.12.2027) = 15,125 m³ = 55,125 m³
+trace tenancy/T1/balance = -1239.30 | Saldo: Kosten 560,70 € − Vorauszahlungen 1.800,00 € = -1.239,30 €
+trace tenancy/T1/cost/C1/share = 560.70 | Wasser: 1.240,00 € × 45,5 m³ / 100,625 m³ = 560,70 €
+trace tenancy/T1/prepayments = 1800.00 | Vorauszahlungen: 01/2028: 150,00 € + 02/2028: 150,00 € + 03/2028: 150,00 € + 04/2028: 150,00 € + 05/2028: 150,00 € + 06/2028: 150,00 € + 07/2028: 150,00 € + 08/2028: 150,00 € + 09/2028: 150,00 € + 10/2028: 150,00 € + 11/2028: 150,00 € + 12/2028: 150,00 € = 1.800,00 €
+trace tenancy/T1/suggestion = 47.00 | Neue Vorauszahlung: Betriebskosten 560,70 € × 366/366 / 12 × (100 + 0) % = 47,00 €; Heizung 0,00 € × 366/366 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T2/balance = -1380.00 | Saldo: Kosten 0,00 € − Vorauszahlungen 1.380,00 € = -1.380,00 €
+trace tenancy/T2/cost/C1/share = 0.00 | Wasser: 1.240,00 € × 0 m³ / 100,625 m³ = 0,00 €
+trace tenancy/T2/prepayments = 1380.00 | Vorauszahlungen: 01/2028: 115,00 € + 02/2028: 115,00 € + 03/2028: 115,00 € + 04/2028: 115,00 € + 05/2028: 115,00 € + 06/2028: 115,00 € + 07/2028: 115,00 € + 08/2028: 115,00 € + 09/2028: 115,00 € + 10/2028: 115,00 € + 11/2028: 115,00 € + 12/2028: 115,00 € = 1.380,00 €
+trace tenancy/T2/suggestion = 0.00 | Neue Vorauszahlung: Betriebskosten 0,00 € × 366/366 / 12 × (100 + 0) % = 0,00 €; Heizung 0,00 € × 366/366 / 12 × (100 + 0) % = 0,00 €
+trace tenancy/T3/balance = -1240.70 | Saldo: Kosten 679,30 € − Vorauszahlungen 1.920,00 € = -1.240,70 €
+trace tenancy/T3/cost/C1/share = 679.30 | Wasser: 1.240,00 € × 55,125 m³ / 100,625 m³ = 679,30 €
+trace tenancy/T3/prepayments = 1920.00 | Vorauszahlungen: 01/2028: 160,00 € + 02/2028: 160,00 € + 03/2028: 160,00 € + 04/2028: 160,00 € + 05/2028: 160,00 € + 06/2028: 160,00 € + 07/2028: 160,00 € + 08/2028: 160,00 € + 09/2028: 160,00 € + 10/2028: 160,00 € + 11/2028: 160,00 € + 12/2028: 160,00 € = 1.920,00 €
+trace tenancy/T3/suggestion = 57.00 | Neue Vorauszahlung: Betriebskosten 679,30 € × 366/366 / 12 × (100 + 0) % = 57,00 €; Heizung 0,00 € × 366/366 / 12 × (100 + 0) % = 0,00 €

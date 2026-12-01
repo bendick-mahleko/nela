@@ -12,6 +12,7 @@ import {
   type CostCategoryInfo,
   type CostInput,
   type KeyType,
+  type MeterType,
   type LabourType,
   type Period,
   type Receipt,
@@ -23,6 +24,8 @@ import { useAutosave } from "@/lib/useAutosave";
 
 /** Keys the landlord picks here; consumption values are entered in the distribution step (Stage 6). */
 const KEYS: KeyType[] = ["LIVING_AREA", "OCCUPANTS", "UNITS", "OWNERSHIP_SHARE", "CUSTOM"];
+/** Meters whose consumption can split an operating cost (PT-05); heating goes through the HeizkostenV split. */
+export const KEY_METER_TYPES: MeterType[] = ["COLD_WATER", "HOT_WATER", "ELECTRICITY", "GAS"];
 
 /** Wizard step "Kosten und Belege" (UC-03, CE-01 to CE-06). Every cost saves itself (NF-03). */
 export function CostsStep() {
@@ -182,7 +185,12 @@ function PeriodCosts({ period }: { period: Period }) {
         })}
       </p>
       {locked && <p className="rounded border border-slate-400 bg-slate-50 px-4 py-3">{t("locked")}</p>}
-      <Totals costs={Object.values(saved)} categories={categories} />
+      {Object.values(saved).some((c) => c.draft) && (
+        <p className="rounded border border-amber-600 bg-amber-50 px-4 py-3" data-testid="drafts-open">
+          {t("draftsOpen", { count: Object.values(saved).filter((c) => c.draft).length })}
+        </p>
+      )}
+      <Totals costs={Object.values(saved).filter((c) => !c.draft)} categories={categories} />
       {rows.length === 0 && <p>{t("none")}</p>}
       <ol className="space-y-4">
         {rows.map((row, i) => (
@@ -301,6 +309,8 @@ type CostDraft = {
   /** "" = not chosen yet: the cost is calculated but blocks finalising (BR-09). */
   keyType: KeyType | "";
   keyName: string;
+  /** Meter type of the meter key (PT-05). */
+  keyMeterType: MeterType | "";
   /** Consumption values from the distribution step, kept unchanged here. */
   keyValues: Record<string, string> | undefined;
   receiptId: string;
@@ -323,6 +333,7 @@ function draftOf(c: Cost | null): CostDraft {
     billedTo: c?.billedTo ?? "",
     keyType: c ? (c.key?.type ?? "") : "LIVING_AREA",
     keyName: c?.key?.name ?? "",
+    keyMeterType: c?.key?.meterType ?? "",
     keyValues: c?.key?.values,
     receiptId: c?.receiptId ?? "",
   };
@@ -337,6 +348,7 @@ function inputOf(d: CostDraft): CostInput | null {
   if (labour === null || cents(labour) > cents(passable) || (d.labour && !d.labourType)) return null;
   if (d.ownPeriod && (!d.billedFrom || !d.billedTo || d.billedTo < d.billedFrom)) return null;
   if (d.keyType === "CUSTOM" && !d.keyName.trim()) return null;
+  if (d.keyType === "METER" && !d.keyMeterType) return null;
   return {
     category: d.category,
     description: d.description.trim(),
@@ -355,7 +367,9 @@ function inputOf(d: CostDraft): CostInput | null {
           ? { type: "CUSTOM", name: d.keyName.trim() }
           : d.keyType === "CONSUMPTION"
             ? { type: "CONSUMPTION", values: d.keyValues ?? {} }
-            : { type: d.keyType },
+            : d.keyType === "METER"
+              ? { type: "METER", meterType: d.keyMeterType as MeterType }
+              : { type: d.keyType },
     receiptId: d.receiptId || undefined,
   };
 }
@@ -388,6 +402,9 @@ function CostCard({
   });
   const id = useRef(initial?.id ?? null);
   const etag = useRef<string | null>(initial ? `"${initial.version}"` : null);
+  const [isDraft, setIsDraft] = useState(initial?.draft ?? false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const meters = period.ruleSetFeatures?.includes("METERS") ?? false;
   const createKey = useRef(idempotencyKey());
   const prefix = `cost-${number}`;
 
@@ -470,6 +487,20 @@ function CostCard({
     setUpload({ kind: "done", text: (p ? t("receipt.prefilled") : t("receipt.stored")) + duplicate });
   }
 
+  /** CE-07: take a cost suggested from last year into this period. */
+  async function confirm() {
+    setConfirmError(null);
+    await flush();
+    if (!id.current) return;
+    const { data, error } = await browserApi.POST("/costs/{costId}/confirm", {
+      params: { path: { costId: id.current }, header: { "If-Match": etag.current ?? "" } },
+    });
+    if (error || !data) return setConfirmError(t("draftConfirmError"));
+    etag.current = `"${data.version}"`;
+    setIsDraft(false);
+    onSaved(rowKey, data);
+  }
+
   async function remove() {
     if (id.current) {
       const { error } = await browserApi.DELETE("/costs/{costId}", { params: { path: { costId: id.current } } });
@@ -495,7 +526,27 @@ function CostCard({
             {t("fromErika")}
           </span>
         )}
+        {isDraft && (
+          <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-sm font-normal text-amber-950">
+            {t("draftBadge")}
+          </span>
+        )}
       </legend>
+      {isDraft && (
+        <div className="space-y-2 rounded border border-amber-600 bg-amber-50 px-4 py-3" data-testid="cost-draft">
+          <p>{t("draftHelp")}</p>
+          {!locked && (
+            <button
+              type="button"
+              className="rounded bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-900"
+              onClick={() => void confirm()}
+            >
+              {t("draftConfirm")}
+            </button>
+          )}
+          <ErrorAlert message={confirmError} />
+        </div>
+      )}
 
       <SelectField
         id={`${prefix}-category`}
@@ -509,7 +560,7 @@ function CostCard({
             ...d,
             category,
             ...(suggested && suggested.type !== "CONSUMPTION"
-              ? { keyType: suggested.type, keyName: suggested.name ?? "" }
+              ? { keyType: suggested.type, keyName: suggested.name ?? "", keyMeterType: suggested.meterType ?? "" }
               : {}),
           }));
         }}
@@ -646,7 +697,11 @@ function CostCard({
           onChange={(e) => set("keyType", e.target.value as KeyType | "")}
         >
           <option value="">{t("keyLater")}</option>
-          {[...KEYS, ...(draft.keyType === "CONSUMPTION" ? (["CONSUMPTION"] as KeyType[]) : [])].map((k) => (
+          {[
+            ...KEYS,
+            ...(meters || draft.keyType === "METER" ? (["METER"] as KeyType[]) : []),
+            ...(draft.keyType === "CONSUMPTION" ? (["CONSUMPTION"] as KeyType[]) : []),
+          ].map((k) => (
             <option key={k} value={k}>
               {t(`keys.${k}`)}
             </option>
@@ -654,6 +709,21 @@ function CostCard({
         </SelectField>
         {draft.keyType === "CUSTOM" && (
           <Field id={`${prefix}-key-name`} label={t("keyName")} value={draft.keyName} onChange={text("keyName")} />
+        )}
+        {draft.keyType === "METER" && (
+          <SelectField
+            id={`${prefix}-key-meter`}
+            label={t("keyMeterType")}
+            value={draft.keyMeterType}
+            onChange={(e) => set("keyMeterType", e.target.value as MeterType | "")}
+          >
+            <option value="">{t("choose")}</option>
+            {KEY_METER_TYPES.map((m) => (
+              <option key={m} value={m}>
+                {t(`meterTypes.${m}`)}
+              </option>
+            ))}
+          </SelectField>
         )}
       </div>
 

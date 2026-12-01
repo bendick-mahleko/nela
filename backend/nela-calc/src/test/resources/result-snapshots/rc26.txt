@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
   line C5 GARTENPFLEGE 'Gartenpflege' item 600.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 205.71
   line C15 SCHORNSTEINREINIGUNG 'Schornsteinfeger' item 180.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 61.71

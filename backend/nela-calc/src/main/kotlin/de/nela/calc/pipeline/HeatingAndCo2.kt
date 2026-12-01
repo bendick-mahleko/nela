@@ -142,6 +142,7 @@ internal object Co2 {
             return emptyMap()
         }
         val split = model.split(co2, input.property, input.period)
+        if (split.installationDateMissing) warnings.hint("CO2_INSTALLATION_DATE_MISSING", "BR-08", "co2")
         val landlordPart = co2.co2Cost * split.landlordFraction
         val co2Cost = GermanFormat.euro(co2.co2Cost)
         val fraction = GermanFormat.number(split.landlordFraction)

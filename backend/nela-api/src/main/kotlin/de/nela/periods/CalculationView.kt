@@ -90,6 +90,12 @@ object CalculationView {
                                     heating = money(h.heating),
                                     hotWater = money(h.hotWater),
                                     total = traced(h.total, trace.keys.firstOrNull { it.value.startsWith("$t/heating/") }?.value),
+                                    basis =
+                                        if (ValueId("$t/heating/costSplit") in trace) {
+                                            de.nela.contract.model.CalculationHeating.Basis.HEIZKOSTENV
+                                        } else {
+                                            de.nela.contract.model.CalculationHeating.Basis.METERING_SERVICE
+                                        },
                                     splitByDays = h.splitByDays,
                                     provider = h.provider,
                                 )

@@ -6,9 +6,16 @@ import de.nela.calc.model.Consumer
 import de.nela.calc.model.Cost
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.CostId
+import de.nela.calc.model.FuelUnit
+import de.nela.calc.model.HeatingCostSplit
 import de.nela.calc.model.HeatingInput
 import de.nela.calc.model.HeatingResult
+import de.nela.calc.model.HotWaterMethod
 import de.nela.calc.model.LabourType
+import de.nela.calc.model.Meter
+import de.nela.calc.model.MeterId
+import de.nela.calc.model.MeterReading
+import de.nela.calc.model.MeterType
 import de.nela.calc.model.PeriodInput
 import de.nela.calc.model.Prepayment
 import de.nela.calc.model.Property
@@ -67,6 +74,7 @@ object ReferenceCases {
                 Property(
                     totalLivingArea = node.path("property").decimal("totalLivingArea"),
                     energySource = node.path("property").optText("energySource"),
+                    heatingInstalledOn = node.path("property").optText("heatingInstalledOn")?.let(LocalDate::parse),
                 ),
             units = node.path("units").items().map(::unit),
             tenancies = node.path("tenancies").items().map(::tenancy),
@@ -83,8 +91,30 @@ object ReferenceCases {
                 node.path("suggestion").takeIf { !it.isMissingNode }?.let {
                     SuggestionOptions(it.decimal("surchargePercent"), it.decimal("roundTo"))
                 } ?: SuggestionOptions(),
+            meters = node.path("meters").items().map(::meter),
+            heatingCostSplit = node.path("heatingCostSplit").takeIf { !it.isMissingNode && !it.isNull }?.let(::heatingCostSplit),
         )
     }
+
+    private fun meter(n: JsonNode) =
+        Meter(
+            id = MeterId(n.text("id")),
+            unitId = n.optText("unit")?.let(::UnitId),
+            type = MeterType.valueOf(n.text("type")),
+            label = n.text("label"),
+            readings = n.path("readings").items().map { MeterReading(LocalDate.parse(it[0].asString()), BigDecimal(it[1].asString())) },
+        )
+
+    private fun heatingCostSplit(n: JsonNode) =
+        HeatingCostSplit(
+            heatingByConsumptionPercent = n.decimal("heating"),
+            hotWaterByConsumptionPercent = n.decimal("hotWater"),
+            heatingMeterType = n.optText("heatingMeterType")?.let(MeterType::valueOf) ?: MeterType.HEAT,
+            hotWaterMethod = n.optText("hotWaterMethod")?.let(HotWaterMethod::valueOf),
+            hotWaterTemperature = n.optDecimal("hotWaterTemperature"),
+            fuelQuantity = n.optDecimal("fuelQuantity"),
+            fuelUnit = n.optText("fuelUnit")?.let(FuelUnit::valueOf),
+        )
 
     private fun unit(n: JsonNode) =
         RentalUnit(
@@ -171,6 +201,10 @@ object ReferenceCases {
                         consumer to BigDecimal(v.asString())
                     },
                 )
+            }
+
+            "METER" -> {
+                AllocationKey.Meters(MeterType.valueOf(n.text("meterType")))
             }
 
             else -> {

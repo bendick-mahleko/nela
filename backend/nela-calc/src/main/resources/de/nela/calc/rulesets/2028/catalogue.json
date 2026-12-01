@@ -1,0 +1,260 @@
+{
+  "ruleSet": "2028.1.0",
+  "reviewStatus": "ENTWURF - noch nicht vom Fachanwalt für Mietrecht freigegeben; BR-08 (hälftige CO2-Teilung) wartet auf die Antwort zu docs/legal/frage-co2-5050.md",
+  "sources": [
+    "§ 556 Abs. 1 und 3 BGB",
+    "§ 556a Abs. 1 BGB",
+    "§ 1 und § 2 Betriebskostenverordnung (BetrKV)",
+    "§ 72 TKG: Ende der Umlagefähigkeit von Kabelanschlussentgelten zum 30.06.2024",
+    "§ 556 Abs. 1 BGB, § 1 BetrKV: Verbrauch nach Zählerständen (PT-05); Zwischenablesung beim Mieterwechsel, sonst Aufteilung nach Tagen"
+  ],
+  "parameters": {
+    "maxPeriodMonths": 12,
+    "areaHintTolerance": "0.0001",
+    "areaBlockerTolerance": "0.01",
+    "vacantUnitOccupants": "1",
+    "maxSurchargePercent": "10"
+  },
+  "categories": {
+    "GRUNDSTEUER": {
+      "betrKv": 1,
+      "passable": true,
+      "label": "Grundsteuer",
+      "explanation": "Die Grundsteuer, die die Gemeinde jedes Jahr für das Grundstück erhebt (Grundsteuerbescheid)."
+    },
+    "WASSERVERSORGUNG": {
+      "betrKv": 2,
+      "passable": true,
+      "label": "Wasserversorgung",
+      "explanation": "Wasser- und Grundgebühren des Wasserversorgers, Kosten der Wasserzähler (Miete, Eichung, Ablesung) und einer Wasseraufbereitungsanlage."
+    },
+    "ENTWAESSERUNG": {
+      "betrKv": 3,
+      "passable": true,
+      "label": "Entwässerung",
+      "explanation": "Abwassergebühren der Gemeinde (Schmutzwasser und Niederschlagswasser) oder Kosten einer eigenen Kleinkläranlage."
+    },
+    "HEIZUNG": {
+      "betrKv": 4,
+      "passable": true,
+      "label": "Heizung",
+      "explanation": "Brennstoff, Betriebsstrom, Wartung und Messdienst der Heizungsanlage. Werden die Heizkosten vom Messdienst abgerechnet, hier nichts eintragen, sondern das Ergebnis des Messdienstes übernehmen."
+    },
+    "WARMWASSER": {
+      "betrKv": 5,
+      "passable": true,
+      "label": "Warmwasser",
+      "explanation": "Kosten der Warmwasserbereitung. Werden sie vom Messdienst abgerechnet, das Ergebnis des Messdienstes übernehmen."
+    },
+    "HEIZUNG_UND_WARMWASSER": {
+      "betrKv": 6,
+      "passable": true,
+      "label": "Heizung und Warmwasser (verbundene Anlage)",
+      "explanation": "Kosten einer Anlage, die Heizung und Warmwasser gemeinsam erzeugt. Werden sie vom Messdienst abgerechnet, das Ergebnis des Messdienstes übernehmen."
+    },
+    "AUFZUG": {
+      "betrKv": 7,
+      "passable": true,
+      "label": "Aufzug",
+      "explanation": "Betriebsstrom, Wartung, regelmäßige Prüfung und Reinigung des Aufzugs. Reparaturen gehören nicht dazu."
+    },
+    "STRASSENREINIGUNG_MUELL": {
+      "betrKv": 8,
+      "passable": true,
+      "label": "Straßenreinigung und Müllbeseitigung",
+      "explanation": "Gebühren für Straßenreinigung und Müllabfuhr, auch Kosten für Müllschlucker oder Müllkompressor."
+    },
+    "GEBAEUDEREINIGUNG_UNGEZIEFER": {
+      "betrKv": 9,
+      "passable": true,
+      "label": "Gebäudereinigung und Ungezieferbekämpfung",
+      "explanation": "Reinigung von Treppenhaus, Fluren, Keller und anderen gemeinsam genutzten Räumen sowie regelmäßige Ungezieferbekämpfung."
+    },
+    "GARTENPFLEGE": {
+      "betrKv": 10,
+      "passable": true,
+      "label": "Gartenpflege",
+      "explanation": "Pflege von Rasen, Beeten, Hecken und Spielplatz, auch Erneuerung von Pflanzen und Spielsand. Nicht die erste Anlage eines Gartens."
+    },
+    "BELEUCHTUNG": {
+      "betrKv": 11,
+      "passable": true,
+      "label": "Beleuchtung",
+      "explanation": "Strom für die Beleuchtung von Außenanlagen, Treppenhaus, Keller und Fluren (Allgemeinstrom)."
+    },
+    "SCHORNSTEINREINIGUNG": {
+      "betrKv": 12,
+      "passable": true,
+      "label": "Schornsteinreinigung",
+      "explanation": "Kehr- und Messgebühren des Schornsteinfegers, soweit sie nicht schon in den Heizkosten enthalten sind."
+    },
+    "VERSICHERUNG": {
+      "betrKv": 13,
+      "passable": true,
+      "label": "Sach- und Haftpflichtversicherung",
+      "explanation": "Gebäudeversicherung (Feuer, Sturm, Wasser, auch Elementarschäden), Glasversicherung, Haftpflicht für Gebäude, Öltank und Aufzug."
+    },
+    "HAUSWART": {
+      "betrKv": 14,
+      "passable": true,
+      "label": "Hauswart",
+      "explanation": "Lohn des Hausmeisters für Pflege, Reinigung und Kontrolle. Anteile für Reparaturen und Verwaltung sind nicht umlagefähig und werden getrennt erfasst."
+    },
+    "ANTENNE_BREITBAND": {
+      "betrKv": 15,
+      "passable": true,
+      "label": "Gemeinschaftsantenne und Glasfasernetz",
+      "explanation": "Betrieb einer Gemeinschaftsantenne oder das Bereitstellungsentgelt für ein neues Glasfasernetz im Haus (in engen Grenzen). Kabelfernsehen über einen Sammelvertrag gehört nicht hierher."
+    },
+    "KABELFERNSEHEN": {
+      "betrKv": 15,
+      "passable": false,
+      "reason": "COST_NOT_PASSABLE_CABLE_TV",
+      "rule": "BR-04",
+      "label": "Kabelfernsehen (Sammelvertrag)",
+      "explanation": "Entgelte für einen Kabel-TV-Sammelvertrag. Seit dem 1. Juli 2024 nicht mehr umlagefähig."
+    },
+    "WAESCHEPFLEGE": {
+      "betrKv": 16,
+      "passable": true,
+      "label": "Einrichtungen für die Wäschepflege",
+      "explanation": "Strom, Wasser, Wartung und Reinigung gemeinsam genutzter Waschmaschinen und Trockner."
+    },
+    "SONSTIGE": {
+      "betrKv": 17,
+      "passable": true,
+      "hint": "COST_OTHER_MUST_BE_NAMED",
+      "label": "Sonstige Betriebskosten",
+      "explanation": "Weitere laufende Kosten, zum Beispiel Wartung von Rauchwarnmeldern oder Prüfung der Dachrinne. Nur umlagefähig, wenn sie im Mietvertrag einzeln genannt sind."
+    },
+    "INSTANDHALTUNG": {
+      "passable": false,
+      "reason": "COST_NOT_PASSABLE",
+      "rule": "BR-04",
+      "label": "Instandhaltung und Reparaturen",
+      "explanation": "Reparaturen und Erhaltung des Gebäudes. Diese Kosten trägt immer der Vermieter."
+    },
+    "VERWALTUNG": {
+      "passable": false,
+      "reason": "COST_NOT_PASSABLE",
+      "rule": "BR-04",
+      "label": "Verwaltung",
+      "explanation": "Kosten der Hausverwaltung, Buchhaltung und Abrechnung. Diese Kosten trägt immer der Vermieter."
+    },
+    "BANKGEBUEHREN": {
+      "passable": false,
+      "reason": "COST_NOT_PASSABLE",
+      "rule": "BR-04",
+      "label": "Bankgebühren",
+      "explanation": "Kontoführung und Überweisungsgebühren. Diese Kosten trägt immer der Vermieter."
+    },
+    "RUECKLAGE": {
+      "passable": false,
+      "reason": "COST_NOT_PASSABLE",
+      "rule": "BR-04",
+      "label": "Instandhaltungsrücklage",
+      "explanation": "Geld, das für künftige Reparaturen zurückgelegt wird. Diese Kosten trägt immer der Vermieter."
+    },
+    "ABSCHREIBUNG": {
+      "passable": false,
+      "reason": "COST_NOT_PASSABLE",
+      "rule": "BR-04",
+      "label": "Abschreibung",
+      "explanation": "Steuerliche Abschreibung des Gebäudes. Diese Kosten trägt immer der Vermieter."
+    }
+  },
+  "keys": {
+    "LIVING_AREA": {
+      "label": "Wohnfläche",
+      "unit": "m²"
+    },
+    "OCCUPANTS": {
+      "label": "Personen",
+      "unit": "Personen"
+    },
+    "UNITS": {
+      "label": "Wohneinheiten",
+      "unit": "Einheiten"
+    },
+    "OWNERSHIP_SHARE": {
+      "label": "Miteigentumsanteile",
+      "unit": "MEA"
+    },
+    "CUSTOM": {
+      "label": "Sonderschlüssel",
+      "unit": "Anteile"
+    },
+    "CONSUMPTION": {
+      "label": "Verbrauch",
+      "unit": "Verbrauchseinheiten"
+    },
+    "METER": {
+      "label": "Verbrauch laut Zähler",
+      "unit": "Verbrauchseinheiten"
+    }
+  },
+  "energySources": {
+    "ERDGAS": {
+      "label": "Erdgas",
+      "co2Priced": true
+    },
+    "HEIZOEL": {
+      "label": "Heizöl",
+      "co2Priced": true
+    },
+    "FLUESSIGGAS": {
+      "label": "Flüssiggas",
+      "co2Priced": true
+    },
+    "FERNWAERME": {
+      "label": "Fernwärme",
+      "co2Priced": true
+    },
+    "KOHLE": {
+      "label": "Kohle",
+      "co2Priced": true
+    },
+    "HOLZ_PELLETS": {
+      "label": "Holz oder Pellets",
+      "co2Priced": false
+    },
+    "WAERMEPUMPE": {
+      "label": "Wärmepumpe",
+      "co2Priced": false
+    },
+    "STROM": {
+      "label": "Strom (Direktheizung)",
+      "co2Priced": false
+    }
+  },
+  "meterTypes": {
+    "COLD_WATER": {
+      "label": "Kaltwasser",
+      "unit": "m³"
+    },
+    "HOT_WATER": {
+      "label": "Warmwasser",
+      "unit": "m³"
+    },
+    "HEAT": {
+      "label": "Wärme",
+      "unit": "kWh"
+    },
+    "HEAT_COST_ALLOCATOR": {
+      "label": "Heizkostenverteiler",
+      "unit": "Einheiten"
+    },
+    "HOT_WATER_HEAT": {
+      "label": "Wärme für Warmwasser",
+      "unit": "kWh"
+    },
+    "ELECTRICITY": {
+      "label": "Strom",
+      "unit": "kWh"
+    },
+    "GAS": {
+      "label": "Gas",
+      "unit": "m³"
+    }
+  }
+}

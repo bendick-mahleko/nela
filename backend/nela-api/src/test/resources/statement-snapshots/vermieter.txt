@@ -23,5 +23,5 @@ Erdgeschoss – Dora Neu Guthaben 117,98 €
 Wohnung 2 – Mieter 2 Guthaben 141,86 €
 Wohnung 3 – Mieter 3 Nachzahlung 151,48 €
 Die beiliegende CSV-Datei enthält diese Zahlen für Ihre Anlage V. Die steuerliche Zuordnung klären Sie bitte mit Ihrer Steuerberatung.
-Seite 1 · Fassung 1 · Regelwerk 2027.1.0 · Rechenkern 0.1.0 · Vorlage 2027.1 · SHA-256
-89b4c0c21af31283b49a511caa6e24f430100c21634322e259b3c054215b5542
+Seite 1 · Fassung 1 · Regelwerk 2027.1.0 · Rechenkern 1.1.0 · Vorlage 2028.1 · SHA-256
+1b625be26be713d92955d120ac13343cdeff1f59dc3ba34ac571206ed7de0e65

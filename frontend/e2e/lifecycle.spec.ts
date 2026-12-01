@@ -95,8 +95,10 @@ test.describe("Stage 8: deadlines, next year, export, closure (full stack)", () 
     await page.waitForURL("**/abrechnung/kosten");
     await expect(page.getByTestId("period-info")).toContainText("31.12.2027");
     await expect(page.getByTestId("deadline-banner")).toContainText("31.12.2028");
+    // Last year's property tax waits as a draft (CE-07, Release 1.1); the new cost comes after it.
+    await expect(page.getByTestId("cost-draft")).toHaveCount(1);
     await page.getByRole("button", { name: "Kosten hinzufügen" }).click();
-    const cost = page.getByRole("group", { name: "Position 1" });
+    const cost = page.getByRole("group", { name: "Position 2" });
     await cost.getByLabel("Kostenart").selectOption("GARTENPFLEGE");
     await expect(cost.getByLabel("Verteilerschlüssel")).toHaveValue("UNITS");
     await expectAccessible(page);

@@ -197,3 +197,112 @@ case("rc34", "Personenschlüssel mit Leerstand, Heizkosten ohne Messdienst", ["C
          MUELL, cost("C10", "BELEUCHTUNG", "Allgemeinstrom", "365.00", key={"type": "UNITS"}),
          cost("C17", "HEIZUNG", "Heizöl", "2940.00")]},
      warnings=["HEATING_NOT_BY_CONSUMPTION", "PREPAYMENTS_MISSING"])
+
+# --- Release 1.1 (Stage 13): meters (PT-05), HeizkostenV split (CA-05), half CO2 split (BR-08) ------
+P2028 = ["2028-01-01", "2028-12-31"]
+
+
+def meter(id, unit, type, label, *readings):
+    return {"id": id, "unit": unit, "type": type, "label": label, "readings": [list(r) for r in readings]}
+
+
+def year28(prepay=("60.00", "45.00", "60.00"), heat=("90.00", "70.00", "100.00")):
+    return [ten("T%d" % (i + 1), "W%d" % (i + 1), prepay=[pp("2025-01-01", prepay[i], heat[i])]) for i in range(3)]
+
+
+Y0, Y1 = "2027-12-31", "2028-12-31"
+COLD = [meter("M1", "W1", "COLD_WATER", "Küche/Bad", (Y0, "100.000"), (Y1, "145.500")),
+        meter("M2", "W2", "COLD_WATER", "Bad", (Y0, "50.250"), (Y1, "80.250")),
+        meter("M3", "W3", "COLD_WATER", "Bad", (Y0, "10"), (Y1, "50")),
+        meter("M4", "W3", "COLD_WATER", "Küche", (Y0, "200"), (Y1, "215.125"))]
+WATER_BY_METER = cost("C1", "WASSERVERSORGUNG", "Wasser", "1240.00", key={"type": "METER", "meterType": "COLD_WATER"})
+GRUND28 = cost("C2", "GRUNDSTEUER", "Grundsteuer", "630.00")
+
+case("rc35", "Wasser nach Zählerständen, zwei Zähler in einer Wohnung", ["PT-05", "CA-01"],
+     {"period": P2028, "property": AREA, "units": units(), "tenancies": year28(), "costs": [WATER_BY_METER, GRUND28], "meters": COLD},
+     rules="2028")
+
+t36 = [ten("T1", "W1", start="2028-04-01", prepay=[pp("2028-04-01", "60.00")]),
+       ten("T2", "W2", end="2028-06-30", prepay=[pp("2025-01-01", "45.00")]),
+       ten("T4", "W2", start="2028-07-01", prepay=[pp("2028-07-01", "50.00")]),
+       ten("T3", "W3", end="2028-08-31", prepay=[pp("2025-01-01", "60.00")]),
+       ten("T5", "W3", start="2028-09-01", prepay=[pp("2028-09-01", "65.00")])]
+case("rc36", "Zählerstände beim Mieterwechsel, eine Zwischenablesung fehlt, Leerstand am Jahresanfang", ["PT-05", "CA-02", "CA-03"],
+     {"period": P2028, "property": AREA, "units": units(), "tenancies": t36, "costs": [WATER_BY_METER], "meters": [
+         meter("M1", "W1", "COLD_WATER", "Bad", (Y0, "300"), ("2028-04-01", "301.5"), (Y1, "350")),
+         meter("M2", "W2", "COLD_WATER", "Bad", ("2028-01-01", "80"), ("2028-06-30", "95.25"), (Y1, "111")),
+         meter("M3", "W3", "COLD_WATER", "Bad", (Y0, "1000"), (Y1, "1066"))]},
+     warnings=["METER_SPLIT_BY_DAYS"], rules="2028")
+
+HEAT_METERS = [meter("H1", "W1", "HEAT", "Wärmezähler", (Y0, "12000"), (Y1, "17200")),
+               meter("H2", "W2", "HEAT", "Wärmezähler", (Y0, "8000"), (Y1, "11100")),
+               meter("H3", "W3", "HEAT", "Wärmezähler", (Y0, "20000"), (Y1, "26900")),
+               meter("HW1", "W1", "HOT_WATER", "Warmwasser", (Y0, "40"), (Y1, "62")),
+               meter("HW2", "W2", "HOT_WATER", "Warmwasser", (Y0, "30"), (Y1, "41.5")),
+               meter("HW3", "W3", "HOT_WATER", "Warmwasser", (Y0, "55"), (Y1, "85"))]
+case("rc37", "Heizkostenverordnung: Gas-Zentralheizung mit Warmwasser, Wärmemenge gemessen, 70/50", ["CA-05", "PT-05", "CA-06"],
+     {"period": P2028, "property": gas(heatingInstalledOn="2015-10-01"), "units": units(), "tenancies": year28(),
+      "costs": [GRUND28, cost("C20", "HEIZUNG_UND_WARMWASSER", "Erdgas 2028", "6000.00"),
+                cost("C21", "HEIZUNG_UND_WARMWASSER", "Wartung Heizung", "300.00", labour="200.00", labourType="TRADES")],
+      "meters": HEAT_METERS + [meter("Q1", None, "HOT_WATER_HEAT", "Wärmezähler Warmwasser", (Y0, "5000"), (Y1, "15000"))],
+      "heatingCostSplit": {"heating": "70", "hotWater": "50", "hotWaterMethod": "MEASURED", "fuelQuantity": "60000", "fuelUnit": "KWH_GROSS"},
+      "co2": {"co2Cost": "600.00", "emissionsKg": "4200"}},
+     rules="2028")
+
+t38 = [ten("T1", "W1", prepay=[pp("2025-01-01", "60.00", "90.00")]),
+       ten("T2", "W2", end="2028-05-31", prepay=[pp("2025-01-01", "45.00", "70.00")]),
+       ten("T4", "W2", start="2028-06-01", prepay=[pp("2028-06-01", "45.00", "70.00")]),
+       ten("T3", "W3", end="2028-09-30", prepay=[pp("2025-01-01", "60.00", "100.00")])]
+case("rc38", "Heizkostenverordnung: Öl, Heizkostenverteiler, Warmwasser nach Volumen, Mieterwechsel und Leerstand", ["CA-05", "PT-05", "CA-02", "CA-03"],
+     {"period": P2028, "property": {"totalLivingArea": "210", "energySource": "HEIZOEL"}, "units": units(), "tenancies": t38,
+      "costs": [cost("C20", "HEIZUNG_UND_WARMWASSER", "Heizöl 5.000 l", "4800.00")],
+      "meters": [meter("V1", "W1", "HEAT_COST_ALLOCATOR", "HKV Wohnzimmer", (Y0, "0"), (Y1, "820")),
+                 meter("V2", "W2", "HEAT_COST_ALLOCATOR", "HKV Wohnzimmer", (Y0, "0"), ("2028-05-31", "410"), (Y1, "700")),
+                 meter("V3", "W3", "HEAT_COST_ALLOCATOR", "HKV Wohnzimmer", (Y0, "0"), ("2028-09-30", "900"), (Y1, "930")),
+                 meter("HW1", "W1", "HOT_WATER", "Warmwasser", (Y0, "10"), (Y1, "34")),
+                 meter("HW2", "W2", "HOT_WATER", "Warmwasser", (Y0, "5"), ("2028-06-01", "11"), (Y1, "18")),
+                 meter("HW3", "W3", "HOT_WATER", "Warmwasser", (Y0, "20"), ("2028-09-30", "41"), (Y1, "41.4"))],
+      "heatingCostSplit": {"heating": "60", "hotWater": "60", "heatingMeterType": "HEAT_COST_ALLOCATOR", "hotWaterMethod": "VOLUME",
+                           "hotWaterTemperature": "55", "fuelQuantity": "5000", "fuelUnit": "SOURCE_UNIT"}},
+     warnings=["CO2_SPLIT_MISSING"], rules="2028")
+
+case("rc39", "Heizkostenverordnung: Warmwasseranteil nach Wohnfläche, getrennte Warmwasserkosten", ["CA-05"],
+     {"period": P2028, "property": AREA, "units": units(), "tenancies": year28(),
+      "costs": [cost("C20", "HEIZUNG_UND_WARMWASSER", "Fernwärme", "5200.00"), cost("C22", "WARMWASSER", "Wartung Durchlauferhitzer", "180.00"),
+                cost("C23", "HEIZUNG", "Heizungswartung", "240.00")],
+      "meters": HEAT_METERS,
+      "heatingCostSplit": {"heating": "50", "hotWater": "70", "hotWaterMethod": "AREA", "fuelQuantity": "40000", "fuelUnit": "KWH_NET"}},
+     rules="2028")
+
+case("rc40", "CO2: hälftige Teilung für eine 2027 eingebaute Gasheizung", ["BR-08", "CA-06"],
+     {"period": P2028, "property": gas(heatingInstalledOn="2027-03-01"), "units": units(), "tenancies": year28(),
+      "costs": [GRUND28], "heating": HEATING_3, "co2": {"co2Cost": "420.00", "emissionsKg": "6300"}},
+     rules="2028", note="BR-08 parameters are provisional until the lawyer has answered docs/legal/frage-co2-5050.md.")
+
+t41 = [ten("T1", "W1"), ten("T2", "W2"), ten("T3", "W3")]
+for x in t41:
+    x["prepayments"] = [pp("2025-01-01", "50.00", "80.00")]
+case("rc41", "CO2: Zeitraum Juli 2027 bis Juni 2028, taggenau Stufenmodell und hälftige Teilung", ["BR-08", "CA-06", "BR-01"],
+     {"period": ["2027-07-01", "2028-06-30"], "property": gas(heatingInstalledOn="2026-09-01"), "units": units(), "tenancies": t41,
+      "costs": [cost("C2", "GRUNDSTEUER", "Grundsteuer", "630.00")], "heating": HEATING_3, "co2": {"co2Cost": "500.00", "emissionsKg": "6300"}},
+     rules="2028", note="BR-08 parameters are provisional (question 4: periods across 1 Jan 2028).")
+
+case("rc42", "CO2: Gasheizung vor der Änderung eingebaut, Stufenmodell auch 2028", ["BR-07", "BR-08", "CA-06"],
+     {"period": P2028, "property": gas(heatingInstalledOn="2025-05-01"), "units": units(), "tenancies": year28(),
+      "costs": [GRUND28], "heating": HEATING_3, "co2": {"co2Cost": "420.00", "emissionsKg": "6300"}},
+     rules="2028")
+
+case("rc43", "Fehlender Zählerstand am Jahresende: Blocker, die Wohnung zählt ohne Verbrauch", ["PT-05"],
+     {"period": P2028, "property": AREA, "units": units(), "tenancies": year28(), "costs": [WATER_BY_METER], "meters": [
+         COLD[0], meter("M2", "W2", "COLD_WATER", "Bad", (Y0, "50.250")), COLD[2], COLD[3]]},
+     warnings=["METER_READING_MISSING"], blockers=True, rules="2028")
+
+case("rc44", "Heizkostenverordnung: Verbrauchsanteil 80 % ist unzulässig, gerechnet wird mit 70 %", ["CA-05"],
+     {"period": P2028, "property": AREA, "units": units(), "tenancies": year28(), "costs": [cost("C23", "HEIZUNG", "Fernwärme Heizung", "3000.00")],
+      "meters": HEAT_METERS, "heatingCostSplit": {"heating": "80", "hotWater": "50"}},
+     warnings=["HEATING_SPLIT_PERCENT_INVALID"], blockers=True, rules="2028")
+
+case("rc45", "CO2: Einbaudatum der Gasheizung fehlt, Stufenmodell mit Hinweis", ["BR-08", "CA-06"],
+     {"period": P2028, "property": gas(), "units": units(), "tenancies": year28(),
+      "costs": [GRUND28], "heating": HEATING_3, "co2": {"co2Cost": "420.00", "emissionsKg": "6300"}},
+     warnings=["CO2_INSTALLATION_DATE_MISSING"], rules="2028")

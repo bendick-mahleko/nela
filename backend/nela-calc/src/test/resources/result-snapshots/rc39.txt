@@ -1,0 +1,39 @@
+ruleSet 2028.1.0, engine 1.1.0
+statement T1 unit W1 2028-01-01..2028-12-31 (366 days) [Mieter T1]
+  heating 1563.91 + 363.89 = 1927.80 split=false provider=null
+  operating 0.00 heating 1927.80 total 1927.80
+  prepayments 720.00 + 1080.00 = 1800.00 balance 127.80
+  suggestion 60.00/90.00 -> 0.00/161.00 (+0 %)
+statement T2 unit W2 2028-01-01..2028-12-31 (366 days) [Mieter T2]
+  heating 1096.25 + 220.86 = 1317.11 split=false provider=null
+  operating 0.00 heating 1317.11 total 1317.11
+  prepayments 540.00 + 840.00 = 1380.00 balance -62.89
+  suggestion 45.00/70.00 -> 0.00/110.00 (+0 %)
+statement T3 unit W3 2028-01-01..2028-12-31 (366 days) [Mieter T3]
+  heating 1906.24 + 468.85 = 2375.09 split=false provider=null
+  operating 0.00 heating 2375.09 total 2375.09
+  prepayments 720.00 + 1200.00 = 1920.00 balance 455.09
+  suggestion 60.00/100.00 -> 0.00/198.00 (+0 %)
+landlord total 5620.00 recovered 5620.00 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 0.00 rounding 0.00
+trace heating/costSplit/heating = 4566.4000 | Heizkosten: Heizung 240,00 € + Heizung und Warmwasser 5.200,00 € − Warmwasseranteil 873,60 € = 4.566,40 €
+trace heating/costSplit/hotWater = 1053.6000 | Warmwasserkosten: Warmwasser 180,00 € + Warmwasseranteil 873,60 € = 1.053,60 €
+trace heating/costSplit/hotWaterShare = 0.1680 | Warmwasseranteil (§ 9 HeizkostenV): Q = 32 kWh/m² × 210 m² = 6.720 kWh; Brennstoffenergie 40.000 kWh (Heizwert); Anteil = Q / Brennstoffenergie = 0,168
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 5.620,00 € − verteilte Beträge 5.620,00 € = 0,00 €
+trace meters/HEAT/tenancy/T1 = 5200.0000 | Verbrauch Wärme Wohnung W1 (T1): Zähler „Wärmezähler“: 17.200 (31.12.2028) − 12.000 (31.12.2027) = 5.200 kWh
+trace meters/HEAT/tenancy/T2 = 3100.0000 | Verbrauch Wärme Wohnung W2 (T2): Zähler „Wärmezähler“: 11.100 (31.12.2028) − 8.000 (31.12.2027) = 3.100 kWh
+trace meters/HEAT/tenancy/T3 = 6900.0000 | Verbrauch Wärme Wohnung W3 (T3): Zähler „Wärmezähler“: 26.900 (31.12.2028) − 20.000 (31.12.2027) = 6.900 kWh
+trace meters/HOT_WATER/tenancy/T1 = 22.0000 | Verbrauch Warmwasser Wohnung W1 (T1): Zähler „Warmwasser“: 62 (31.12.2028) − 40 (31.12.2027) = 22 m³
+trace meters/HOT_WATER/tenancy/T2 = 11.5000 | Verbrauch Warmwasser Wohnung W2 (T2): Zähler „Warmwasser“: 41,5 (31.12.2028) − 30 (31.12.2027) = 11,5 m³
+trace meters/HOT_WATER/tenancy/T3 = 30.0000 | Verbrauch Warmwasser Wohnung W3 (T3): Zähler „Warmwasser“: 85 (31.12.2028) − 55 (31.12.2027) = 30 m³
+trace tenancy/T1/balance = 127.80 | Saldo: Kosten 1.927,80 € − Vorauszahlungen 1.800,00 € = 127,80 €
+trace tenancy/T1/heating/costSplit = 1927.80 | Heizung: 4.566,40 € × (50 % × 5.200 kWh / 15.200 kWh + 50 % × (72 m² × 366 Tage) / 76.860 m²-Tage) = 1.563,91 €; Warmwasser: 1.053,60 € × (70 % × 22 m³ / 63,5 m³ + 30 % × (72 m² × 366 Tage) / 76.860 m²-Tage) = 363,89 €
+trace tenancy/T1/prepayments = 1800.00 | Vorauszahlungen: 01/2028: 150,00 € + 02/2028: 150,00 € + 03/2028: 150,00 € + 04/2028: 150,00 € + 05/2028: 150,00 € + 06/2028: 150,00 € + 07/2028: 150,00 € + 08/2028: 150,00 € + 09/2028: 150,00 € + 10/2028: 150,00 € + 11/2028: 150,00 € + 12/2028: 150,00 € = 1.800,00 €
+trace tenancy/T1/suggestion = 161.00 | Neue Vorauszahlung: Betriebskosten 0,00 € × 366/366 / 12 × (100 + 0) % = 0,00 €; Heizung 1.927,80 € × 366/366 / 12 × (100 + 0) % = 161,00 €
+trace tenancy/T2/balance = -62.89 | Saldo: Kosten 1.317,11 € − Vorauszahlungen 1.380,00 € = -62,89 €
+trace tenancy/T2/heating/costSplit = 1317.11 | Heizung: 4.566,40 € × (50 % × 3.100 kWh / 15.200 kWh + 50 % × (58 m² × 366 Tage) / 76.860 m²-Tage) = 1.096,25 €; Warmwasser: 1.053,60 € × (70 % × 11,5 m³ / 63,5 m³ + 30 % × (58 m² × 366 Tage) / 76.860 m²-Tage) = 220,86 €
+trace tenancy/T2/prepayments = 1380.00 | Vorauszahlungen: 01/2028: 115,00 € + 02/2028: 115,00 € + 03/2028: 115,00 € + 04/2028: 115,00 € + 05/2028: 115,00 € + 06/2028: 115,00 € + 07/2028: 115,00 € + 08/2028: 115,00 € + 09/2028: 115,00 € + 10/2028: 115,00 € + 11/2028: 115,00 € + 12/2028: 115,00 € = 1.380,00 €
+trace tenancy/T2/suggestion = 110.00 | Neue Vorauszahlung: Betriebskosten 0,00 € × 366/366 / 12 × (100 + 0) % = 0,00 €; Heizung 1.317,11 € × 366/366 / 12 × (100 + 0) % = 110,00 €
+trace tenancy/T3/balance = 455.09 | Saldo: Kosten 2.375,09 € − Vorauszahlungen 1.920,00 € = 455,09 €
+trace tenancy/T3/heating/costSplit = 2375.09 | Heizung: 4.566,40 € × (50 % × 6.900 kWh / 15.200 kWh + 50 % × (80 m² × 366 Tage) / 76.860 m²-Tage) = 1.906,24 €; Warmwasser: 1.053,60 € × (70 % × 30 m³ / 63,5 m³ + 30 % × (80 m² × 366 Tage) / 76.860 m²-Tage) = 468,85 €
+trace tenancy/T3/prepayments = 1920.00 | Vorauszahlungen: 01/2028: 160,00 € + 02/2028: 160,00 € + 03/2028: 160,00 € + 04/2028: 160,00 € + 05/2028: 160,00 € + 06/2028: 160,00 € + 07/2028: 160,00 € + 08/2028: 160,00 € + 09/2028: 160,00 € + 10/2028: 160,00 € + 11/2028: 160,00 € + 12/2028: 160,00 € = 1.920,00 €
+trace tenancy/T3/suggestion = 198.00 | Neue Vorauszahlung: Betriebskosten 0,00 € × 366/366 / 12 × (100 + 0) % = 0,00 €; Heizung 2.375,09 € × 366/366 / 12 × (100 + 0) % = 198,00 €

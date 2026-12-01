@@ -1,0 +1,194 @@
+{
+  "id": "rc40",
+  "title": "CO2: hälftige Teilung für eine 2027 eingebaute Gasheizung",
+  "requirements": [
+    "BR-08",
+    "CA-06"
+  ],
+  "rules": "2028",
+  "input": {
+    "period": [
+      "2028-01-01",
+      "2028-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210",
+      "energySource": "ERDGAS",
+      "heatingInstalledOn": "2027-03-01"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "60.00",
+            "heating": "90.00"
+          }
+        ]
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "45.00",
+            "heating": "70.00"
+          }
+        ]
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "60.00",
+            "heating": "100.00"
+          }
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "id": "C2",
+        "category": "GRUNDSTEUER",
+        "description": "Grundsteuer",
+        "amount": "630.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      }
+    ],
+    "heating": {
+      "provider": "Messdienst Beispiel",
+      "results": [
+        {
+          "unit": "W1",
+          "heating": "900.00",
+          "hotWater": "300.00"
+        },
+        {
+          "unit": "W2",
+          "heating": "700.00",
+          "hotWater": "200.00"
+        },
+        {
+          "unit": "W3",
+          "heating": "1000.00",
+          "hotWater": "400.00"
+        }
+      ]
+    },
+    "co2": {
+      "co2Cost": "420.00",
+      "emissionsKg": "6300"
+    }
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [],
+    "statements": {
+      "T1": {
+        "days": 366,
+        "lines": {
+          "C2": "216.00"
+        },
+        "total": "1344.00",
+        "prepayments": "1800.00",
+        "balance": "-456.00",
+        "heating": "1200.00",
+        "co2Relief": "72.00",
+        "co2Step": null,
+        "suggestion": {
+          "operating": "18.00",
+          "heating": "94.00",
+          "currentOperating": "60.00"
+        }
+      },
+      "T2": {
+        "days": 366,
+        "lines": {
+          "C2": "174.00"
+        },
+        "total": "1020.00",
+        "prepayments": "1380.00",
+        "balance": "-360.00",
+        "heating": "900.00",
+        "co2Relief": "54.00",
+        "co2Step": null,
+        "suggestion": {
+          "operating": "15.00",
+          "heating": "71.00",
+          "currentOperating": "45.00"
+        }
+      },
+      "T3": {
+        "days": 366,
+        "lines": {
+          "C2": "240.00"
+        },
+        "total": "1556.00",
+        "prepayments": "1920.00",
+        "balance": "-364.00",
+        "heating": "1400.00",
+        "co2Relief": "84.00",
+        "co2Step": null,
+        "suggestion": {
+          "operating": "20.00",
+          "heating": "110.00",
+          "currentOperating": "60.00"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "4130.00",
+      "recoveredFromTenants": "3920.00",
+      "vacancy": "0.00",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "210.00",
+      "roundingDifference": "0.00"
+    }
+  },
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc).",
+  "note": "BR-08 parameters are provisional until the lawyer has answered docs/legal/frage-co2-5050.md."
+}

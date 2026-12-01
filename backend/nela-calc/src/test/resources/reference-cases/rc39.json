@@ -1,0 +1,277 @@
+{
+  "id": "rc39",
+  "title": "Heizkostenverordnung: Warmwasseranteil nach Wohnfläche, getrennte Warmwasserkosten",
+  "requirements": [
+    "CA-05"
+  ],
+  "rules": "2028",
+  "input": {
+    "period": [
+      "2028-01-01",
+      "2028-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "60.00",
+            "heating": "90.00"
+          }
+        ]
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "45.00",
+            "heating": "70.00"
+          }
+        ]
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "60.00",
+            "heating": "100.00"
+          }
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "id": "C20",
+        "category": "HEIZUNG_UND_WARMWASSER",
+        "description": "Fernwärme",
+        "amount": "5200.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C22",
+        "category": "WARMWASSER",
+        "description": "Wartung Durchlauferhitzer",
+        "amount": "180.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C23",
+        "category": "HEIZUNG",
+        "description": "Heizungswartung",
+        "amount": "240.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      }
+    ],
+    "meters": [
+      {
+        "id": "H1",
+        "unit": "W1",
+        "type": "HEAT",
+        "label": "Wärmezähler",
+        "readings": [
+          [
+            "2027-12-31",
+            "12000"
+          ],
+          [
+            "2028-12-31",
+            "17200"
+          ]
+        ]
+      },
+      {
+        "id": "H2",
+        "unit": "W2",
+        "type": "HEAT",
+        "label": "Wärmezähler",
+        "readings": [
+          [
+            "2027-12-31",
+            "8000"
+          ],
+          [
+            "2028-12-31",
+            "11100"
+          ]
+        ]
+      },
+      {
+        "id": "H3",
+        "unit": "W3",
+        "type": "HEAT",
+        "label": "Wärmezähler",
+        "readings": [
+          [
+            "2027-12-31",
+            "20000"
+          ],
+          [
+            "2028-12-31",
+            "26900"
+          ]
+        ]
+      },
+      {
+        "id": "HW1",
+        "unit": "W1",
+        "type": "HOT_WATER",
+        "label": "Warmwasser",
+        "readings": [
+          [
+            "2027-12-31",
+            "40"
+          ],
+          [
+            "2028-12-31",
+            "62"
+          ]
+        ]
+      },
+      {
+        "id": "HW2",
+        "unit": "W2",
+        "type": "HOT_WATER",
+        "label": "Warmwasser",
+        "readings": [
+          [
+            "2027-12-31",
+            "30"
+          ],
+          [
+            "2028-12-31",
+            "41.5"
+          ]
+        ]
+      },
+      {
+        "id": "HW3",
+        "unit": "W3",
+        "type": "HOT_WATER",
+        "label": "Warmwasser",
+        "readings": [
+          [
+            "2027-12-31",
+            "55"
+          ],
+          [
+            "2028-12-31",
+            "85"
+          ]
+        ]
+      }
+    ],
+    "heatingCostSplit": {
+      "heating": "50",
+      "hotWater": "70",
+      "hotWaterMethod": "AREA",
+      "fuelQuantity": "40000",
+      "fuelUnit": "KWH_NET"
+    }
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [],
+    "statements": {
+      "T1": {
+        "days": 366,
+        "lines": {},
+        "total": "1927.80",
+        "prepayments": "1800.00",
+        "balance": "127.80",
+        "heating": "1927.80",
+        "suggestion": {
+          "operating": "0.00",
+          "heating": "161.00",
+          "currentOperating": "60.00"
+        }
+      },
+      "T2": {
+        "days": 366,
+        "lines": {},
+        "total": "1317.11",
+        "prepayments": "1380.00",
+        "balance": "-62.89",
+        "heating": "1317.11",
+        "suggestion": {
+          "operating": "0.00",
+          "heating": "110.00",
+          "currentOperating": "45.00"
+        }
+      },
+      "T3": {
+        "days": 366,
+        "lines": {},
+        "total": "2375.09",
+        "prepayments": "1920.00",
+        "balance": "455.09",
+        "heating": "2375.09",
+        "suggestion": {
+          "operating": "0.00",
+          "heating": "198.00",
+          "currentOperating": "60.00"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "5620.00",
+      "recoveredFromTenants": "5620.00",
+      "vacancy": "0.00",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "0.00",
+      "roundingDifference": "0.00"
+    }
+  },
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
+}

@@ -52,6 +52,9 @@ public class Fraction private constructor(
     public operator fun plus(other: Fraction): Fraction =
         of(numerator * other.denominator + other.numerator * denominator, denominator * other.denominator)
 
+    public operator fun minus(other: Fraction): Fraction =
+        of(numerator * other.denominator - other.numerator * denominator, denominator * other.denominator)
+
     public operator fun times(other: Fraction): Fraction = of(numerator * other.numerator, denominator * other.denominator)
 
     public operator fun div(other: Fraction): Fraction = of(numerator * other.denominator, denominator * other.numerator)
@@ -88,6 +91,9 @@ public class Fraction private constructor(
             numerator: Long,
             denominator: Long,
         ): Fraction = of(numerator.toBigInteger(), denominator.toBigInteger())
+
+        /** The exact value of a decimal. */
+        public fun of(value: BigDecimal): Fraction = of(value, 1, 1)
 
         /** `value × multiplier / divisor` with a decimal [value]. */
         public fun of(

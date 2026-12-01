@@ -35,3 +35,6 @@ frontend/*.tsbuildinfo
 
 # Python (tools/reference-calc)
 __pycache__/
+
+# Build-plan status is kept locally, not in the repository
+docs/BUILD_PLAN.md

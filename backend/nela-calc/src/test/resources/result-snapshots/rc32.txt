@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2026-07-01..2027-06-30 (365 days) [Mieter T1]
   line C16 GRUNDSTEUER 'Grundsteuer 2027' item 322.33 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 110.51
   line C2 GRUNDSTEUER 'Grundsteuer 2026' item 312.55 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 107.16

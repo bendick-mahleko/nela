@@ -464,6 +464,7 @@ function Surcharge({ period, calc, onSaved }: { period: Period; calc: Calculatio
           co2Cost: current.data.co2Cost,
           co2EmissionsKg: current.data.co2EmissionsKg,
           surchargePercent: surcharge,
+          heatingCostSplit: current.data.heatingCostSplit,
         },
       });
       if (error || !data) return problemCode(error);

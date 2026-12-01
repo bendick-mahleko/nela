@@ -98,10 +98,69 @@ internal class PeriodsController(
                     co2Cost = periodSettings.co2Cost?.let(::BigDecimal),
                     co2EmissionsKg = periodSettings.co2EmissionsKg?.let(::BigDecimal),
                     surchargePercent = BigDecimal(periodSettings.surchargePercent),
+                    heatingCostSplit =
+                        periodSettings.heatingCostSplit?.let { s ->
+                            de.nela.calc.model.HeatingCostSplit(
+                                heatingByConsumptionPercent = BigDecimal(s.heatingByConsumptionPercent),
+                                hotWaterByConsumptionPercent = BigDecimal(s.hotWaterByConsumptionPercent),
+                                heatingMeterType =
+                                    de.nela.calc.model.MeterType
+                                        .valueOf(s.heatingMeterType.value),
+                                hotWaterMethod =
+                                    s.hotWaterMethod?.let {
+                                        de.nela.calc.model.HotWaterMethod
+                                            .valueOf(it.value)
+                                    },
+                                hotWaterTemperature = s.hotWaterTemperature?.let(::BigDecimal),
+                                fuelQuantity = s.fuelQuantity?.let(::BigDecimal),
+                                fuelUnit =
+                                    s.fuelUnit?.let {
+                                        de.nela.calc.model.FuelUnit
+                                            .valueOf(it.value)
+                                    },
+                            )
+                        },
                 ),
             )
         return ResponseEntity.ok().eTag(Etags.of(updated.version)).body(updated.api())
     }
+
+    override fun getMeterReadingSheet(periodId: UUID): ResponseEntity<List<de.nela.contract.model.MeterReadingSheetEntry>> =
+        ResponseEntity.ok(
+            calculation.readingSheet(periodId).map { e ->
+                de.nela.contract.model.MeterReadingSheetEntry(
+                    meter =
+                        de.nela.contract.model.Meter(
+                            type =
+                                de.nela.contract.model.MeterType
+                                    .forValue(e.meter.data.type.name),
+                            label = e.meter.data.label,
+                            id = e.meter.id,
+                            propertyId = e.meter.propertyId,
+                            version = e.meter.version,
+                            unitId = e.meter.data.unitId,
+                        ),
+                    unitName = e.unitName,
+                    required =
+                        e.required.map { r ->
+                            de.nela.contract.model.RequiredReading(
+                                readOn = r.readOn,
+                                purpose =
+                                    de.nela.contract.model.ReadingPurpose
+                                        .forValue(r.purpose.name),
+                                reading =
+                                    r.reading?.let {
+                                        de.nela.contract.model.MeterReading(
+                                            it.readOn,
+                                            it.value.toPlainString(),
+                                            it.version,
+                                        )
+                                    },
+                            )
+                        },
+                )
+            },
+        )
 
     override fun listConsumers(periodId: UUID): ResponseEntity<List<ConsumerInfo>> =
         ResponseEntity.ok(
@@ -203,10 +262,43 @@ internal class PeriodsController(
             co2EmissionsKg = settings.co2EmissionsKg?.let(CalculationView::money),
             keyDefaults =
                 keyDefaults.takeIf { it.isNotEmpty() }?.mapValues { (_, k) ->
+                    val meter = k.type == "METER"
                     de.nela.contract.model.AllocationKey(
                         de.nela.contract.model.KeyType
                             .forValue(k.type),
-                        k.name,
+                        name = k.name.takeIf { !meter },
+                        meterType =
+                            k.name?.takeIf { meter }?.let {
+                                de.nela.contract.model.MeterType
+                                    .forValue(it)
+                            },
+                    )
+                },
+            ruleSetFeatures =
+                ruleSet.features.sortedBy { it.ordinal }.map {
+                    de.nela.contract.model.RuleSetFeature
+                        .forValue(it.name)
+                },
+            heatingCostSplit =
+                settings.heatingCostSplit?.let { s ->
+                    de.nela.contract.model.HeatingCostSplit(
+                        heatingByConsumptionPercent = CalculationView.money(s.heatingByConsumptionPercent),
+                        hotWaterByConsumptionPercent = CalculationView.money(s.hotWaterByConsumptionPercent),
+                        heatingMeterType =
+                            de.nela.contract.model.MeterType
+                                .forValue(s.heatingMeterType.name),
+                        hotWaterMethod =
+                            s.hotWaterMethod?.let {
+                                de.nela.contract.model.HotWaterMethod
+                                    .forValue(it.name)
+                            },
+                        hotWaterTemperature = s.hotWaterTemperature?.let(CalculationView::money),
+                        fuelQuantity = s.fuelQuantity?.let(CalculationView::money),
+                        fuelUnit =
+                            s.fuelUnit?.let {
+                                de.nela.contract.model.FuelUnit
+                                    .forValue(it.name)
+                            },
                     )
                 },
         )

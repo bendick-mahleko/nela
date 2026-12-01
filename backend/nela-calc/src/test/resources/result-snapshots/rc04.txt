@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
   line C3 VERSICHERUNG 'Gebäudeversicherung 2026/27' item 452.50 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 155.14
   line C4 VERSICHERUNG 'Gebäudeversicherung 2027/28' item 477.09 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 163.57

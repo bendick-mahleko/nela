@@ -1,0 +1,59 @@
+ruleSet 2028.1.0, engine 1.1.0
+statement T1 unit W1 2028-01-01..2028-12-31 (366 days) [Mieter T1]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 72×366 = 26352 of 76860 (210) -> 216.00
+  heating 1757.70 + 401.70 = 2159.40 split=false provider=null
+  co2 step 3 20.00 kg/m² landlord 0.20 relief 41.13 'Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a)'
+  operating 216.00 heating 2118.27 total 2334.27
+  prepayments 720.00 + 1080.00 = 1800.00 balance 534.27
+  labour C21 TRADES 68.55
+  suggestion 60.00/90.00 -> 18.00/177.00 (+0 %)
+statement T2 unit W2 2028-01-01..2028-12-31 (366 days) [Mieter T2]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 58×366 = 21228 of 76860 (210) -> 174.00
+  heating 1158.45 + 266.49 = 1424.94 split=false provider=null
+  co2 step 3 20.00 kg/m² landlord 0.20 relief 27.14 'Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a)'
+  operating 174.00 heating 1397.80 total 1571.80
+  prepayments 540.00 + 840.00 = 1380.00 balance 191.80
+  labour C21 TRADES 45.24
+  suggestion 45.00/70.00 -> 15.00/116.00 (+0 %)
+statement T3 unit W3 2028-01-01..2028-12-31 (366 days) [Mieter T3]
+  line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 80×366 = 29280 of 76860 (210) -> 240.00
+  heating 2218.35 + 497.31 = 2715.66 split=false provider=null
+  co2 step 3 20.00 kg/m² landlord 0.20 relief 51.73 'Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a)'
+  operating 240.00 heating 2663.93 total 2903.93
+  prepayments 720.00 + 1200.00 = 1920.00 balance 983.93
+  labour C21 TRADES 86.21
+  suggestion 60.00/100.00 -> 20.00/222.00 (+0 %)
+landlord total 6930.00 recovered 6810.00 vacancy 0.00 nonPassable 0.00 notAgreed 0.00 unallocated 0.00 co2 120.00 rounding 0.00
+trace co2/landlordPart = 120.0000 | CO2-Kosten 600,00 € × Vermieteranteil 0,2 (Stufenmodell, Stufe 3 (17 bis < 22 kg CO2/m²/a))
+trace heating/costSplit/heating = 5134.5000 | Heizkosten: Heizung 0,00 € + Heizung und Warmwasser 6.300,00 € − Warmwasseranteil 1.165,50 € = 5.134,50 €
+trace heating/costSplit/hotWater = 1165.5000 | Warmwasserkosten: Warmwasser 0,00 € + Warmwasseranteil 1.165,50 € = 1.165,50 €
+trace heating/costSplit/hotWaterShare = 0.1850 | Warmwasseranteil (§ 9 HeizkostenV): Q = gemessen 10.000 kWh; Brennstoffenergie 60.000 kWh (Brennwert) / 1,11 = 54.054,0541 kWh (Heizwert); Anteil = Q / Brennstoffenergie = 0,185
+trace landlord/roundingDifference = 0.00 | Rundungsdifferenz: Gesamtkosten 6.930,00 € − verteilte Beträge 6.930,00 € = 0,00 €
+trace meters/HEAT/tenancy/T1 = 5200.0000 | Verbrauch Wärme Wohnung W1 (T1): Zähler „Wärmezähler“: 17.200 (31.12.2028) − 12.000 (31.12.2027) = 5.200 kWh
+trace meters/HEAT/tenancy/T2 = 3100.0000 | Verbrauch Wärme Wohnung W2 (T2): Zähler „Wärmezähler“: 11.100 (31.12.2028) − 8.000 (31.12.2027) = 3.100 kWh
+trace meters/HEAT/tenancy/T3 = 6900.0000 | Verbrauch Wärme Wohnung W3 (T3): Zähler „Wärmezähler“: 26.900 (31.12.2028) − 20.000 (31.12.2027) = 6.900 kWh
+trace meters/HOT_WATER/tenancy/T1 = 22.0000 | Verbrauch Warmwasser Wohnung W1 (T1): Zähler „Warmwasser“: 62 (31.12.2028) − 40 (31.12.2027) = 22 m³
+trace meters/HOT_WATER/tenancy/T2 = 11.5000 | Verbrauch Warmwasser Wohnung W2 (T2): Zähler „Warmwasser“: 41,5 (31.12.2028) − 30 (31.12.2027) = 11,5 m³
+trace meters/HOT_WATER/tenancy/T3 = 30.0000 | Verbrauch Warmwasser Wohnung W3 (T3): Zähler „Warmwasser“: 85 (31.12.2028) − 55 (31.12.2027) = 30 m³
+trace meters/HOT_WATER_HEAT/building = 10000 | Verbrauch Wärme für Warmwasser Gebäude: Zähler „Wärmezähler Warmwasser“: 15.000 (31.12.2028) − 5.000 (31.12.2027) = 10.000 kWh
+trace tenancy/T1/balance = 534.27 | Saldo: Kosten 2.334,27 € − Vorauszahlungen 1.800,00 € = 534,27 €
+trace tenancy/T1/co2/relief = 41.13 | CO2-Entlastung: 120,0000 € × 2.159,40 € / 6.300,00 € = 41,13 €
+trace tenancy/T1/cost/C2/share = 216.00 | Grundsteuer: 630,00 € × (72 m² × 366 Tage) / (210 m² × 366 Tage) = 216,00 €
+trace tenancy/T1/cost/C21/labour = 68.55 | Lohnanteil Wartung Heizung: 200,0000 € × Anteil an den Heiz- und Warmwasserkosten 0,3428 = 68,55 €
+trace tenancy/T1/heating/costSplit = 2159.40 | Heizung: 5.134,50 € × (70 % × 5.200 kWh / 15.200 kWh + 30 % × (72 m² × 366 Tage) / 76.860 m²-Tage) = 1.757,70 €; Warmwasser: 1.165,50 € × (50 % × 22 m³ / 63,5 m³ + 50 % × (72 m² × 366 Tage) / 76.860 m²-Tage) = 401,70 €
+trace tenancy/T1/prepayments = 1800.00 | Vorauszahlungen: 01/2028: 150,00 € + 02/2028: 150,00 € + 03/2028: 150,00 € + 04/2028: 150,00 € + 05/2028: 150,00 € + 06/2028: 150,00 € + 07/2028: 150,00 € + 08/2028: 150,00 € + 09/2028: 150,00 € + 10/2028: 150,00 € + 11/2028: 150,00 € + 12/2028: 150,00 € = 1.800,00 €
+trace tenancy/T1/suggestion = 195.00 | Neue Vorauszahlung: Betriebskosten 216,00 € × 366/366 / 12 × (100 + 0) % = 18,00 €; Heizung 2.118,27 € × 366/366 / 12 × (100 + 0) % = 177,00 €
+trace tenancy/T2/balance = 191.80 | Saldo: Kosten 1.571,80 € − Vorauszahlungen 1.380,00 € = 191,80 €
+trace tenancy/T2/co2/relief = 27.14 | CO2-Entlastung: 120,0000 € × 1.424,94 € / 6.300,00 € = 27,14 €
+trace tenancy/T2/cost/C2/share = 174.00 | Grundsteuer: 630,00 € × (58 m² × 366 Tage) / (210 m² × 366 Tage) = 174,00 €
+trace tenancy/T2/cost/C21/labour = 45.24 | Lohnanteil Wartung Heizung: 200,0000 € × Anteil an den Heiz- und Warmwasserkosten 0,2262 = 45,24 €
+trace tenancy/T2/heating/costSplit = 1424.94 | Heizung: 5.134,50 € × (70 % × 3.100 kWh / 15.200 kWh + 30 % × (58 m² × 366 Tage) / 76.860 m²-Tage) = 1.158,45 €; Warmwasser: 1.165,50 € × (50 % × 11,5 m³ / 63,5 m³ + 50 % × (58 m² × 366 Tage) / 76.860 m²-Tage) = 266,49 €
+trace tenancy/T2/prepayments = 1380.00 | Vorauszahlungen: 01/2028: 115,00 € + 02/2028: 115,00 € + 03/2028: 115,00 € + 04/2028: 115,00 € + 05/2028: 115,00 € + 06/2028: 115,00 € + 07/2028: 115,00 € + 08/2028: 115,00 € + 09/2028: 115,00 € + 10/2028: 115,00 € + 11/2028: 115,00 € + 12/2028: 115,00 € = 1.380,00 €
+trace tenancy/T2/suggestion = 131.00 | Neue Vorauszahlung: Betriebskosten 174,00 € × 366/366 / 12 × (100 + 0) % = 15,00 €; Heizung 1.397,80 € × 366/366 / 12 × (100 + 0) % = 116,00 €
+trace tenancy/T3/balance = 983.93 | Saldo: Kosten 2.903,93 € − Vorauszahlungen 1.920,00 € = 983,93 €
+trace tenancy/T3/co2/relief = 51.73 | CO2-Entlastung: 120,0000 € × 2.715,66 € / 6.300,00 € = 51,73 €
+trace tenancy/T3/cost/C2/share = 240.00 | Grundsteuer: 630,00 € × (80 m² × 366 Tage) / (210 m² × 366 Tage) = 240,00 €
+trace tenancy/T3/cost/C21/labour = 86.21 | Lohnanteil Wartung Heizung: 200,0000 € × Anteil an den Heiz- und Warmwasserkosten 0,4311 = 86,21 €
+trace tenancy/T3/heating/costSplit = 2715.66 | Heizung: 5.134,50 € × (70 % × 6.900 kWh / 15.200 kWh + 30 % × (80 m² × 366 Tage) / 76.860 m²-Tage) = 2.218,35 €; Warmwasser: 1.165,50 € × (50 % × 30 m³ / 63,5 m³ + 50 % × (80 m² × 366 Tage) / 76.860 m²-Tage) = 497,31 €
+trace tenancy/T3/prepayments = 1920.00 | Vorauszahlungen: 01/2028: 160,00 € + 02/2028: 160,00 € + 03/2028: 160,00 € + 04/2028: 160,00 € + 05/2028: 160,00 € + 06/2028: 160,00 € + 07/2028: 160,00 € + 08/2028: 160,00 € + 09/2028: 160,00 € + 10/2028: 160,00 € + 11/2028: 160,00 € + 12/2028: 160,00 € = 1.920,00 €
+trace tenancy/T3/suggestion = 242.00 | Neue Vorauszahlung: Betriebskosten 240,00 € × 366/366 / 12 × (100 + 0) % = 20,00 €; Heizung 2.663,93 € × 366/366 / 12 × (100 + 0) % = 222,00 €

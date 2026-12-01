@@ -1,0 +1,324 @@
+{
+  "id": "rc37",
+  "title": "Heizkostenverordnung: Gas-Zentralheizung mit Warmwasser, Wärmemenge gemessen, 70/50",
+  "requirements": [
+    "CA-05",
+    "PT-05",
+    "CA-06"
+  ],
+  "rules": "2028",
+  "input": {
+    "period": [
+      "2028-01-01",
+      "2028-12-31"
+    ],
+    "property": {
+      "totalLivingArea": "210",
+      "energySource": "ERDGAS",
+      "heatingInstalledOn": "2015-10-01"
+    },
+    "units": [
+      {
+        "id": "W1",
+        "name": "Erdgeschoss",
+        "livingArea": "72",
+        "occupants": 2
+      },
+      {
+        "id": "W2",
+        "name": "1. Obergeschoss",
+        "livingArea": "58",
+        "occupants": 1
+      },
+      {
+        "id": "W3",
+        "name": "Dachgeschoss",
+        "livingArea": "80",
+        "occupants": 3
+      }
+    ],
+    "tenancies": [
+      {
+        "id": "T1",
+        "unit": "W1",
+        "tenants": [
+          "Mieter T1"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "60.00",
+            "heating": "90.00"
+          }
+        ]
+      },
+      {
+        "id": "T2",
+        "unit": "W2",
+        "tenants": [
+          "Mieter T2"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "45.00",
+            "heating": "70.00"
+          }
+        ]
+      },
+      {
+        "id": "T3",
+        "unit": "W3",
+        "tenants": [
+          "Mieter T3"
+        ],
+        "start": "2025-01-01",
+        "end": null,
+        "prepayments": [
+          {
+            "from": "2025-01-01",
+            "operating": "60.00",
+            "heating": "100.00"
+          }
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "id": "C2",
+        "category": "GRUNDSTEUER",
+        "description": "Grundsteuer",
+        "amount": "630.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C20",
+        "category": "HEIZUNG_UND_WARMWASSER",
+        "description": "Erdgas 2028",
+        "amount": "6000.00",
+        "key": {
+          "type": "LIVING_AREA"
+        }
+      },
+      {
+        "id": "C21",
+        "category": "HEIZUNG_UND_WARMWASSER",
+        "description": "Wartung Heizung",
+        "amount": "300.00",
+        "key": {
+          "type": "LIVING_AREA"
+        },
+        "labour": "200.00",
+        "labourType": "TRADES"
+      }
+    ],
+    "meters": [
+      {
+        "id": "H1",
+        "unit": "W1",
+        "type": "HEAT",
+        "label": "Wärmezähler",
+        "readings": [
+          [
+            "2027-12-31",
+            "12000"
+          ],
+          [
+            "2028-12-31",
+            "17200"
+          ]
+        ]
+      },
+      {
+        "id": "H2",
+        "unit": "W2",
+        "type": "HEAT",
+        "label": "Wärmezähler",
+        "readings": [
+          [
+            "2027-12-31",
+            "8000"
+          ],
+          [
+            "2028-12-31",
+            "11100"
+          ]
+        ]
+      },
+      {
+        "id": "H3",
+        "unit": "W3",
+        "type": "HEAT",
+        "label": "Wärmezähler",
+        "readings": [
+          [
+            "2027-12-31",
+            "20000"
+          ],
+          [
+            "2028-12-31",
+            "26900"
+          ]
+        ]
+      },
+      {
+        "id": "HW1",
+        "unit": "W1",
+        "type": "HOT_WATER",
+        "label": "Warmwasser",
+        "readings": [
+          [
+            "2027-12-31",
+            "40"
+          ],
+          [
+            "2028-12-31",
+            "62"
+          ]
+        ]
+      },
+      {
+        "id": "HW2",
+        "unit": "W2",
+        "type": "HOT_WATER",
+        "label": "Warmwasser",
+        "readings": [
+          [
+            "2027-12-31",
+            "30"
+          ],
+          [
+            "2028-12-31",
+            "41.5"
+          ]
+        ]
+      },
+      {
+        "id": "HW3",
+        "unit": "W3",
+        "type": "HOT_WATER",
+        "label": "Warmwasser",
+        "readings": [
+          [
+            "2027-12-31",
+            "55"
+          ],
+          [
+            "2028-12-31",
+            "85"
+          ]
+        ]
+      },
+      {
+        "id": "Q1",
+        "unit": null,
+        "type": "HOT_WATER_HEAT",
+        "label": "Wärmezähler Warmwasser",
+        "readings": [
+          [
+            "2027-12-31",
+            "5000"
+          ],
+          [
+            "2028-12-31",
+            "15000"
+          ]
+        ]
+      }
+    ],
+    "heatingCostSplit": {
+      "heating": "70",
+      "hotWater": "50",
+      "hotWaterMethod": "MEASURED",
+      "fuelQuantity": "60000",
+      "fuelUnit": "KWH_GROSS"
+    },
+    "co2": {
+      "co2Cost": "600.00",
+      "emissionsKg": "4200"
+    }
+  },
+  "expected": {
+    "noBlockers": true,
+    "warnings": [],
+    "statements": {
+      "T1": {
+        "days": 366,
+        "lines": {
+          "C2": "216.00"
+        },
+        "total": "2334.27",
+        "prepayments": "1800.00",
+        "balance": "534.27",
+        "labour": {
+          "C21": "68.55"
+        },
+        "heating": "2159.40",
+        "co2Relief": "41.13",
+        "co2Step": 3,
+        "suggestion": {
+          "operating": "18.00",
+          "heating": "177.00",
+          "currentOperating": "60.00"
+        }
+      },
+      "T2": {
+        "days": 366,
+        "lines": {
+          "C2": "174.00"
+        },
+        "total": "1571.80",
+        "prepayments": "1380.00",
+        "balance": "191.80",
+        "labour": {
+          "C21": "45.24"
+        },
+        "heating": "1424.94",
+        "co2Relief": "27.14",
+        "co2Step": 3,
+        "suggestion": {
+          "operating": "15.00",
+          "heating": "116.00",
+          "currentOperating": "45.00"
+        }
+      },
+      "T3": {
+        "days": 366,
+        "lines": {
+          "C2": "240.00"
+        },
+        "total": "2903.93",
+        "prepayments": "1920.00",
+        "balance": "983.93",
+        "labour": {
+          "C21": "86.21"
+        },
+        "heating": "2715.66",
+        "co2Relief": "51.73",
+        "co2Step": 3,
+        "suggestion": {
+          "operating": "20.00",
+          "heating": "222.00",
+          "currentOperating": "60.00"
+        }
+      }
+    },
+    "landlord": {
+      "totalCosts": "6930.00",
+      "recoveredFromTenants": "6810.00",
+      "vacancy": "0.00",
+      "nonPassable": "0.00",
+      "notAgreed": "0.00",
+      "unallocated": "0.00",
+      "co2": "120.00",
+      "roundingDifference": "0.00"
+    }
+  },
+  "source": "Expected values computed by tools/reference-calc/refcalc.py (exact fractions, independent of nela-calc)."
+}

@@ -1,4 +1,4 @@
-ruleSet 2026.1.0, engine 0.1.0
+ruleSet 2026.1.0, engine 1.1.0
 statement T1 unit W1 2026-01-01..2026-12-31 (365 days) [Mieter T1]
   line C1 WASSERVERSORGUNG 'Wasser' item 1188.00 key LIVING_AREA 72×365 = 26280 of 76650 (210) -> 407.31
   line C14 SONSTIGE 'Wartung Rauchwarnmelder' item 135.00 key UNITS 1×365 = 365 of 1095 (3) -> 45.00

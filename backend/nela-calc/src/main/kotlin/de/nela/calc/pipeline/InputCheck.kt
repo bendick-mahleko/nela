@@ -2,6 +2,7 @@ package de.nela.calc.pipeline
 
 import de.nela.calc.model.Cost
 import de.nela.calc.model.PeriodInput
+import de.nela.calc.rules.RuleFeature
 import de.nela.calc.rules.RuleSet
 import de.nela.calc.time.DateRange
 import java.math.BigDecimal
@@ -23,6 +24,7 @@ internal object InputCheck {
         checkTenancies(input, warnings)
         input.costs.forEach { checkCost(it, rules, input, warnings) }
         checkHeating(input, warnings)
+        checkHeatingSplit(input, rules, warnings)
         checkCo2(input, rules, warnings)
         checkSuggestion(input, rules, warnings)
     }
@@ -106,7 +108,13 @@ internal object InputCheck {
             warnings.blocker("COST_LABOUR_WITHOUT_TYPE", "CE-05", subject, name)
         }
         val key = cost.key
+        // In the HeizkostenV split (CA-05) heating costs are split by §§ 7–9 HeizkostenV, not by their own key.
+        val split = cost.category.isHeating && HeatingCostSplitStep.active(input, rules)
         when {
+            split -> {
+                Unit
+            }
+
             key == null -> {
                 warnings.blocker("COST_WITHOUT_KEY", "BR-09", subject, name)
             }
@@ -119,7 +127,9 @@ internal object InputCheck {
         if (cost.category.isHeating) {
             if (input.heating != null) {
                 warnings.blocker("HEATING_DOUBLE_COUNTED", "CA-04", subject, name)
-            } else if (key != null && key !is de.nela.calc.model.AllocationKey.Consumption) {
+            } else if (!split && key != null && key !is de.nela.calc.model.AllocationKey.Consumption &&
+                key !is de.nela.calc.model.AllocationKey.Meters
+            ) {
                 warnings.hint("HEATING_NOT_BY_CONSUMPTION", "BR-06", subject, name)
             }
         }
@@ -131,6 +141,16 @@ internal object InputCheck {
             cost.passableAmount <= cost.amount &&
             cost.labourAmount.signum() >= 0 &&
             cost.labourAmount <= cost.passableAmount
+
+    /** CA-05: a HeizkostenV split next to metering-service results is ignored; the service's results count. */
+    internal fun checkHeatingSplit(
+        input: PeriodInput,
+        rules: RuleSet,
+        warnings: Warnings,
+    ) {
+        if (input.heatingCostSplit == null || RuleFeature.HEATING_COST_SPLIT !in rules.features) return
+        if (input.heating != null) warnings.hint("HEATING_SPLIT_WITH_IMPORT", "CA-05", "heating/costSplit")
+    }
 
     /** CA-04: every heating result belongs to a known unit, and a named tenancy to that unit. */
     internal fun checkHeating(

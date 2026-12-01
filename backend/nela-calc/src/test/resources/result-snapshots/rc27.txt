@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
   line C11 WASSERVERSORGUNG 'Wasser' item 1311.00 key CONSUMPTION 55×null = 55 of 130 (null) -> 554.65
   operating 554.65 heating 0.00 total 554.65

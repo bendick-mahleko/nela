@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2027-01-01..2027-05-15 (135 days) [Mieter T1]
   line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key OWNERSHIP_SHARE 300×135 = 40500 of 365000 (1000) -> 69.90
   line C13 VERSICHERUNG 'Versicherung 2027/28' item 1096.99 key OWNERSHIP_SHARE 300×135 = 40500 of 365000 (1000) -> 121.72

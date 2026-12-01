@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2027-01-01..2027-09-30 (273 days) [Mieter T1]
   line C2 GRUNDSTEUER 'Grundsteuer' item 630.00 key LIVING_AREA 72×273 = 19656 of 57330 (210) -> 216.00
   heating 900.00 + 300.00 = 1200.00 split=false provider=Messdienst Beispiel

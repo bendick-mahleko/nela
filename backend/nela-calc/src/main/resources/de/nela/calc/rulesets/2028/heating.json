@@ -1,0 +1,60 @@
+{
+  "ruleSet": "2028.1.0",
+  "reviewStatus": "ENTWURF - noch nicht vom Fachanwalt für Mietrecht freigegeben; BR-08 (hälftige CO2-Teilung) wartet auf die Antwort zu docs/legal/frage-co2-5050.md",
+  "sources": [
+    "§ 9b Abs. 2 HeizkostenV: Aufteilung bei Nutzerwechsel ohne Zwischenablesung - Heizung nach Gradtagzahlen, Warmwasser zeitanteilig",
+    "Gradtagzahlen je Monat in Promille des Jahres nach VDI 2067 (Juni bis August zusammen 40 Promille)",
+    "§ 7 Abs. 1 HeizkostenV: Heizkosten zu mindestens 50 %, höchstens 70 % nach Verbrauch, der Rest nach Wohnfläche",
+    "§ 8 Abs. 1 HeizkostenV: Warmwasserkosten zu mindestens 50 %, höchstens 70 % nach Verbrauch, der Rest nach Wohnfläche",
+    "§ 9 Abs. 2 HeizkostenV: Wärmemenge für Warmwasser gemessen; sonst Q = 2,5 kWh/(m³·K) × V × (tw − 10 °C); sonst Q = 32 kWh/m² × Wohnfläche",
+    "§ 9 Abs. 3 HeizkostenV: Heizwerte der Brennstoffe; Umrechnung Brennwert → Heizwert mit dem Faktor 1,11 (⚖ mit dem Fachanwalt bzw. einem Sachverständigen zu bestätigen)"
+  ],
+  "tenantChangeWithoutReading": {
+    "heating": "DEGREE_DAYS",
+    "hotWater": "DAYS"
+  },
+  "degreeDaysPerMille": {
+    "1": "170",
+    "2": "150",
+    "3": "130",
+    "4": "80",
+    "5": "40",
+    "6": "40/3",
+    "7": "40/3",
+    "8": "40/3",
+    "9": "30",
+    "10": "80",
+    "11": "120",
+    "12": "160"
+  },
+  "costSplit": {
+    "minConsumptionPercent": "50",
+    "maxConsumptionPercent": "70",
+    "hotWaterFactorKwhPerM3K": "2.5",
+    "baseTemperatureC": "10",
+    "areaKwhPerM2": "32",
+    "netCalorificValues": {
+      "HEIZOEL": {
+        "kwhPerUnit": "10",
+        "unit": "l"
+      },
+      "ERDGAS": {
+        "kwhPerUnit": "10",
+        "unit": "m³"
+      },
+      "FLUESSIGGAS": {
+        "kwhPerUnit": "13",
+        "unit": "kg"
+      },
+      "KOHLE": {
+        "kwhPerUnit": "8",
+        "unit": "kg"
+      },
+      "HOLZ_PELLETS": {
+        "kwhPerUnit": "5",
+        "unit": "kg"
+      }
+    },
+    "grossToNetDivisor": "1.11"
+  }
+}

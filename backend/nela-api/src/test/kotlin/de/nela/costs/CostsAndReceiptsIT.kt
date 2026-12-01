@@ -141,7 +141,7 @@ class CostsAndReceiptsIT : ApiIntegrationTest() {
         val split = owner.period(property, "2025-07-01", "2026-06-30")
         assertEquals("2026.1.0", split.tree.path("ruleSetVersion").asString())
 
-        assertEquals("NO_RULE_SET", owner.period(property, "2028-01-01", "2028-12-31").code)
+        assertEquals("NO_RULE_SET", owner.period(property, "2029-01-01", "2029-12-31").code)
         assertEquals("PERIOD_OVERLAP", owner.period(property, "2027-06-01", "2027-06-30").code)
         assertEquals("PERIOD_TOO_LONG", owner.period(owner.property(), "2026-12-01", "2027-12-31").code)
         assertEquals("PERIOD_ENDS_BEFORE_START", owner.period(owner.property(), "2027-12-31", "2027-01-01").code)
@@ -155,7 +155,7 @@ class CostsAndReceiptsIT : ApiIntegrationTest() {
                 .map { it.path("dateFrom").asString() },
         )
         assertEquals(
-            listOf("2026.1.0", "2027.1.0"),
+            listOf("2026.1.0", "2027.1.0", "2028.1.0"),
             owner
                 .get("/api/v1/rule-sets")
                 .tree

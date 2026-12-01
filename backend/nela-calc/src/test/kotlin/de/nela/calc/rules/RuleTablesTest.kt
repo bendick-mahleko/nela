@@ -24,10 +24,55 @@ import kotlin.test.assertTrue
 /** The released rule sets and their tables (Stage 3): complete, consistent and as the law says. */
 class RuleTablesTest {
     @Test
-    fun `the registry picks 2026 and 2027, nothing for 2028 yet`() {
+    fun `the registry picks the rule set by the period's end, nothing for 2029 yet`() {
         assertEquals("2026.1.0", NelaRuleSets.all.forPeriod(range("2026-01-01", "2026-12-31")).version)
         assertEquals("2027.1.0", NelaRuleSets.all.forPeriod(range("2026-07-01", "2027-06-30")).version)
-        assertFailsWith<NoRuleSetException> { NelaRuleSets.all.forPeriod(range("2028-01-01", "2028-12-31")) }
+        assertEquals("2028.1.0", NelaRuleSets.all.forPeriod(range("2027-07-01", "2028-06-30")).version)
+        assertFailsWith<NoRuleSetException> { NelaRuleSets.all.forPeriod(range("2029-01-01", "2029-12-31")) }
+    }
+
+    @Test
+    fun `features arrive with the 2028 rule set, the released ones keep theirs`() {
+        assertEquals(emptySet(), RuleSet2026.features)
+        assertEquals(emptySet(), RuleSet2027.features)
+        assertEquals(RuleFeature.entries.toSet(), RuleSet2028.features)
+        assertTrue(KeyType.METER !in RuleSet2027.allowedKeys)
+        assertEquals("Kaltwasser", RuleSet2028.meterTypeLabel(de.nela.calc.model.MeterType.COLD_WATER))
+        assertEquals("m³", RuleSet2028.meterUnit(de.nela.calc.model.MeterType.COLD_WATER))
+        val split = RuleSet2028.heatingCostSplit ?: error("2028 has the HeizkostenV split")
+        assertEquals(BigDecimal("50"), split.minConsumptionPercent)
+        assertEquals(BigDecimal("70"), split.maxConsumptionPercent)
+        assertEquals(BigDecimal("2.5"), split.hotWaterFactor)
+        assertEquals(BigDecimal("10"), split.baseTemperature)
+        assertEquals(BigDecimal("32"), split.areaKwhPerM2)
+        assertEquals(BigDecimal("10"), split.netCalorificValues["HEIZOEL"])
+        assertNull(RuleSet2027.heatingCostSplit)
+    }
+
+    @Test
+    fun `the half-and-half CO2 split applies to new gas, oil and LPG heating, by days across 1 January 2028`() {
+        val model = RuleSet2028.co2Model as Co2HalfSplitModel
+        val co2 = Co2Input(m("1000"), m("6300")) // 30 kg/m²/a on 210 m²: step 5, landlord 40 %
+        val year = range("2028-01-01", "2028-12-31")
+        val gas = { installed: String? ->
+            Property(m("210"), energySource = "ERDGAS", heatingInstalledOn = installed?.let(java.time.LocalDate::parse))
+        }
+        assertEquals(BigDecimal("0.5"), model.split(co2, gas("2027-03-01"), year).landlordFraction)
+        assertEquals(BigDecimal("0.40"), model.split(co2, gas("2020-03-01"), year).landlordFraction)
+        assertTrue(model.split(co2, gas(null), year).installationDateMissing)
+        assertEquals(
+            BigDecimal("0.40"),
+            model
+                .split(
+                    co2,
+                    Property(m("210"), energySource = "FERNWAERME", heatingInstalledOn = java.time.LocalDate.of(2027, 3, 1)),
+                    year,
+                ).landlordFraction,
+        )
+        // 1 Jul 2027 – 30 Jun 2028: 184 days step model (40 %), 182 days half (50 %).
+        val across = model.split(co2, gas("2027-03-01"), range("2027-07-01", "2028-06-30"))
+        assertEquals(BigDecimal("0.4497267760"), across.landlordFraction)
+        assertEquals(5, across.step)
     }
 
     @ParameterizedTest
@@ -59,7 +104,8 @@ class RuleTablesTest {
     @ParameterizedTest
     @MethodSource("released")
     fun `keys, parameters and energy sources`(rules: TableRuleSet) {
-        assertEquals(KeyType.entries.toSet(), rules.allowedKeys)
+        val meterKey = if (RuleFeature.METERS in rules.features) setOf(KeyType.METER) else emptySet()
+        assertEquals(KeyType.entries.toSet() - KeyType.METER + meterKey, rules.allowedKeys)
         assertEquals("Wohnfläche", rules.keyLabel(KeyType.LIVING_AREA))
         assertEquals("m²", rules.keyUnit(KeyType.LIVING_AREA))
         assertEquals("Lift", rules.keyUnit(KeyType.CUSTOM, "Lift"))
@@ -79,7 +125,7 @@ class RuleTablesTest {
     @ParameterizedTest
     @MethodSource("released")
     fun `CO2 steps follow the annex of the CO2KostAufG`(rules: TableRuleSet) {
-        val model = rules.co2Model as Co2StepModel
+        val model = rules.co2Model as? Co2StepModel ?: (rules.co2Model as Co2HalfSplitModel).steps
         val property = Property(m("100"))
         val year = range("2027-01-01", "2027-12-31")
         val expected =
@@ -123,7 +169,13 @@ class RuleTablesTest {
     @ParameterizedTest
     @MethodSource("released")
     fun `every warning the engine can raise has a German text`(rules: TableRuleSet) {
-        val codes = engineWarningCodes() + catalogueCodes(rules)
+        // A feature's codes are raised only under rule sets that have the feature (released tables are never edited).
+        val withoutFeatures =
+            RuleFeature.entries
+                .filter { it !in rules.features }
+                .flatMap { it.warningCodes }
+                .toSet()
+        val codes = engineWarningCodes() + catalogueCodes(rules) - withoutFeatures
         assertTrue(codes.size >= 20, "found only $codes")
         assertEquals(emptySet(), codes - rules.warningCodes, "codes without text in rule set ${rules.version}")
         assertEquals(emptySet(), codes - AbstractRuleSet.WARNING_TEXTS.keys, "codes without default text")
@@ -186,7 +238,7 @@ class RuleTablesTest {
 
     companion object {
         @JvmStatic
-        fun released(): List<TableRuleSet> = listOf(RuleSet2026, RuleSet2027)
+        fun released(): List<TableRuleSet> = listOf(RuleSet2026, RuleSet2027, RuleSet2028)
 
         /** Codes passed to warnings.blocker/hint in the engine's source. */
         fun engineWarningCodes(): Set<String> {

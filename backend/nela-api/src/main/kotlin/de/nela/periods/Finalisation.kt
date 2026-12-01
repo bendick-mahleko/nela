@@ -6,9 +6,16 @@ import de.nela.calc.model.Consumer
 import de.nela.calc.model.Cost
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.CostId
+import de.nela.calc.model.FuelUnit
+import de.nela.calc.model.HeatingCostSplit
 import de.nela.calc.model.HeatingInput
 import de.nela.calc.model.HeatingResult
+import de.nela.calc.model.HotWaterMethod
 import de.nela.calc.model.LabourType
+import de.nela.calc.model.Meter
+import de.nela.calc.model.MeterId
+import de.nela.calc.model.MeterReading
+import de.nela.calc.model.MeterType
 import de.nela.calc.model.PeriodInput
 import de.nela.calc.model.Prepayment
 import de.nela.calc.model.Property
@@ -93,9 +100,13 @@ class PeriodFinalisationService(
     private val repository: PeriodRepository,
     private val calculation: CalculationService,
     private val properties: PropertyDirectory,
+    private val costs: de.nela.costs.CostInputs,
 ) : PeriodFinalisation {
     override fun prepare(periodId: UUID): FinalisationData {
         val period = periods.editable(periodId)
+        if (costs.openDrafts(periodId) > 0) {
+            throw NelaException("COST_DRAFTS_OPEN", HttpStatus.CONFLICT, "Check or delete the costs suggested from last year first.")
+        }
         val draft = calculation.calculate(periodId)
         val property = properties.findProperty(period.propertyId) ?: throw notFound("PROPERTY")
         val recipients =
@@ -138,11 +149,16 @@ class PeriodFinalisationService(
     private fun notDraft(): Nothing = throw NelaException("PERIOD_NOT_DRAFT", HttpStatus.CONFLICT, "This statement is already finalised.")
 }
 
-/** N5: a stored input recalculated with its recorded rule set; pure, so the worker can use it too. */
+/**
+ * N5: a stored input recalculated with its recorded rule set; pure, so the worker can use it too. The
+ * result is compared under the engine version recorded with the statement: a newer engine must give
+ * the same result, and only its version label may differ (Stage 13, ADR 0016).
+ */
 object Recalculation {
     fun resultHash(
         inputJson: String,
         ruleSetVersion: String,
+        engineVersion: String = de.nela.calc.NelaCalc.ENGINE_VERSION,
     ): String {
         val input = PeriodInputJson.read(inputJson)
         val result =
@@ -153,7 +169,7 @@ object Recalculation {
                     de.nela.calc.rules.NelaRuleSets.all
                         .byVersion(ruleSetVersion),
                 )
-        return CalculationService.sha256(result.toString())
+        return CalculationService.sha256(result.copy(engineVersion = engineVersion).toString())
     }
 }
 
@@ -251,6 +267,33 @@ object PeriodInputJson {
             .putObject("suggestion")
             .put("surchargePercent", input.suggestion.surchargePercent.toPlainString())
             .put("roundTo", input.suggestion.roundTo.toPlainString())
+        // Release 1.1 (PT-05, CA-05): only written when used, so older inputs keep their exact text.
+        if (input.meters.isNotEmpty()) {
+            root.putArray("meters").apply {
+                input.meters.forEach { m ->
+                    addObject().apply {
+                        put("id", m.id.value)
+                        m.unitId?.let { put("unitId", it.value) }
+                        put("type", m.type.name)
+                        put("label", m.label)
+                        putArray("readings").apply {
+                            m.readings.forEach { r -> addObject().put("date", r.date.toString()).put("value", r.value.toPlainString()) }
+                        }
+                    }
+                }
+            }
+        }
+        input.heatingCostSplit?.let { s ->
+            root.putObject("heatingCostSplit").apply {
+                put("heatingByConsumptionPercent", s.heatingByConsumptionPercent.toPlainString())
+                put("hotWaterByConsumptionPercent", s.hotWaterByConsumptionPercent.toPlainString())
+                put("heatingMeterType", s.heatingMeterType.name)
+                s.hotWaterMethod?.let { put("hotWaterMethod", it.name) }
+                s.hotWaterTemperature?.let { put("hotWaterTemperature", it.toPlainString()) }
+                s.fuelQuantity?.let { put("fuelQuantity", it.toPlainString()) }
+                s.fuelUnit?.let { put("fuelUnit", it.name) }
+            }
+        }
         return json.writeValueAsString(root)
     }
 
@@ -262,6 +305,10 @@ object PeriodInputJson {
         when (key) {
             is AllocationKey.Custom -> {
                 node.put("name", key.name)
+            }
+
+            is AllocationKey.Meters -> {
+                node.put("meterType", key.meterType.name)
             }
 
             is AllocationKey.Consumption -> {
@@ -366,6 +413,28 @@ object PeriodInputJson {
             co2 = root.path("co2").takeIf { it.isObject }?.let { Co2Input(it.decimal("co2Cost"), it.decimal("emissionsKg")) },
             period = DateRange(LocalDate.parse(root.path("period")[0].asString()), LocalDate.parse(root.path("period")[1].asString())),
             suggestion = root.path("suggestion").let { SuggestionOptions(it.decimal("surchargePercent"), it.decimal("roundTo")) },
+            meters =
+                root.path("meters").items().map { m ->
+                    Meter(
+                        id = MeterId(m.text("id")),
+                        unitId = m.opt("unitId")?.let(::UnitId),
+                        type = MeterType.valueOf(m.text("type")),
+                        label = m.text("label"),
+                        readings = m.path("readings").items().map { MeterReading(LocalDate.parse(it.text("date")), it.decimal("value")) },
+                    )
+                },
+            heatingCostSplit =
+                root.path("heatingCostSplit").takeIf { it.isObject }?.let { s ->
+                    HeatingCostSplit(
+                        heatingByConsumptionPercent = s.decimal("heatingByConsumptionPercent"),
+                        hotWaterByConsumptionPercent = s.decimal("hotWaterByConsumptionPercent"),
+                        heatingMeterType = MeterType.valueOf(s.text("heatingMeterType")),
+                        hotWaterMethod = s.opt("hotWaterMethod")?.let(HotWaterMethod::valueOf),
+                        hotWaterTemperature = s.opt("hotWaterTemperature")?.let(::BigDecimal),
+                        fuelQuantity = s.opt("fuelQuantity")?.let(::BigDecimal),
+                        fuelUnit = s.opt("fuelUnit")?.let(FuelUnit::valueOf),
+                    )
+                },
         )
     }
 
@@ -389,6 +458,10 @@ object PeriodInputJson {
 
             "CUSTOM" -> {
                 AllocationKey.Custom(n.text("name"))
+            }
+
+            "METER" -> {
+                AllocationKey.Meters(MeterType.valueOf(n.text("meterType")))
             }
 
             "CONSUMPTION" -> {

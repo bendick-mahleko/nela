@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
   line C5 GARTENPFLEGE 'Gartenpflege' item 480.00 key CUSTOM 1×365 = 365 of 365 (1) -> 480.00
   operating 480.00 heating 0.00 total 480.00

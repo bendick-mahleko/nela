@@ -12,8 +12,11 @@ import de.nela.calc.pipeline.Allocation
 import de.nela.calc.pipeline.Co2
 import de.nela.calc.pipeline.CostSpreading
 import de.nela.calc.pipeline.Heating
+import de.nela.calc.pipeline.HeatingCostSplitStep
+import de.nela.calc.pipeline.HeatingPool
 import de.nela.calc.pipeline.InputCheck
 import de.nela.calc.pipeline.Ledger
+import de.nela.calc.pipeline.MeterConsumption
 import de.nela.calc.pipeline.PassableFilter
 import de.nela.calc.pipeline.Prepayments
 import de.nela.calc.pipeline.Suggestion
@@ -54,6 +57,10 @@ internal object Pipeline : StatementEngine {
         InputCheck.check(input, rules, warnings)
         // 2. Build the occupancy timeline.
         val timeline = Timeline.build(input)
+        // Consumption from meter readings (PT-05), calculated when a key or the heating split needs it.
+        val meters = MeterConsumption(input, timeline, rules, warnings, trace)
+        val heatingSplit = HeatingCostSplitStep.active(input, rules)
+        val heatingPool = HeatingPool()
 
         input.costs.sortedBy { it.id.value }.forEach { cost ->
             // 3. Spread costs into the period.
@@ -61,12 +68,17 @@ internal object Pipeline : StatementEngine {
             ledger.totalCosts += Amounts.cents(spread.amount)
             // 4. Filter passable costs; 5. allocate.
             val amount = PassableFilter.apply(spread, rules, input.heating != null, ledger, warnings) ?: return@forEach
-            Allocation.allocate(spread, amount, timeline, input.units, periodDays, rules, ledger, warnings, trace)
+            if (heatingSplit && cost.category.isHeating) {
+                heatingPool.add(spread, amount)
+                return@forEach
+            }
+            Allocation.allocate(spread, amount, timeline, input.units, periodDays, rules, ledger, warnings, trace, meters)
         }
 
         // 6. Heating and hot water.
         val vacancyBeforeHeating = ledger.vacancy
         Heating.apply(input, timeline, rules, ledger, warnings, trace)
+        if (heatingSplit) HeatingCostSplitStep.apply(input, timeline, rules, heatingPool, meters, ledger, warnings, trace)
         val vacancyHeating = ledger.vacancy - vacancyBeforeHeating
         // 7. CO2 split.
         val co2 = Co2.apply(input, rules, ledger, vacancyHeating, warnings, trace)

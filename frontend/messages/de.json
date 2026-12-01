@@ -185,7 +185,11 @@
       "HEATING_DUPLICATE_LINE": "Jede Wohnung und jeder Mieter darf nur einmal vorkommen.",
       "IBAN_INVALID": "Die IBAN ist ungültig. Bitte prüfen Sie sie.",
       "FORBIDDEN": "Nur der Kontoinhaber kann das ändern.",
-      "OBJECTION_DATE_INVALID": "Eine Einwendung kann nicht vor der Zustellung eingegangen sein."
+      "OBJECTION_DATE_INVALID": "Eine Einwendung kann nicht vor der Zustellung eingegangen sein.",
+      "HEATING_SPLIT_PERCENT_INVALID": "Der Anteil nach Verbrauch muss zwischen 50 und 70 % liegen.",
+      "KEY_METER_TYPE_REQUIRED": "Bitte wählen Sie, welche Zähler den Verbrauch liefern.",
+      "METER_READING_INVALID": "Der Zählerstand ist ungültig.",
+      "HEATING_SPLIT_NOT_AVAILABLE": "Die eigene Heizkostenverteilung gibt es für Zeiträume ab 2028."
     }
   },
   "Property": {
@@ -502,7 +506,8 @@
       "UNITS": "Wohneinheiten",
       "OWNERSHIP_SHARE": "Miteigentumsanteile",
       "CUSTOM": "Eigener Schlüssel",
-      "CONSUMPTION": "Verbrauch (Werte im Schritt „Verteilung“)"
+      "CONSUMPTION": "Verbrauch (Werte im Schritt „Verteilung“)",
+      "METER": "Verbrauch laut Zähler"
     },
     "keyName": "Name des eigenen Schlüssels",
     "receipt": {
@@ -531,7 +536,31 @@
     },
     "delete": "Position löschen",
     "keyLater": "Später im Schritt „Verteilung“ festlegen",
-    "fromErika": "aus ERIKA – bitte prüfen"
+    "fromErika": "aus ERIKA – bitte prüfen",
+    "keyMeterType": "Welche Zähler?",
+    "meterTypes": {
+      "COLD_WATER": "Kaltwasser",
+      "HOT_WATER": "Warmwasser",
+      "HEAT": "Wärmezähler (Heizung)",
+      "HEAT_COST_ALLOCATOR": "Heizkostenverteiler",
+      "HOT_WATER_HEAT": "Wärmezähler Warmwasserbereitung (Gebäude)",
+      "ELECTRICITY": "Strom",
+      "GAS": "Gas"
+    },
+    "meterUnits": {
+      "COLD_WATER": "m³",
+      "HOT_WATER": "m³",
+      "HEAT": "kWh",
+      "HEAT_COST_ALLOCATOR": "Einheiten",
+      "HOT_WATER_HEAT": "kWh",
+      "ELECTRICITY": "kWh",
+      "GAS": "m³"
+    },
+    "draftBadge": "Vorschlag aus dem Vorjahr",
+    "draftHelp": "NELA hat diese Kosten aus dem Vorjahr übernommen. Bitte Betrag und Zeitraum prüfen und dann übernehmen, oder löschen. Bis dahin zählen sie nicht mit.",
+    "draftConfirm": "Prüfen und übernehmen",
+    "draftConfirmError": "Die Kosten konnten nicht übernommen werden. Bitte prüfen Sie die Angaben.",
+    "draftsOpen": "{count, plural, one {Ein Vorschlag aus dem Vorjahr wartet auf Ihre Prüfung.} other {# Vorschläge aus dem Vorjahr warten auf Ihre Prüfung.}}"
   },
   "Distribution": {
     "noPeriod": "Bitte legen Sie zuerst im Schritt „Kosten“ einen Abrechnungszeitraum an.",
@@ -547,7 +576,8 @@
       "UNITS": "Wohneinheiten",
       "OWNERSHIP_SHARE": "Miteigentumsanteile",
       "CUSTOM": "Eigener Schlüssel",
-      "CONSUMPTION": "Verbrauch"
+      "CONSUMPTION": "Verbrauch",
+      "METER": "Verbrauch laut Zähler"
     },
     "customChoose": "– bitte wählen –",
     "customHint": "Die Werte des eigenen Schlüssels pflegen Sie bei den Wohnungen im Schritt „Objekt“.",
@@ -577,7 +607,54 @@
     "co2Title": "CO2-Kosten",
     "co2Help": "Bei Erdgas, Heizöl, Flüssiggas und Kohle teilen Sie die CO2-Kosten nach dem Stufenmodell mit Ihren Mietern. Ihr Brennstofflieferant nennt beides auf der Rechnung: die CO2-Kosten und den CO2-Ausstoß in Kilogramm.",
     "co2Cost": "CO2-Kosten laut Rechnung in Euro",
-    "co2Kg": "CO2-Ausstoß in kg"
+    "co2Kg": "CO2-Ausstoß in kg",
+    "meterKeyHint": "NELA berechnet den Verbrauch aus den Zählerständen unten, auch beim Mieterwechsel.",
+    "metersTitle": "Zähler und Zählerstände",
+    "metersHelp": "Tragen Sie die Zähler der Wohnungen ein und die Stände zu Beginn, beim Mieterwechsel und am Ende des Zeitraums. Ein Stand vom Folgetag zählt auch.",
+    "noMeters": "Noch keine Zähler erfasst.",
+    "building": "Gebäude",
+    "meterDelete": "Zähler „{label}“ löschen",
+    "meterAdd": "Zähler hinzufügen",
+    "meterUnit": "Wo?",
+    "meterType": "Art",
+    "meterLabel": "Bezeichnung",
+    "meterLabelHint": "z. B. Bad oder die Zählernummer",
+    "meterAddButton": "Zähler hinzufügen",
+    "meterLabelRequired": "Bitte geben Sie dem Zähler eine Bezeichnung.",
+    "meterError": "Der Zähler konnte nicht gespeichert werden.",
+    "readingPurpose": {
+      "PERIOD_START": "Stand am {date} (Beginn)",
+      "TENANT_CHANGE": "Stand am {date} (Mieterwechsel)",
+      "PERIOD_END": "Stand am {date} (Ende)"
+    },
+    "splitTitle": "Heizkosten selbst verteilen (Heizkostenverordnung)",
+    "splitHelp": "Ohne Messdienst verteilt NELA die Heiz- und Warmwasserkosten nach den Zählerständen: ein Teil nach Verbrauch, der Rest nach Wohnfläche (§§ 7 bis 9 HeizkostenV).",
+    "splitOn": "Ich lese die Zähler selbst ab und lasse NELA die Heizkosten verteilen",
+    "splitHeatingPercent": "Heizung: Anteil nach Verbrauch in %",
+    "splitHotWaterPercent": "Warmwasser: Anteil nach Verbrauch in %",
+    "splitPercentHint": "zwischen 50 und 70",
+    "splitHeatingMeter": "Verbrauch der Heizung gemessen mit",
+    "splitMeters": {
+      "HEAT": "Wärmezählern",
+      "HEAT_COST_ALLOCATOR": "Heizkostenverteilern"
+    },
+    "splitMethod": "Warmwasseranteil einer gemeinsamen Anlage",
+    "splitMethodHint": "Nur nötig, wenn Heizung und Warmwasser aus derselben Anlage kommen.",
+    "splitMethods": {
+      "NONE": "Getrennte Anlagen",
+      "MEASURED": "Mit Wärmezähler gemessen",
+      "VOLUME": "Aus der Warmwassermenge berechnet",
+      "AREA": "Aus der Wohnfläche geschätzt"
+    },
+    "splitTemperature": "Warmwassertemperatur in °C",
+    "splitFuel": "Brennstoffverbrauch im Zeitraum",
+    "splitFuelUnit": "Einheit",
+    "splitChoose": "Bitte wählen",
+    "splitFuelUnits": {
+      "KWH_GROSS": "kWh laut Gasrechnung (Brennwert)",
+      "KWH_NET": "kWh (Heizwert)",
+      "SOURCE_UNIT": "Liter bzw. kg des Brennstoffs"
+    }
   },
   "Review": {
     "calculating": "Die Abrechnung wird berechnet …",
@@ -665,7 +742,8 @@
       "PERIOD_NOT_DRAFT": "Diese Abrechnung ist bereits abgeschlossen.",
       "FORBIDDEN": "Nur der Kontoinhaber kann die Abrechnung abschließen.",
       "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
-      "LICENCE_REQUIRED": "Zum Abschließen benötigen Sie eine Lizenz."
+      "LICENCE_REQUIRED": "Zum Abschließen benötigen Sie eine Lizenz.",
+      "COST_DRAFTS_OPEN": "Es gibt noch Vorschläge aus dem Vorjahr. Bitte prüfen und übernehmen oder löschen Sie diese im Schritt Kosten."
     },
     "versionLabel": "Fassung {number}{kind, select, CORRECTION { (korrigierte Abrechnung)} other {}} vom {date}",
     "hash": "Prüfwert (SHA-256): {hash}",
@@ -740,7 +818,8 @@
       "WITHDRAWN": "Vom Mieter zurückgenommen"
     },
     "objectionNote": "Worum geht es? (optional)",
-    "objectionLate": "Diese Einwendung kam nach Ablauf der 12-Monats-Frist. Sie müssen sie nicht mehr berücksichtigen, wenn der Mieter die Verspätung zu vertreten hat."
+    "objectionLate": "Diese Einwendung kam nach Ablauf der 12-Monats-Frist. Sie müssen sie nicht mehr berücksichtigen, wenn der Mieter die Verspätung zu vertreten hat.",
+    "receiptPack": "Belege für die Belegeinsicht herunterladen (ZIP)"
   },
   "Erika": {
     "consentTitle": "NELA mit ERIKA verknüpfen",

@@ -21,13 +21,21 @@ public object RuleSet2027 : TableRuleSet(
 )
 
 /**
- * All released rule sets. Periods ending in 2028 need RuleSet2028, which carries the 50:50 CO2
- * split for heating systems under the July 2026 amendment (BR-08) once the lawyer has confirmed its
- * scope (build plan Stage 3 or 13).
+ * Rules for statement periods ending in 2028 (Release 1.1, build plan Stage 13): the 2027 rules plus
+ * meters and readings (PT-05), the HeizkostenV split (CA-05) and the half-and-half CO2 split for newly
+ * installed gas, oil and LPG heating (BR-08). The BR-08 parameters are provisional until the lawyer
+ * has answered docs/legal/frage-co2-5050.md (see the tables' reviewStatus).
  */
+public object RuleSet2028 : TableRuleSet(
+    version = "2028.1.0",
+    periodsEnding = DateRange(LocalDate.of(2028, 1, 1), LocalDate.of(2028, 12, 31)),
+    tableId = "2028",
+)
+
+/** All released rule sets. */
 public object NelaRuleSets {
     /** Released rule sets, oldest first. */
-    public val released: List<RuleSet> = listOf(RuleSet2026, RuleSet2027)
+    public val released: List<RuleSet> = listOf(RuleSet2026, RuleSet2027, RuleSet2028)
 
     public val all: RuleSets = RuleSets(released)
 }

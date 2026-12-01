@@ -2,7 +2,9 @@ package de.nela.calc.rules
 
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.KeyType
+import de.nela.calc.model.MeterType
 import de.nela.calc.money.Fraction
+import de.nela.calc.money.GermanFormat
 import de.nela.calc.rules.tables.RuleTables
 import de.nela.calc.rules.tables.Table
 import de.nela.calc.time.DateRange
@@ -83,16 +85,29 @@ public open class TableRuleSet(
     override val co2Model: Co2Model? =
         when (co2.string("model")) {
             "STEPS" -> {
-                Co2StepModel(
-                    co2.list("steps").map {
-                        Co2StepModel.Step(
-                            it.decimal("step").toInt(),
-                            it.decimal("fromKgPerM2"),
-                            it.decimalOrNull("toKgPerM2"),
-                            it.decimal("landlordShare"),
-                        )
-                    },
-                )
+                val steps =
+                    Co2StepModel(
+                        co2.list("steps").map {
+                            Co2StepModel.Step(
+                                it.decimal("step").toInt(),
+                                it.decimal("fromKgPerM2"),
+                                it.decimalOrNull("toKgPerM2"),
+                                it.decimal("landlordShare"),
+                            )
+                        },
+                    )
+                if (co2.has("halfSplit")) {
+                    val half = co2.table("halfSplit")
+                    Co2HalfSplitModel(
+                        steps = steps,
+                        landlordShare = half.decimal("landlordShare"),
+                        appliesFrom = java.time.LocalDate.parse(half.string("appliesFrom")),
+                        installedOnOrAfter = java.time.LocalDate.parse(half.string("installedOnOrAfter")),
+                        energySources = half.stringList("energySources").toSet(),
+                    )
+                } else {
+                    steps
+                }
             }
 
             "NONE" -> {
@@ -103,6 +118,50 @@ public open class TableRuleSet(
                 throw IllegalStateException("Unknown CO2 model ${co2.string("model")}")
             }
         }
+
+    private val meterTypes: Map<MeterType, Table> =
+        if (catalogue.has("meterTypes")) {
+            val table = catalogue.table("meterTypes")
+            MeterType.entries.associateWith {
+                check(it.name in table.keys()) { "Meter type $it missing in $tableId/catalogue" }
+                table.table(it.name)
+            }
+        } else {
+            emptyMap()
+        }
+
+    override val heatingCostSplit: HeatingCostSplitRules? =
+        if (heating.has("costSplit")) {
+            val split = heating.table("costSplit")
+            val values = split.table("netCalorificValues")
+            HeatingCostSplitRules(
+                minConsumptionPercent = split.decimal("minConsumptionPercent"),
+                maxConsumptionPercent = split.decimal("maxConsumptionPercent"),
+                hotWaterFactor = split.decimal("hotWaterFactorKwhPerM3K"),
+                baseTemperature = split.decimal("baseTemperatureC"),
+                areaKwhPerM2 = split.decimal("areaKwhPerM2"),
+                netCalorificValues = values.keys().associateWith { values.table(it).decimal("kwhPerUnit") },
+                grossToNetDivisor = split.decimal("grossToNetDivisor"),
+            )
+        } else {
+            null
+        }
+
+    override val features: Set<RuleFeature> =
+        buildSet {
+            if (KeyType.METER in keys) add(RuleFeature.METERS)
+            if (heatingCostSplit != null) add(RuleFeature.HEATING_COST_SPLIT)
+            if (co2Model is Co2HalfSplitModel) add(RuleFeature.CO2_HALF_SPLIT)
+        }
+
+    init {
+        check(KeyType.METER !in keys || meterTypes.isNotEmpty()) { "Rule set $tableId has the meter key but no meter types" }
+        check(heatingCostSplit == null || RuleFeature.METERS in features) { "The HeizkostenV split needs meters ($tableId)" }
+    }
+
+    override fun meterTypeLabel(type: MeterType): String = meterTypes[type]?.string("label") ?: type.name
+
+    override fun meterUnit(type: MeterType): String = meterTypes[type]?.string("unit") ?: ""
 
     override val heatingDegreeDays: List<Fraction>? =
         if (heating.table("tenantChangeWithoutReading").string("heating") == "DEGREE_DAYS") {
@@ -218,4 +277,54 @@ public class Co2StepModel(
     private fun number(value: BigDecimal) =
         de.nela.calc.money.GermanFormat
             .number(value)
+}
+
+/**
+ * BR-08 (CO2KostAufG as amended in July 2026): for heating with one of [energySources] installed on
+ * or after [installedOnOrAfter], landlord and tenants share the CO2 costs half and half from
+ * [appliesFrom]; other heating keeps the step model. A period that starts before [appliesFrom] is
+ * split by days between both models (⚖ open questions 1, 3 and 4 to the lawyer, docs/legal).
+ */
+public class Co2HalfSplitModel(
+    /** The model for all other heating. */
+    public val steps: Co2StepModel,
+    private val landlordShare: BigDecimal,
+    private val appliesFrom: java.time.LocalDate,
+    private val installedOnOrAfter: java.time.LocalDate,
+    private val energySources: Set<String>,
+) : Co2Model {
+    override fun split(
+        input: de.nela.calc.model.Co2Input,
+        property: de.nela.calc.model.Property,
+        period: DateRange,
+    ): Co2Split {
+        val stepSplit = steps.split(input, property, period)
+        if (property.energySource !in energySources || period.endInclusive.isBefore(appliesFrom)) return stepSplit
+        val installed = property.heatingInstalledOn ?: return stepSplit.copy(installationDateMissing = true)
+        if (installed.isBefore(installedOnOrAfter)) return stepSplit
+        val halfDays = DateRange(maxOf(period.start, appliesFrom), period.endInclusive).days
+        val stepDays = period.days - halfDays
+        val share = GermanFormat.number(landlordShare.multiply(BigDecimal(100)))
+        val installedText = GermanFormat.date(installed)
+        if (stepDays == 0L) {
+            return Co2Split(
+                landlordShare,
+                "Hälftige Teilung für ab dem ${date(installedOnOrAfter)} eingebaute Anlagen ($share %, eingebaut am $installedText)",
+            )
+        }
+        // (step share × step days + half share × half days) / period days, kept with 10 decimals.
+        val fraction =
+            (stepSplit.landlordFraction * BigDecimal(stepDays) + landlordShare * BigDecimal(halfDays))
+                .divide(BigDecimal(period.days), 10, java.math.RoundingMode.HALF_UP)
+        return Co2Split(
+            fraction,
+            "${stepSplit.model} für $stepDays Tage, hälftige Teilung ab ${date(
+                appliesFrom,
+            )} für $halfDays Tage (eingebaut am $installedText)",
+            stepSplit.emissionsPerM2,
+            stepSplit.step,
+        )
+    }
+
+    private fun date(d: java.time.LocalDate) = GermanFormat.date(d)
 }

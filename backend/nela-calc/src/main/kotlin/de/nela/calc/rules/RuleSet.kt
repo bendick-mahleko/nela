@@ -3,6 +3,7 @@ package de.nela.calc.rules
 import de.nela.calc.model.Co2Input
 import de.nela.calc.model.CostCategory
 import de.nela.calc.model.KeyType
+import de.nela.calc.model.MeterType
 import de.nela.calc.model.Property
 import de.nela.calc.money.Fraction
 import de.nela.calc.time.DateRange
@@ -83,7 +84,62 @@ public interface RuleSet {
         code: String,
         params: Map<String, String>,
     ): String
+
+    /** Features beyond the 2026/2027 rules; their warning codes need texts only where they exist. */
+    public val features: Set<RuleFeature> get() = emptySet()
+
+    /** e.g. "Kaltwasser" (PT-05). */
+    public fun meterTypeLabel(type: MeterType): String = type.name
+
+    /** e.g. "m³". */
+    public fun meterUnit(type: MeterType): String = ""
+
+    /** Parameters of the HeizkostenV split (CA-05), or null if this rule set has none. */
+    public val heatingCostSplit: HeatingCostSplitRules? get() = null
 }
+
+/**
+ * Features added after the first released rule sets (build plan Stage 13). A released rule set is
+ * never edited, so it keeps the features it had; the engine raises a feature's warnings only under
+ * rule sets that have it.
+ */
+public enum class RuleFeature(
+    public val warningCodes: Set<String>,
+) {
+    /** Meters and readings, the meter key (PT-05). */
+    METERS(setOf("METER_MISSING", "METER_READING_MISSING", "METER_READING_DECREASING", "METER_SPLIT_BY_DAYS")),
+
+    /** HeizkostenV split for buildings without a metering service (CA-05). */
+    HEATING_COST_SPLIT(
+        setOf(
+            "HEATING_SPLIT_WITH_IMPORT",
+            "HEATING_SPLIT_PERCENT_INVALID",
+            "HEATING_HOT_WATER_METHOD_MISSING",
+            "HEATING_FUEL_MISSING",
+            "HEATING_HOT_WATER_SHARE_INVALID",
+            "HEATING_CONSUMPTION_MISSING",
+        ),
+    ),
+
+    /** Half-and-half CO2 split for newly installed gas, oil and LPG heating (BR-08). */
+    CO2_HALF_SPLIT(setOf("CO2_INSTALLATION_DATE_MISSING")),
+}
+
+/** §§ 7–9 HeizkostenV (CA-05). */
+public data class HeatingCostSplitRules(
+    /** Lowest and highest share by consumption, in percent (§ 7 Abs. 1, § 8 Abs. 1). */
+    val minConsumptionPercent: BigDecimal,
+    val maxConsumptionPercent: BigDecimal,
+    /** § 9 Abs. 2: Q = factor × V × (tw − base temperature), factor in kWh/(m³·K). */
+    val hotWaterFactor: BigDecimal,
+    val baseTemperature: BigDecimal,
+    /** § 9 Abs. 2: Q = kWh per m² living area and year, when neither heat nor volume is measured. */
+    val areaKwhPerM2: BigDecimal,
+    /** Net calorific value per unit (l, kg, m³) of each energy source, § 9 Abs. 3. */
+    val netCalorificValues: Map<String, BigDecimal>,
+    /** kWh by gross calorific value (Brennwert) ÷ this = kWh by net calorific value (Heizwert). */
+    val grossToNetDivisor: BigDecimal,
+)
 
 public sealed interface Passability {
     public data object Passable : Passability
@@ -114,6 +170,8 @@ public data class Co2Split(
     val emissionsPerM2: BigDecimal? = null,
     /** Step of the 10-step model, or null for other models. */
     val step: Int? = null,
+    /** The half-and-half split might apply, but the heating's installation date is missing (BR-08). */
+    val installationDateMissing: Boolean = false,
 )
 
 /** Picks the rule set for a period by its end date. */

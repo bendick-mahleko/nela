@@ -1,4 +1,4 @@
-ruleSet 2027.1.0, engine 0.1.0
+ruleSet 2027.1.0, engine 1.1.0
 statement T1 unit W1 2027-01-01..2027-12-31 (365 days) [Mieter T1]
   line C11 WASSERVERSORGUNG 'Wasser' item 1000.00 key CONSUMPTION 40×null = 40 of 150 (null) -> 266.67
   line C9 STRASSENREINIGUNG_MUELL 'Müllabfuhr' item 961.60 key OCCUPANTS 2×365 = 730 of 2404 (null) -> 292.00

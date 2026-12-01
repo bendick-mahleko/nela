@@ -11,7 +11,7 @@ NELA runs beside ERIKA on the same servers, with its own database, bucket and cr
 | API contract | `api/openapi.yaml` | Source of truth for server interfaces and the TypeScript client |
 | Infrastructure | `infra/` | Local stack, Dockerfiles, staging on ERIKA's server |
 
-- Build plan: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md)
+- Build plan: kept outside the repository
 - Local setup: [docs/dev-setup.md](docs/dev-setup.md)
 - Decisions: [docs/adr/](docs/adr/)
 - Staging: [docs/ops/staging.md](docs/ops/staging.md)

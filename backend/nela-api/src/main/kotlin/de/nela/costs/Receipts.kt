@@ -430,3 +430,48 @@ class ReceiptRepository(
             prefill = rs.getString("parsed")?.let { json.readValue(it, ReceiptPrefill::class.java) },
         )
 }
+
+/** A stored receipt file behind a cost line (OD-06). */
+data class CostReceipt(
+    val costId: UUID,
+    val category: de.nela.calc.model.CostCategory,
+    val description: String,
+    val amount: BigDecimal,
+    val fileName: String,
+    val mediaType: String,
+    val storageKey: String,
+)
+
+/**
+ * Published interface for the statements module (OD-06, receipt inspection): the clean, stored receipt
+ * files of the given costs. Costs without a receipt, or whose receipt was rejected, aren't returned.
+ */
+@Service
+class CostReceipts(
+    private val jdbc: JdbcClient,
+) {
+    fun of(costIds: Collection<UUID>): List<CostReceipt> {
+        if (costIds.isEmpty()) return emptyList()
+        return jdbc
+            .sql(
+                """
+                SELECT c.id, c.category, c.description, c.amount, r.file_name, r.media_type, r.storage_key
+                  FROM cost c JOIN receipt r ON r.id = c.receipt_id
+                 WHERE c.id IN (:ids) AND r.state = 'READY' AND r.storage_key IS NOT NULL
+                 ORDER BY c.category, c.description, c.id
+                """.trimIndent(),
+            ).param("ids", costIds)
+            .query { rs, _ ->
+                CostReceipt(
+                    rs.getObject("id", UUID::class.java),
+                    de.nela.calc.model.CostCategory
+                        .valueOf(rs.getString("category")),
+                    rs.getString("description"),
+                    rs.getBigDecimal("amount"),
+                    rs.getString("file_name"),
+                    rs.getString("media_type"),
+                    rs.getString("storage_key"),
+                )
+            }.list()
+    }
+}

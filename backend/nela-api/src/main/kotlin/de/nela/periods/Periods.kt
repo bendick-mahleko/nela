@@ -3,6 +3,7 @@ package de.nela.periods
 import de.nela.calc.deadlines.Deadlines
 import de.nela.calc.rules.NelaRuleSets
 import de.nela.calc.rules.NoRuleSetException
+import de.nela.calc.rules.RuleFeature
 import de.nela.calc.rules.RuleSet
 import de.nela.calc.time.DateRange
 import de.nela.costs.PeriodInfo
@@ -40,6 +41,8 @@ data class PeriodSettings(
     val co2Cost: BigDecimal?,
     val co2EmissionsKg: BigDecimal?,
     val surchargePercent: BigDecimal,
+    /** HeizkostenV split for buildings without a metering service (CA-05), or null. */
+    val heatingCostSplit: de.nela.calc.model.HeatingCostSplit? = null,
 )
 
 data class PeriodRow(
@@ -117,9 +120,20 @@ class PeriodsService(
                 .filter { it.key != null }
                 .associate { cost ->
                     val key = cost.key!!
-                    cost.category.name to KeyDefault(key.type.name, (key as? de.nela.calc.model.AllocationKey.Custom)?.name)
+                    val name =
+                        when (key) {
+                            is de.nela.calc.model.AllocationKey.Custom -> key.name
+                            is de.nela.calc.model.AllocationKey.Meters -> key.meterType.name
+                            else -> null
+                        }
+                    cost.category.name to KeyDefault(key.type.name, name)
                 }.toSortedMap()
         repository.carryOver(id, defaults, previous.heatingProvider)
+        // CE-07: fixed yearly costs as drafts; the HeizkostenV split settings stay as they were (CA-05).
+        costs.carryOver(periodId, id, NelaPrincipal.current().accountId, months)
+        if (previous.settings.heatingCostSplit != null && RuleFeature.HEATING_COST_SPLIT in get(id).ruleSet.features) {
+            repository.saveHeatingCostSplit(id, previous.settings.heatingCostSplit)
+        }
         return id
     }
 
@@ -178,6 +192,22 @@ class PeriodsService(
         }
         if (settings.surchargePercent > period.ruleSet.maxSurchargePercent) {
             invalid("SURCHARGE_OUT_OF_RANGE", "The surcharge can be at most ${period.ruleSet.maxSurchargePercent.toPlainString()} %.")
+        }
+        settings.heatingCostSplit?.let { split ->
+            val rules = period.ruleSet.heatingCostSplit
+            if (rules == null || RuleFeature.HEATING_COST_SPLIT !in period.ruleSet.features) {
+                invalid("HEATING_SPLIT_NOT_AVAILABLE", "The HeizkostenV split is available for periods ending in 2028 or later.")
+            }
+            val range = rules.minConsumptionPercent..rules.maxConsumptionPercent
+            if (split.heatingByConsumptionPercent !in range || split.hotWaterByConsumptionPercent !in range) {
+                invalid(
+                    "HEATING_SPLIT_PERCENT_INVALID",
+                    "The share by consumption must be between 50 and 70 percent (§§ 7, 8 HeizkostenV).",
+                )
+            }
+            if (split.heatingMeterType !in setOf(de.nela.calc.model.MeterType.HEAT, de.nela.calc.model.MeterType.HEAT_COST_ALLOCATOR)) {
+                invalid("HEATING_SPLIT_METER_TYPE_INVALID", "Heating is measured with heat meters or heat cost allocators.")
+            }
         }
         if (!repository.updateSettings(id, version, settings)) throw Etags.conflict()
         publish(PeriodChanged(NelaPrincipal.current().accountId, NelaPrincipal.current().userId, id, "settings"))
@@ -272,7 +302,8 @@ class PeriodRepository(
         jdbc
             .sql(
                 """
-                UPDATE period SET co2_cost = :co2, co2_emissions_kg = :kg, surcharge_percent = :surcharge, version = version + 1
+                UPDATE period SET co2_cost = :co2, co2_emissions_kg = :kg, surcharge_percent = :surcharge,
+                       heating_cost_split = CAST(:split AS jsonb), version = version + 1
                  WHERE id = :id AND version = :version AND state = 'DRAFT'
                 """.trimIndent(),
             ).param("id", id)
@@ -280,7 +311,49 @@ class PeriodRepository(
             .param("co2", s.co2Cost)
             .param("kg", s.co2EmissionsKg)
             .param("surcharge", s.surchargePercent)
+            .param("split", s.heatingCostSplit?.let(::splitJson))
             .update() == 1
+
+    /** Carries the HeizkostenV settings into the next period (CA-05). */
+    fun saveHeatingCostSplit(
+        id: UUID,
+        split: de.nela.calc.model.HeatingCostSplit,
+    ) {
+        jdbc
+            .sql("UPDATE period SET heating_cost_split = CAST(:split AS jsonb) WHERE id = :id")
+            .param("id", id)
+            .param("split", splitJson(split))
+            .update()
+    }
+
+    private fun splitJson(s: de.nela.calc.model.HeatingCostSplit): String =
+        json.writeValueAsString(
+            buildMap {
+                put("heatingByConsumptionPercent", s.heatingByConsumptionPercent.toPlainString())
+                put("hotWaterByConsumptionPercent", s.hotWaterByConsumptionPercent.toPlainString())
+                put("heatingMeterType", s.heatingMeterType.name)
+                s.hotWaterMethod?.let { put("hotWaterMethod", it.name) }
+                s.hotWaterTemperature?.let { put("hotWaterTemperature", it.toPlainString()) }
+                s.fuelQuantity?.let { put("fuelQuantity", it.toPlainString()) }
+                s.fuelUnit?.let { put("fuelUnit", it.name) }
+            },
+        )
+
+    private fun split(text: String?): de.nela.calc.model.HeatingCostSplit? =
+        text?.let { json.readTree(it) }?.let { n ->
+            fun opt(f: String) = n.path(f).takeIf { !it.isMissingNode && !it.isNull }?.asString()
+            de.nela.calc.model.HeatingCostSplit(
+                heatingByConsumptionPercent = BigDecimal(n.path("heatingByConsumptionPercent").asString()),
+                hotWaterByConsumptionPercent = BigDecimal(n.path("hotWaterByConsumptionPercent").asString()),
+                heatingMeterType =
+                    de.nela.calc.model.MeterType
+                        .valueOf(n.path("heatingMeterType").asString()),
+                hotWaterMethod = opt("hotWaterMethod")?.let(de.nela.calc.model.HotWaterMethod::valueOf),
+                hotWaterTemperature = opt("hotWaterTemperature")?.let(::BigDecimal),
+                fuelQuantity = opt("fuelQuantity")?.let(::BigDecimal),
+                fuelUnit = opt("fuelUnit")?.let(de.nela.calc.model.FuelUnit::valueOf),
+            )
+        }
 
     /** Bumps the version (optimistic lock) when the heating results are replaced. */
     fun touchHeating(
@@ -363,6 +436,7 @@ class PeriodRepository(
                     rs.getBigDecimal("co2_cost"),
                     rs.getBigDecimal("co2_emissions_kg"),
                     rs.getBigDecimal("surcharge_percent"),
+                    split(rs.getString("heating_cost_split")),
                 ),
             heatingProvider = rs.getString("heating_provider"),
             acknowledged = acknowledged,

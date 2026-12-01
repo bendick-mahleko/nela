@@ -25,7 +25,7 @@ class LetterTemplates private constructor(
     fun has(key: String): Boolean = key in texts
 
     companion object {
-        private val versions = listOf("2027.1")
+        private val versions = listOf("2027.1", "2028.1")
         private val loaded: Map<String, LetterTemplates> = versions.associateWith(::load)
 
         val CURRENT: LetterTemplates = loaded.getValue(versions.last())

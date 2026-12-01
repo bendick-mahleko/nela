@@ -30,11 +30,28 @@ CO2_PRICED = {"ERDGAS", "HEIZOEL", "FLUESSIGGAS", "FERNWAERME", "KOHLE"}
 # VDI 2067 degree days in per mille per month (June to August together 40), for § 9b HeizkostenV.
 DEGREE_DAYS = [F(170), F(150), F(130), F(80), F(40), F(40, 3), F(40, 3), F(40, 3), F(30), F(80), F(120), F(160)]
 
+# HeizkostenV (CA-05), typed in from the regulation:
+# § 7 Abs. 1 / § 8 Abs. 1: 50 to 70 % by consumption, the rest by living area.
+# § 9 Abs. 2: Q = 2,5 kWh/(m³·K) × V × (tw − 10 °C); without volume Q = 32 kWh/m² × living area (per year).
+# § 9 Abs. 3: net calorific values Heizöl 10 kWh/l, Erdgas 10 kWh/m³, Flüssiggas 13 kWh/kg; gross ÷ 1,11 = net.
+HKV_MIN, HKV_MAX = F(50), F(70)
+HKV_FACTOR, HKV_BASE_TEMP, HKV_AREA_KWH = F(5, 2), F(10), F(32)
+HKV_NET_VALUE = {"HEIZOEL": F(10), "ERDGAS": F(10), "FLUESSIGGAS": F(13)}
+HKV_GROSS_TO_NET = F(111, 100)
+
+# CO2KostAufG as amended on 23 Jul 2026 (BR-08): half and half for gas, oil and LPG heating installed
+# on or after the amendment, from 1 Jan 2028; periods across that day by days. PROVISIONAL until the
+# lawyer answers docs/legal/frage-co2-5050.md (questions 1, 3, 4).
+HALF_FROM = date(2028, 1, 1)
+HALF_INSTALLED_FROM = date(2026, 7, 23)
+HALF_SOURCES = {"ERDGAS", "HEIZOEL", "FLUESSIGGAS"}
+
 RULES = {
-    # rule set id: (uses CO2 steps, splits heating by degree days)
-    "2026": (True, True),
-    "2027": (True, True),
-    "test": (False, False),
+    # rule set id: (uses CO2 steps, splits heating by degree days, meters + HeizkostenV split + half CO2 split)
+    "2026": (True, True, False),
+    "2027": (True, True, False),
+    "2028": (True, True, True),
+    "test": (False, False, True),
 }
 
 
@@ -96,10 +113,11 @@ def money(x):
 
 def calculate(case):
     inp = case["input"]
-    co2_rules, degree_days = RULES[case.get("rules", "2027")]
+    co2_rules, degree_days, stage13 = RULES[case.get("rules", "2027")]
     period = (d(inp["period"][0]), d(inp["period"][1]))
     pdays = days(*period)
     units = {u["id"]: u for u in inp["units"]}
+    area_total = dec(inp["property"]["totalLivingArea"])
     lines_out = []  # spreadsheet rows: (party, item, amount, numerator, denominator, expected)
 
     # Occupancy timeline: tenancies sorted by start and id per unit, overlaps clipped, gaps = vacancy.
@@ -132,6 +150,61 @@ def calculate(case):
     stm = {p["t"]["id"]: {"lines": {}, "labour": {}, "h": F(0), "w": F(0), "relief": F(0)} for p in tparties}
     ll = {"total": F(0), "vac": F(0), "np": F(0), "na": F(0), "un": F(0), "co2": F(0)}
     heating_input = inp.get("heating")
+    split = inp.get("heatingCostSplit") if stage13 and not heating_input else None
+    pool = []  # (cost, passable, labour) of heating costs for the HeizkostenV split
+    meters = inp.get("meters", [])
+
+    def pname(p):
+        return p["t"]["id"] if p["kind"] == "T" else "vacancy:" + p["unit"]
+
+    def reading(m, boundary):
+        by_date = {d(r[0]): dec(r[1]) for r in m["readings"]}
+        for day in (boundary - timedelta(days=1), boundary):
+            if day in by_date:
+                return day, by_date[day]
+        return None
+
+    meter_cache = {}
+
+    def unit_consumption(mtype):
+        """PT-05: consumption per party from the unit meters of mtype, 4 decimals."""
+        if mtype in meter_cache:
+            return meter_cache[mtype]
+        out = {}
+        for uid in sorted(units):
+            slices = sorted(((p, r) for p in ordered if p["unit"] == uid for r in p["ranges"]), key=lambda x: x[1][0])
+            if not slices:
+                continue
+            totals = {pname(p): F(0) for p, _ in slices}
+            for m in sorted((m for m in meters if m.get("unit") == uid and m["type"] == mtype), key=lambda m: m["id"]):
+                bounds = [period[0]] + [r[0] for _, r in slices[1:]] + [period[1] + timedelta(days=1)]
+                values = [reading(m, b) for b in bounds]
+                if values[0] is None or values[-1] is None:
+                    continue  # blocker METER_READING_MISSING: the meter counts nothing
+                avail = [i for i, v in enumerate(values) if v is not None]
+                for a, b in zip(avail, avail[1:]):
+                    diff = values[b][1] - values[a][1]
+                    if diff < 0:
+                        diff = F(0)  # blocker METER_READING_DECREASING
+                    seg = slices[a:b]
+                    seg_days = sum(days(*r) for _, r in seg)
+                    for p, r in seg:
+                        totals[pname(p)] += diff * days(*r) / seg_days
+            for k, v in totals.items():
+                out[k] = half_up(v, 4)
+        meter_cache[mtype] = out
+        return out
+
+    def building_consumption(mtype):
+        ms = [m for m in meters if m.get("unit") is None and m["type"] == mtype]
+        if not ms:
+            return None
+        total = F(0)
+        for m in ms:
+            a, b = reading(m, period[0]), reading(m, period[1] + timedelta(days=1))
+            if a and b:
+                total += max(b[1] - a[1], F(0))
+        return total
 
     for c in sorted(inp["costs"], key=lambda c: c["id"]):
         amount = dec(c["amount"])
@@ -155,6 +228,9 @@ def calculate(case):
             continue
         ll["np"] += cents(amount - passable)
         key = c.get("key")
+        if split and cat in HEATING_CATEGORIES:
+            pool.append((c, passable, labour))
+            continue
         if (cat in HEATING_CATEGORIES and heating_input) or key is None:
             ll["un"] += cents(passable)
             continue
@@ -165,6 +241,9 @@ def calculate(case):
             if ktype == "CONSUMPTION":
                 name = p["t"]["id"] if p["kind"] == "T" else "vacancy:" + p["unit"]
                 units_of[idx] = (dec(key["values"].get(name, "0")), False)
+                continue
+            if ktype == "METER":
+                units_of[idx] = (unit_consumption(key["meterType"]).get(pname(p), F(0)), False)
                 continue
             if ktype == "LIVING_AREA":
                 v = dec(unit["livingArea"])
@@ -242,10 +321,75 @@ def calculate(case):
                     ll["vac"] += hp + wp
                     vac_heating += hp + wp
 
+    # HeizkostenV split (CA-05) for buildings without a metering service.
+    if split and pool:
+        def clamp(x):
+            return min(max(dec(x), HKV_MIN), HKV_MAX)
+
+        ph, pw = clamp(split["heating"]), clamp(split["hotWater"])
+        by_cat = {k: sum((pa for c, pa, _ in pool if c["category"] == k), F(0)) for k in HEATING_CATEGORIES}
+        combined = by_cat["HEIZUNG_UND_WARMWASSER"]
+        hot_from_combined = F(0)
+        if combined > 0:
+            method, share = split.get("hotWaterMethod"), F(0)
+            tw = split.get("hotWaterTemperature")
+            if method and not (method == "VOLUME" and tw is None):
+                if method == "MEASURED":
+                    q = building_consumption("HOT_WATER_HEAT") or F(0)
+                elif method == "VOLUME":
+                    v = building_consumption("HOT_WATER")
+                    if v is None:
+                        v = sum(unit_consumption("HOT_WATER").values(), F(0))
+                    q = HKV_FACTOR * v * (dec(tw) - HKV_BASE_TEMP)
+                else:
+                    twelve = period[0].replace(year=period[0].year + 1) - timedelta(days=1) == period[1]
+                    q = HKV_AREA_KWH * area_total * (1 if twelve else F(pdays, 365))
+                qty, unit = split.get("fuelQuantity"), split.get("fuelUnit")
+                energy = None
+                if qty is not None and unit == "KWH_NET":
+                    energy = dec(qty)
+                elif qty is not None and unit == "KWH_GROSS":
+                    energy = dec(qty) / HKV_GROSS_TO_NET
+                elif qty is not None and unit == "SOURCE_UNIT" and inp["property"].get("energySource") in HKV_NET_VALUE:
+                    energy = dec(qty) * HKV_NET_VALUE[inp["property"]["energySource"]]
+                if energy and energy > 0:
+                    share = min(q / energy, F(1))
+            hot_from_combined = half_up(combined * share, 4)
+        H = by_cat["HEIZUNG"] + combined - hot_from_combined
+        W = by_cat["WARMWASSER"] + hot_from_combined
+
+        def fractions(total, percent, mtype):
+            cons = unit_consumption(mtype) if total > 0 else {}
+            ctot = sum((cons.get(pname(p), F(0)) for p in ordered), F(0))
+            atot = sum((dec(units[p["unit"]]["livingArea"]) * p["days"] for p in ordered), F(0))
+            p_ = percent / 100 if (total == 0 or ctot > 0) else F(0)
+            return {pname(p): (p_ * cons.get(pname(p), F(0)) / ctot if ctot > 0 else F(0))
+                    + (1 - p_) * dec(units[p["unit"]]["livingArea"]) * p["days"] / atot for p in ordered}
+
+        fh, fw = fractions(H, ph, split.get("heatingMeterType", "HEAT")), fractions(W, pw, "HOT_WATER")
+        for p in ordered:
+            n = pname(p)
+            hp, wp = cents(H * fh[n]), cents(W * fw[n])
+            party = p["t"]["id"] if p["kind"] == "T" else "Leerstand " + p["unit"]
+            lines_out.append((party, "Heizung (HeizkostenV)", H, fh[n].numerator, fh[n].denominator, hp))
+            lines_out.append((party, "Warmwasser (HeizkostenV)", W, fw[n].numerator, fw[n].denominator, wp))
+            if p["kind"] == "T":
+                s = stm[p["t"]["id"]]
+                s["h"] += hp
+                s["w"] += wp
+                if H + W > 0:
+                    frac = (H * fh[n] + W * fw[n]) / (H + W)
+                    for c, _, lab in pool:
+                        if lab > 0 and c.get("labourType"):
+                            s["labour"][c["id"]] = cents(lab * frac)
+            else:
+                ll["vac"] += hp + wp
+                vac_heating += hp + wp
+
     # CO2 split (CA-06): 10-step model on kg/m²/a, landlord part relieves tenants by heating costs.
     co2_info = None
     co2 = inp.get("co2")
-    area = dec(inp["property"]["totalLivingArea"])
+    area = area_total
     if co2_rules and co2 and area > 0:
         heat_total = vac_heating + sum(s["h"] + s["w"] for s in stm.values())
         if heat_total > 0:
@@ -253,6 +397,15 @@ def calculate(case):
             kg = dec(co2["emissionsKg"]) * (1 if twelve else F(365, pdays)) / area
             step = next(i + 1 for i, (lo, hi, _) in enumerate(CO2_STEPS) if kg >= lo and (hi is None or kg < hi))
             frac = CO2_STEPS[step - 1][2]
+            installed = inp["property"].get("heatingInstalledOn")
+            if (stage13 and case.get("rules") == "2028" and inp["property"].get("energySource") in HALF_SOURCES
+                    and installed and d(installed) >= HALF_INSTALLED_FROM and period[1] >= HALF_FROM):
+                half_days = days(max(period[0], HALF_FROM), period[1])
+                step_days = pdays - half_days
+                if step_days == 0:
+                    frac, step = F(1, 2), None  # no step model in this period
+                else:
+                    frac = half_up((frac * step_days + F(1, 2) * half_days) / pdays, 10)
             landlord_part = dec(co2["co2Cost"]) * frac
             co2_info = (step, frac, kg)
             for tid in sorted(stm):

@@ -116,10 +116,23 @@ internal class CostsController(
                                 .valueOf(it.type.value),
                         name = it.name,
                         values = it.propertyValues?.mapValues { v -> BigDecimal(v.value) },
+                        meterType =
+                            it.meterType?.let { m ->
+                                de.nela.calc.model.MeterType
+                                    .valueOf(m.value)
+                            },
                     )
                 },
             receiptId = receiptId,
         )
+
+    override fun confirmCost(
+        ifMatch: String,
+        costId: UUID,
+    ): ResponseEntity<Cost> {
+        val view = costs.confirm(costId, Etags.required(ifMatch))
+        return ResponseEntity.ok().eTag(Etags.of(view.row.version)).body(view.api())
+    }
 
     private fun CostView.api(): Cost {
         val d = row.data
@@ -135,6 +148,11 @@ internal class CostsController(
                         type = KeyType.forValue(it.type.name),
                         name = it.name,
                         propertyValues = it.values?.mapValues { v -> v.value.stripTrailingZeros().toPlainString() },
+                        meterType =
+                            it.meterType?.let { m ->
+                                de.nela.contract.model.MeterType
+                                    .forValue(m.name)
+                            },
                     )
                 },
             id = row.id,
@@ -142,6 +160,7 @@ internal class CostsController(
             source = CostSource.forValue(row.source),
             version = row.version,
             hints = hints.map { CostHint(it.code, it.rule, it.message) },
+            draft = row.draft,
             supplier = d.supplier,
             costDate = d.costDate,
             labourType = d.labourType?.let { LabourType.forValue(it.name) },

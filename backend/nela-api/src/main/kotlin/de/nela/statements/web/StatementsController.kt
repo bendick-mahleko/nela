@@ -40,6 +40,7 @@ import java.util.UUID
 @RestController
 @Profile(RuntimeInstance.PROFILE_API)
 internal class StatementsController(
+    private val receiptPacks: de.nela.statements.ReceiptPackService,
     private val statements: StatementsService,
     private val settings: StatementSettingsService,
     private val deliveries: DeliveryService,
@@ -140,6 +141,29 @@ internal class StatementsController(
         documentId: UUID,
     ): ResponseEntity<Problem> =
         ResponseEntity.status(HttpStatus.SEE_OTHER).location(URI.create(statements.downloadUrl(versionId, documentId))).build()
+
+    override fun downloadReceiptPack(
+        versionId: UUID,
+        tenantStatementId: UUID,
+    ): ResponseEntity<org.springframework.core.io.Resource> {
+        val pack = receiptPacks.build(versionId, tenantStatementId)
+        return ResponseEntity
+            .ok()
+            .contentType(
+                org.springframework.http.MediaType
+                    .parseMediaType("application/zip"),
+            ).header(
+                org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                org.springframework.http.ContentDisposition
+                    .attachment()
+                    .filename(pack.fileName, Charsets.UTF_8)
+                    .build()
+                    .toString(),
+            ).body(
+                org.springframework.core.io
+                    .ByteArrayResource(pack.bytes),
+            )
+    }
 
     override fun deliverStatement(
         idempotencyKey: String,

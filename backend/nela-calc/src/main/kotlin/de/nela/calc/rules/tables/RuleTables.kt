@@ -57,6 +57,12 @@ internal class Table(
 
     fun keys(): Set<String> = values.keys
 
+    fun has(key: String): Boolean = values[key] != null
+
+    @Suppress("UNCHECKED_CAST")
+    fun stringList(key: String): List<String> =
+        (values[key] as? List<Any?> ?: fail(key, "array")).mapIndexed { i, v -> v as? String ?: fail("$key[$i]", "string") }
+
     private fun fail(
         key: String,
         type: String,

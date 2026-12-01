@@ -229,7 +229,7 @@ class ReproducibilityCheck(
                     checked++
                     val same =
                         try {
-                            Recalculation.resultHash(v.inputJson, v.ruleSetVersion) == v.resultHash
+                            Recalculation.resultHash(v.inputJson, v.ruleSetVersion, v.engineVersion) == v.resultHash
                         } catch (
                             @Suppress("TooGenericExceptionCaught") e: RuntimeException,
                         ) {
