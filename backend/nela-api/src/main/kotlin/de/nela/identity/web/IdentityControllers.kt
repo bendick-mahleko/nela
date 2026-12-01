@@ -7,7 +7,10 @@ import de.nela.contract.api.AccountApi
 import de.nela.contract.api.AuthApi
 import de.nela.contract.api.MeApi
 import de.nela.contract.model.Account
+import de.nela.contract.model.AccountExport
 import de.nela.contract.model.AccountUpdate
+import de.nela.contract.model.ClosureRequest
+import de.nela.contract.model.ExportState
 import de.nela.contract.model.Invitation
 import de.nela.contract.model.InvitationPreview
 import de.nela.contract.model.InvitationRequest
@@ -17,6 +20,7 @@ import de.nela.contract.model.Member
 import de.nela.contract.model.PasswordConfirmation
 import de.nela.contract.model.PasswordResetConfirm
 import de.nela.contract.model.PasswordResetRequest
+import de.nela.contract.model.Problem
 import de.nela.contract.model.RecoveryCodes
 import de.nela.contract.model.Role
 import de.nela.contract.model.SecondFactorRequest
@@ -263,10 +267,43 @@ internal class AccountController(
     private val idempotency: Idempotency,
     private val sessions: SessionManager,
     private val sessionView: SessionView,
+    private val exports: de.nela.platform.export.ExportService,
 ) : AccountApi {
+    override fun requestAccountClosure(closureRequest: ClosureRequest): ResponseEntity<Account> {
+        val account = accounts.requestClosure(NelaPrincipal.current(), closureRequest.confirmation)
+        return ResponseEntity.ok().eTag(Etags.of(account.version)).body(account.api())
+    }
+
+    override fun withdrawAccountClosure(): ResponseEntity<Account> {
+        val account = accounts.withdrawClosure(NelaPrincipal.current())
+        return ResponseEntity.ok().eTag(Etags.of(account.version)).body(account.api())
+    }
+
+    override fun listExports(): ResponseEntity<List<AccountExport>> = ResponseEntity.ok(exports.list().map { it.api() })
+
+    override fun requestExport(idempotencyKey: String): ResponseEntity<AccountExport> {
+        val id = idempotency.once(NelaPrincipal.current().accountId, idempotencyKey, "requestExport") { exports.request() }
+        return ResponseEntity.status(HttpStatus.CREATED).body(exports.get(id.resourceId).api())
+    }
+
+    override fun downloadExport(exportId: UUID): ResponseEntity<Problem> =
+        ResponseEntity.status(HttpStatus.SEE_OTHER).location(java.net.URI.create(exports.downloadUrl(exportId))).build()
+
+    private fun de.nela.platform.export.ExportRow.api() =
+        AccountExport(
+            id = id,
+            state = ExportState.forValue(state.name),
+            requestedAt = requestedAt,
+            readyAt = readyAt,
+            expiresAt = expiresAt,
+            propertySize = size,
+        )
+
+    private fun de.nela.identity.AccountRow.api() = Account(id, name, version, deletionDueAt?.atOffset(ZoneOffset.UTC))
+
     override fun getAccount(): ResponseEntity<Account> {
         val account = accounts.account(NelaPrincipal.current())
-        return ResponseEntity.ok().eTag(Etags.of(account.version)).body(Account(account.id, account.name, account.version))
+        return ResponseEntity.ok().eTag(Etags.of(account.version)).body(account.api())
     }
 
     override fun updateAccount(
@@ -274,7 +311,7 @@ internal class AccountController(
         accountUpdate: AccountUpdate,
     ): ResponseEntity<Account> {
         val account = accounts.rename(NelaPrincipal.current(), accountUpdate.name, Etags.required(ifMatch))
-        return ResponseEntity.ok().eTag(Etags.of(account.version)).body(Account(account.id, account.name, account.version))
+        return ResponseEntity.ok().eTag(Etags.of(account.version)).body(account.api())
     }
 
     override fun listMembers(): ResponseEntity<List<Member>> =

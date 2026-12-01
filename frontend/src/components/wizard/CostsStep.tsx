@@ -495,7 +495,17 @@ function CostCard({
         label={t("category")}
         hint={selected?.explanation ?? t("categoryHint")}
         value={draft.category}
-        onChange={(e) => set("category", e.target.value as CostCategory)}
+        onChange={(e) => {
+          const category = e.target.value as CostCategory;
+          const suggested = initial ? undefined : period.keyDefaults?.[category];
+          setDraft((d) => ({
+            ...d,
+            category,
+            ...(suggested && suggested.type !== "CONSUMPTION"
+              ? { keyType: suggested.type, keyName: suggested.name ?? "" }
+              : {}),
+          }));
+        }}
         required
       >
         <option value="">{t("choose")}</option>

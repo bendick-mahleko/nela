@@ -264,6 +264,19 @@ function TenancyCard({
     onDeleted();
   }
 
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  const ended = !!initial?.endDate && initial.endDate < today && draft.names !== "Ehemalige Mieter";
+  const [anonymiseError, setAnonymiseError] = useState<string | null>(null);
+  async function anonymise() {
+    if (!id.current) return;
+    const { data, error } = await browserApi.POST("/tenancies/{tenancyId}/anonymise", {
+      params: { path: { tenancyId: id.current } },
+    });
+    if (error || !data) return setAnonymiseError(t("anonymiseError"));
+    etag.current = `"${data.version}"`;
+    setDraft((d) => ({ ...d, names: data.tenantNames.join(", "), address: "", email: "" }));
+  }
+
   return (
     <fieldset className="space-y-4 rounded border border-slate-300 p-4" onBlur={flush}>
       <legend className="px-1 font-semibold">{t("tenancyLabel", { number })}</legend>
@@ -390,10 +403,18 @@ function TenancyCard({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SaveStatus state={state} />
-        <button type="button" onClick={remove} className="text-red-800 underline">
-          {t("delete")}
-        </button>
+        <div className="flex flex-wrap gap-4">
+          {ended && (
+            <button type="button" onClick={() => void anonymise()} className="text-brand-700 underline">
+              {t("anonymise")}
+            </button>
+          )}
+          <button type="button" onClick={remove} className="text-red-800 underline">
+            {t("delete")}
+          </button>
+        </div>
       </div>
+      {anonymiseError && <p className="text-sm text-red-800">{anonymiseError}</p>}
     </fieldset>
   );
 }

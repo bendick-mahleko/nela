@@ -129,6 +129,23 @@ data class MemberRemoved(
     override val details get() = mapOf("user" to userId.toString())
 }
 
+/** AC-03: the owner closed the account; all data is deleted at [deletionDueAt] unless withdrawn. */
+data class AccountClosureRequested(
+    override val accountId: UUID,
+    override val actorId: UUID,
+    val deletionDueAt: Instant,
+) : AuditableEvent {
+    override val action = "identity.account.closure-requested"
+    override val details get() = mapOf("deletionDueAt" to deletionDueAt.toString())
+}
+
+data class AccountClosureWithdrawn(
+    override val accountId: UUID,
+    override val actorId: UUID,
+) : AuditableEvent {
+    override val action = "identity.account.closure-withdrawn"
+}
+
 data class AccountRenamed(
     override val accountId: UUID,
     override val actorId: UUID,
@@ -490,7 +507,12 @@ internal class AccountService(
     private val events: ApplicationEventPublisher,
     private val sessions: SessionStore,
     private val props: IdentityProperties,
+    private val clock: java.time.Clock,
 ) {
+    companion object {
+        const val CLOSURE_GRACE_DAYS = 30L
+    }
+
     fun account(principal: NelaPrincipal): AccountRow =
         accounts.find(principal.accountId) ?: throw de.nela.platform.web
             .notFound("ACCOUNT")
@@ -507,6 +529,43 @@ internal class AccountService(
     }
 
     fun members(principal: NelaPrincipal): List<MembershipRow> = accounts.membersOf(principal.accountId)
+
+    /**
+     * AC-03: the owner closes the account by typing its name again. Everything is deleted 30 days
+     * later, so there is time for the export (and to change one's mind).
+     */
+    fun requestClosure(
+        principal: NelaPrincipal,
+        confirmation: String,
+    ): AccountRow {
+        val account = account(principal)
+        if (!confirmation.trim().equals(account.name.trim(), ignoreCase = true)) {
+            throw de.nela.platform.web.NelaException(
+                "CLOSURE_CONFIRMATION_MISMATCH",
+                org.springframework.http.HttpStatus.BAD_REQUEST,
+                "Type the account name to confirm.",
+            )
+        }
+        val due = clock.instant().plus(java.time.Duration.ofDays(CLOSURE_GRACE_DAYS))
+        accounts.setDeletionDue(principal.accountId, due)
+        val day =
+            java.time.format.DateTimeFormatter
+                .ofPattern("dd.MM.yyyy")
+                .format(due.atZone(java.time.ZoneId.of("Europe/Berlin")))
+        accounts.membersOf(principal.accountId).filter { it.role == AccountRole.OWNER }.forEach {
+            outbox.send(mails.closure(it.email, it.displayName, account.name, day))
+        }
+        events.publishEvent(AccountClosureRequested(principal.accountId, principal.userId, due))
+        return account(principal)
+    }
+
+    fun withdrawClosure(principal: NelaPrincipal): AccountRow {
+        if (account(principal).deletionDueAt != null) {
+            accounts.setDeletionDue(principal.accountId, null)
+            events.publishEvent(AccountClosureWithdrawn(principal.accountId, principal.userId))
+        }
+        return account(principal)
+    }
 
     fun invite(
         principal: NelaPrincipal,

@@ -134,7 +134,26 @@
     "remove": "Entfernen",
     "roleOWNER": "Inhaber",
     "roleHELPER": "Helfer",
-    "helperNote": "Sie sind als Helfer in diesem Konto. Helfer verwaltet der Kontoinhaber."
+    "helperNote": "Sie sind als Helfer in diesem Konto. Helfer verwaltet der Kontoinhaber.",
+    "exportTitle": "Ihre Daten exportieren",
+    "exportHelp": "NELA stellt alle Daten Ihres Kontos als ZIP-Datei zusammen: Objekte, Mieter, Kosten, Belege und alle Abrechnungen als PDF. Der Link ist eine Woche gültig.",
+    "exportStart": "Export erstellen",
+    "exportError": "Der Export konnte nicht gestartet werden.",
+    "exportReady": "Export vom {date} herunterladen (gültig bis {until})",
+    "exportState": {
+      "PENDING": "Export vom {date} wird erstellt …",
+      "FAILED": "Export vom {date} ist fehlgeschlagen.",
+      "EXPIRED": "Export vom {date} ist abgelaufen.",
+      "READY": "Export vom {date}"
+    },
+    "closureTitle": "Konto kündigen",
+    "closureHelp": "Nach der Kündigung löscht NELA nach 30 Tagen alle Daten, Belege und Abrechnungen endgültig. Exportieren Sie vorher, was Sie aufbewahren müssen. Bis zur Löschung können Sie die Kündigung zurücknehmen.",
+    "closureConfirm": "Zur Bestätigung den Kontonamen eingeben: {name}",
+    "closureSubmit": "Konto kündigen",
+    "closureMismatch": "Der Name stimmt nicht mit dem Kontonamen überein.",
+    "closureError": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+    "closurePending": "Ihr Konto ist gekündigt. Am {date} werden alle Daten gelöscht.",
+    "closureWithdraw": "Kündigung zurücknehmen"
   },
   "Save": {
     "saving": "Wird gespeichert …",
@@ -235,7 +254,9 @@
     "agreedHint": "Umlegen dürfen Sie nur Kosten, die der Vertrag nennt. Entfernen Sie den Haken bei allem, was nicht vereinbart ist.",
     "delete": "Mietverhältnis löschen",
     "vacancy": "Leerstand: {from} bis {to}",
-    "vacantFrom": "Frei ab {from}"
+    "vacantFrom": "Frei ab {from}",
+    "anonymise": "Persönliche Daten entfernen",
+    "anonymiseError": "Nur der Kontoinhaber kann persönliche Daten entfernen, und nur bei beendeten Mietverhältnissen."
   },
   "Categories": {
     "GRUNDSTEUER": "Grundsteuer",
@@ -294,7 +315,9 @@
         "title": "Abschließen und versenden",
         "help": "Die fertige PDF-Abrechnung mit Anschreiben, per E-Mail oder zum Ausdrucken, innerhalb der 12-Monats-Frist."
       }
-    }
+    },
+    "deadline": "Noch {days, plural, one {# Tag} other {# Tage}}: Die Abrechnung muss Ihren Mietern bis zum {due} zugehen.",
+    "deadlinePassed": "Die Frist ist am {due} abgelaufen. Eine Nachzahlung können Sie jetzt in der Regel nicht mehr verlangen; ein Guthaben müssen Sie trotzdem abrechnen."
   },
   "Costs": {
     "noProperty": "Bitte legen Sie zuerst im Schritt „Objekt“ Ihr Haus an.",
@@ -517,7 +540,8 @@
       "SENDER_MISSING": "Bitte tragen Sie zuerst Ihren Namen und Ihre Anschrift ein.",
       "PERIOD_NOT_DRAFT": "Diese Abrechnung ist bereits abgeschlossen.",
       "FORBIDDEN": "Nur der Kontoinhaber kann die Abrechnung abschließen.",
-      "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+      "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+      "LICENCE_REQUIRED": "Zum Abschließen benötigen Sie eine Lizenz."
     },
     "versionLabel": "Fassung {number}{kind, select, CORRECTION { (korrigierte Abrechnung)} other {}} vom {date}",
     "hash": "Prüfwert (SHA-256): {hash}",
@@ -563,6 +587,22 @@
     "correction": "Korrektur beginnen",
     "correctionConfirm": "Ja, Abrechnung zur Korrektur öffnen",
     "cancel": "Abbrechen",
-    "earlierTitle": "Frühere Fassungen"
+    "earlierTitle": "Frühere Fassungen",
+    "licenceMissing": "Zum Abschließen und für die fertigen PDFs benötigen Sie eine Lizenz. Berechnen und Prüfen bleiben kostenlos.",
+    "licenceTitle": "Lizenz",
+    "licenceActive": "Ihre Lizenz ist gültig bis zum {until}. Sie verlängert sich jährlich, solange Sie nicht kündigen.",
+    "licenceOfferFlat": "Eine Jahreslizenz für alle Ihre Häuser schaltet das Abschließen und die PDFs frei.",
+    "licenceOfferPerUnit": "Die Jahreslizenz richtet sich nach der Zahl Ihrer Wohnungen (derzeit {units}).",
+    "licenceBuy": "Lizenz erwerben",
+    "licencePortal": "Rechnungen, Zahlungsart und Kündigung",
+    "licenceError": "Die Zahlungsseite konnte nicht geöffnet werden. Bitte versuchen Sie es später noch einmal.",
+    "nextTitle": "Nächstes Jahr",
+    "nextHelp": "Legen Sie den nächsten Abrechnungszeitraum an. Objekt, Wohnungen, laufende Mietverhältnisse und Vorauszahlungen bleiben erhalten; die Verteilerschlüssel dieses Jahres schlägt NELA wieder vor.",
+    "nextStart": "Nächstes Jahr starten",
+    "nextError": {
+      "NO_RULE_SET": "Für diesen Zeitraum gibt es noch kein geprüftes Regelwerk. NELA ergänzt es rechtzeitig.",
+      "PERIOD_OVERLAP": "Der nächste Zeitraum ist schon angelegt.",
+      "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+    }
   }
 }

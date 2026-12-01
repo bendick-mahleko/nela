@@ -113,6 +113,15 @@ nela:
     totp-encryption-key: ${NELA_TOTP_ENCRYPTION_KEY:}
     secure-cookies: ${NELA_SECURE_COOKIES:true}
     terms-version: ${NELA_TERMS_VERSION:2027-05}
+  # Annual licence with Stripe (Stage 8, ADR 0011). Off until the payments go live; then everything is unlocked.
+  billing:
+    enabled: ${NELA_BILLING_ENABLED:false}
+    price-model: ${NELA_PRICE_MODEL:FLAT}
+    price-flat: ${NELA_STRIPE_PRICE_FLAT:}
+    price-per-unit: ${NELA_STRIPE_PRICE_PER_UNIT:}
+    paypal: ${NELA_STRIPE_PAYPAL:false}
+    stripe-secret-key: ${NELA_STRIPE_SECRET_KEY:}
+    stripe-webhook-secret: ${NELA_STRIPE_WEBHOOK_SECRET:}
   mail:
     from: ${NELA_MAIL_FROM:NELA <no-reply@nela.local>}
     web-base-url: ${NELA_WEB_BASE_URL:http://localhost:3100}

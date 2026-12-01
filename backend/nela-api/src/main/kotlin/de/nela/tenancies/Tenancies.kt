@@ -110,6 +110,24 @@ class TenanciesService(
         publish(id, "deleted")
     }
 
+    /**
+     * AC-03 helper for the landlord's GDPR duties: removes names, address and email of an ended tenancy.
+     * Finalised statements keep theirs, as the landlord must keep them for the retention period.
+     */
+    fun anonymise(
+        id: UUID,
+        today: java.time.LocalDate,
+    ): TenancyRow {
+        val tenancy = get(id)
+        val end = tenancy.data.endDate
+        if (end == null || !end.isBefore(today)) {
+            throw NelaException("TENANCY_RUNNING", HttpStatus.CONFLICT, "Only an ended tenancy can be anonymised.")
+        }
+        repository.anonymise(id)
+        publish(id, "anonymised")
+        return get(id)
+    }
+
     private fun validate(data: TenancyData) {
         if (data.tenantNames.none { it.isNotBlank() }) invalid("TENANT_NAME_REQUIRED", "Please enter at least one tenant name.")
         if (data.endDate != null &&
@@ -264,6 +282,15 @@ class TenancyRepository(
 
     fun delete(id: UUID) {
         jdbc.sql("DELETE FROM tenancy WHERE id = :id").param("id", id).update()
+    }
+
+    fun anonymise(id: UUID) {
+        jdbc
+            .sql(
+                "UPDATE tenancy SET tenant_names = ARRAY['Ehemalige Mieter'], correspondence_address = NULL, email = NULL, " +
+                    "version = version + 1, updated_at = now() WHERE id = :id",
+            ).param("id", id)
+            .update()
     }
 
     private fun replacePrepayments(

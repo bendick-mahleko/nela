@@ -87,6 +87,9 @@ interface PropertyDirectory {
 
     /** The property's units, oldest first. */
     fun unitsOf(propertyId: UUID): List<UnitRow>
+
+    /** All rental units of the current account (the quantity of the per-unit licence, AC-02). */
+    fun unitCount(): Int
 }
 
 /** Properties and units (PT-01, PT-02). Runs in the request's tenant transaction; RLS scopes every query. */
@@ -139,6 +142,8 @@ class PropertiesService(
     override fun findProperty(propertyId: UUID): PropertyRow? = repository.find(propertyId)
 
     override fun unitsOf(propertyId: UUID): List<UnitRow> = repository.units(propertyId)
+
+    override fun unitCount(): Int = repository.unitCount()
 
     fun unit(unitId: UUID): UnitRow = repository.unit(unitId) ?: throw notFound("UNIT")
 
@@ -224,6 +229,8 @@ class PropertyRepository(
     fun deleteProperty(id: UUID) {
         jdbc.sql("DELETE FROM property WHERE id = :id").param("id", id).update()
     }
+
+    fun unitCount(): Int = jdbc.sql("SELECT count(*) FROM unit").query(Int::class.java).single()
 
     fun units(propertyId: UUID): List<UnitRow> =
         jdbc

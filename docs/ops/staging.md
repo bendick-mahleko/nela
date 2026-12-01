@@ -26,6 +26,9 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
    Since Stage 7, `NELA_MAIL_WEBHOOK_SECRET` (`openssl rand -hex 32`) enables delivery reports: the mail provider
    posts to `/api/v1/webhooks/mail` with `X-Nela-Signature: sha256=<HMAC of the body>` (ADR 0010). Leave it empty
    until the provider is set up; statements are then shown as "sent", not "delivered".
+   Since Stage 8: payments are off until `NELA_BILLING_ENABLED=true` and the Stripe settings in
+   `docs/ops/billing.md` are set. The bucket needs a lifecycle rule expiring **non-current versions** after 30
+   days, so that deleting a closed account (AC-03) removes its files completely.
 6. **GitHub.** In NELA's repository set the secrets `ERIKA_READ_TOKEN` (read-only access to ERIKA's repository, for
    invoice-core), `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS` and `STAGING_SSH_TARGET` (environment `staging`).
 

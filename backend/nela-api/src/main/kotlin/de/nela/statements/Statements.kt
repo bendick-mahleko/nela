@@ -138,8 +138,11 @@ class StatementsService(
     private val json: JsonMapper,
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
+    private val licences: de.nela.billing.Licences,
 ) {
     fun finalise(periodId: UUID): UUID {
+        // AC-02: calculating is free; finalising (and with it the final PDFs) needs a licence.
+        licences.requireLicence()
         val sender = settings.get()
         if (!sender.sender.complete) {
             throw NelaException("SENDER_MISSING", HttpStatus.CONFLICT, "Please enter your name and address for the letters first.")

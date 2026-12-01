@@ -25,6 +25,7 @@ import java.util.UUID
 internal class TenanciesController(
     private val tenancies: TenanciesService,
     private val idempotency: Idempotency,
+    private val clock: java.time.Clock,
 ) : TenanciesApi {
     override fun listTenancies(unitId: UUID): ResponseEntity<List<Tenancy>> = ResponseEntity.ok(tenancies.list(unitId).map { it.api() })
 
@@ -52,6 +53,11 @@ internal class TenanciesController(
         tenancyInput: TenancyInput,
     ): ResponseEntity<Tenancy> {
         val tenancy = tenancies.update(tenancyId, Etags.required(ifMatch), tenancyInput.domain())
+        return ResponseEntity.ok().eTag(Etags.of(tenancy.version)).body(tenancy.api())
+    }
+
+    override fun anonymiseTenancy(tenancyId: UUID): ResponseEntity<Tenancy> {
+        val tenancy = tenancies.anonymise(tenancyId, java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of("Europe/Berlin"))))
         return ResponseEntity.ok().eTag(Etags.of(tenancy.version)).body(tenancy.api())
     }
 

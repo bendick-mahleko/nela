@@ -215,6 +215,8 @@ internal data class AccountRow(
     val id: UUID,
     val name: String,
     val version: Int,
+    /** Set while a closure is pending (AC-03). */
+    val deletionDueAt: Instant? = null,
 )
 
 internal data class MembershipRow(
@@ -243,10 +245,16 @@ internal class AccountRepository(
 
     fun find(id: UUID): AccountRow? =
         jdbc
-            .sql("SELECT id, name, version FROM account WHERE id = :id")
+            .sql("SELECT id, name, version, deletion_due_at FROM account WHERE id = :id")
             .param("id", id)
-            .query { rs, _ -> AccountRow(rs.getObject("id", UUID::class.java), rs.getString("name"), rs.getInt("version")) }
-            .optional()
+            .query { rs, _ ->
+                AccountRow(
+                    rs.getObject("id", UUID::class.java),
+                    rs.getString("name"),
+                    rs.getInt("version"),
+                    rs.getObject("deletion_due_at", OffsetDateTime::class.java)?.toInstant(),
+                )
+            }.optional()
             .orElse(null)
 
     /** Renames when [version] is current; returns the new version or null on a conflict. */
@@ -264,6 +272,18 @@ internal class AccountRepository(
             .query(Int::class.java)
             .optional()
             .orElse(null)
+
+    /** Schedules (or with null withdraws) the deletion of the account. */
+    fun setDeletionDue(
+        id: UUID,
+        due: Instant?,
+    ) {
+        jdbc
+            .sql("UPDATE account SET deletion_due_at = :due, version = version + 1, updated_at = now() WHERE id = :id")
+            .param("id", id)
+            .param("due", due?.atOffset(java.time.ZoneOffset.UTC))
+            .update()
+    }
 
     fun addMember(
         accountId: UUID,

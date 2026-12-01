@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CostsStep } from "@/components/wizard/CostsStep";
+import { DeadlineBanner } from "@/components/wizard/DeadlineBanner";
 import { DispatchStep } from "@/components/wizard/DispatchStep";
 import { DistributionStep } from "@/components/wizard/DistributionStep";
 import { PropertyStep } from "@/components/wizard/PropertyStep";
@@ -30,6 +31,7 @@ export default async function WizardStepPage({ params }: { params: Promise<{ sch
   return (
     <div className="flex flex-col gap-8">
       <WizardSteps current={step.slug} />
+      <DeadlineBanner />
 
       <section aria-labelledby="step-title" className="flex flex-col gap-3">
         <p className="text-sm text-slate-700">{t("stepOf", { current: index + 1, total: wizardSteps.length })}</p>

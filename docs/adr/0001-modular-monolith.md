@@ -29,8 +29,14 @@ containers (web, api, worker).
 | tenancies | platform, contract, properties |
 | costs | platform, contract, properties |
 | periods | platform, contract, properties, tenancies, costs |
-| statements | platform, contract, periods |
-| deadlines | platform, contract, periods, statements |
+| statements | platform, contract, periods, billing |
+| deadlines | platform, contract, periods, statements, identity |
+| billing | platform, contract, properties, identity |
 
 `platform` and the generated `contract` are open modules. The table is revised when a stage adds real code; any
 change goes through this ADR.
+
+Revisions: Stage 8 (ADR 0011) added `billing` (the licence, adapted from ERIKA's billing module), let `statements`
+ask `billing` for the licence before finalising, let `deadlines` and `billing` use `identity` (owners' email
+addresses; cancelling the subscription when an account is closed). Identity, audit and billing are modules of
+their own beside the six feature modules.

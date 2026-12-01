@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ErrorAlert, Field, SaveStatus, SelectField } from "@/components/forms";
 import { PeriodPicker } from "@/components/wizard/PeriodPicker";
@@ -12,6 +13,7 @@ import {
   type Period,
   type StatementSettings,
   type StatementSettingsView,
+  type BillingState,
   type StatementVersion,
   type TenantStatementInfo,
 } from "@/lib/api/browser";
@@ -29,6 +31,7 @@ function Dispatch({ initial }: { initial: Period }) {
   const [settings, setSettings] = useState<StatementSettingsView | null>(null);
   const [versions, setVersions] = useState<StatementVersion[] | null>(null);
   const [owner, setOwner] = useState(true);
+  const [billing, setBilling] = useState<BillingState | null>(null);
 
   const loadVersions = useCallback(async () => {
     const { data } = await browserApi.GET("/periods/{periodId}/statements", {
@@ -40,12 +43,14 @@ function Dispatch({ initial }: { initial: Period }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [s, v, session] = await Promise.all([
+      const [s, v, session, b] = await Promise.all([
         browserApi.GET("/statement-settings"),
         browserApi.GET("/periods/{periodId}/statements", { params: { path: { periodId: initial.id } } }),
         browserApi.GET("/auth/session"),
+        browserApi.GET("/billing"),
       ]);
       if (!alive) return;
+      setBilling(b.data ?? null);
       setSettings(s.data ?? null);
       setVersions(v.data ?? []);
       setOwner(session.data?.role !== "HELPER");
@@ -69,12 +74,14 @@ function Dispatch({ initial }: { initial: Period }) {
         {t("deadline", { due: german(period.statementDue) })}
       </p>
       {!owner && <p className="rounded border border-slate-400 px-4 py-3">{t("ownerOnly")}</p>}
+      {billing && <LicencePanel billing={billing} owner={owner} />}
       <SenderForm initial={settings} onSaved={setSettings} locked={!owner} />
       {period.state === "DRAFT" ? (
         <FinalisePanel
           period={period}
           settings={settings}
           owner={owner}
+          licensed={billing?.licensed ?? true}
           correcting={!!latest}
           onFinalised={refreshPeriod}
         />
@@ -212,12 +219,14 @@ function FinalisePanel({
   period,
   settings,
   owner,
+  licensed,
   correcting,
   onFinalised,
 }: {
   period: Period;
   settings: StatementSettingsView;
   owner: boolean;
+  licensed: boolean;
   correcting: boolean;
   onFinalised: () => Promise<void>;
 }) {
@@ -255,7 +264,7 @@ function FinalisePanel({
     await onFinalised();
   }
 
-  const ready = blockers === 0 && settings.complete;
+  const ready = blockers === 0 && settings.complete && licensed;
   return (
     <section aria-labelledby="finalise-title" className="flex flex-col gap-4">
       <h2 id="finalise-title" className="text-xl font-semibold">
@@ -272,6 +281,7 @@ function FinalisePanel({
       {!settings.complete && (
         <p className="rounded border border-amber-600 bg-amber-50 px-4 py-3">{t("senderMissing")}</p>
       )}
+      {!licensed && <p className="rounded border border-amber-600 bg-amber-50 px-4 py-3">{t("licenceMissing")}</p>}
       <p className="max-w-prose text-slate-800">{t("finaliseHelp")}</p>
       {owner && (
         <form onSubmit={finalise} className="flex flex-col gap-3">
@@ -303,7 +313,97 @@ function FinalisePanel({
   );
 }
 
-const FINALISE_ERRORS = ["PERIOD_HAS_BLOCKERS", "SENDER_MISSING", "PERIOD_NOT_DRAFT", "FORBIDDEN"];
+const FINALISE_ERRORS = ["PERIOD_HAS_BLOCKERS", "SENDER_MISSING", "PERIOD_NOT_DRAFT", "FORBIDDEN", "LICENCE_REQUIRED"];
+
+/** AC-02: calculating is free; finalising needs the annual licence (Stripe Checkout). */
+function LicencePanel({ billing, owner }: { billing: BillingState; owner: boolean }) {
+  const t = useTranslations("Dispatch");
+  const [error, setError] = useState<string | null>(null);
+  if (!billing.enabled) return null;
+
+  async function go(kind: "checkout" | "portal") {
+    setError(null);
+    const { data, error: problem } =
+      kind === "checkout"
+        ? await browserApi.POST("/billing/checkout", { params: { header: { "Idempotency-Key": idempotencyKey() } } })
+        : await browserApi.POST("/billing/portal");
+    if (problem || !data) return setError(t("licenceError"));
+    window.location.assign(data.url);
+  }
+
+  return (
+    <section aria-labelledby="licence-title" className="flex flex-col gap-3" data-testid="licence">
+      <h2 id="licence-title" className="text-xl font-semibold">
+        {t("licenceTitle")}
+      </h2>
+      {billing.licensed ? (
+        <p>{t("licenceActive", { until: billing.licenceUntil ? german(billing.licenceUntil) : "" })}</p>
+      ) : (
+        <p>
+          {t(billing.priceModel === "PER_UNIT" ? "licenceOfferPerUnit" : "licenceOfferFlat", {
+            units: billing.quantity,
+          })}
+        </p>
+      )}
+      {owner && (
+        <div>
+          {billing.licensed ? (
+            <button
+              type="button"
+              className="rounded border border-slate-500 px-4 py-2"
+              onClick={() => void go("portal")}
+            >
+              {t("licencePortal")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="rounded bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-900"
+              onClick={() => void go("checkout")}
+            >
+              {t("licenceBuy")}
+            </button>
+          )}
+        </div>
+      )}
+      <ErrorAlert message={error} />
+    </section>
+  );
+}
+
+/** AC-04: start the following period; master data stays, last year's keys are suggested. */
+function NextYear({ periodId }: { periodId: string }) {
+  const t = useTranslations("Dispatch");
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const key = useRef(idempotencyKey());
+
+  async function start() {
+    setError(null);
+    const { error: problem } = await browserApi.POST("/periods/{periodId}/next", {
+      params: { path: { periodId }, header: { "Idempotency-Key": key.current } },
+    });
+    if (problem) {
+      key.current = idempotencyKey();
+      const code = problemCode(problem);
+      return setError(t(`nextError.${["NO_RULE_SET", "PERIOD_OVERLAP"].includes(code) ? code : "generic"}`));
+    }
+    router.push("/abrechnung/kosten");
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-lg font-semibold">{t("nextTitle")}</h3>
+      <p className="max-w-prose text-slate-800">{t("nextHelp")}</p>
+      <div>
+        <button type="button" className="rounded border border-slate-500 px-4 py-2" onClick={() => void start()}>
+          {t("nextStart")}
+        </button>
+      </div>
+      <ErrorAlert message={error} />
+    </div>
+  );
+}
 function knownFinaliseError(code: string) {
   return FINALISE_ERRORS.includes(code) ? code : "generic";
 }
@@ -352,6 +452,7 @@ function VersionPanel({
         <p className="text-sm break-all text-slate-700">{t("hash", { hash: version.contentHash })}</p>
       </div>
       <Documents version={version} />
+      {owner && <NextYear periodId={version.periodId} />}
       <div className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold">{t("deliveryTitle")}</h3>
         <p className="max-w-prose text-slate-800">{t("deliveryHelp")}</p>

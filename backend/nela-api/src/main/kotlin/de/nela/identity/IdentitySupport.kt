@@ -137,6 +137,13 @@ internal class IdentityMails(
         token: String,
     ) = mail(user.email, "reset", user.displayName, "${props.webBaseUrl}/anmelden/neues-passwort?token=$token")
 
+    fun closure(
+        to: String,
+        name: String,
+        accountName: String,
+        deletionDate: String,
+    ) = mail(to, "closure", name, accountName, deletionDate, "${props.webBaseUrl}/konto")
+
     fun passwordChanged(user: UserRow) = mail(user.email, "pwchanged", user.displayName, "${props.webBaseUrl}/anmelden/passwort-vergessen")
 
     fun accountLocked(

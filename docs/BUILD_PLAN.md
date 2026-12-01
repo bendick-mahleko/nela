@@ -12,7 +12,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 5 | Cost entry and receipts | Jun 2027 | Done (ADR 0008) |
 | 6 | Calculation, heating import and draft review | Jul 2027 | Done (ADR 0009); staging check of the 3-unit house waits for the staging set-up |
 | 7 | Finalise, PDFs and delivery | Aug 2027 | Done (ADR 0010); templates sent to the lawyer by you |
-| 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Not started |
+| 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Done (ADR 0011); Stripe test-mode run on staging after set-up |
 | 9 | ERIKA link | Oct 2027 | Not started |
 | 10 | Production readiness | Oct 2027 | Not started |
 | 11 | Beta | Nov – Dec 2027 | Not started |
@@ -114,6 +114,19 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 
 259 back-end tests and 30 browser tests (desktop and 375 px, axe on every page) pass.
 
+## Stage 8 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| The final PDF is locked until a Stripe test payment succeeds (AC-02) | `BillingIT`: finalising answers `LICENCE_REQUIRED` while calculating works; checkout for the per-unit price with card and SEPA; the signed `customer.subscription.created` event unlocks finalising and the PDFs; an expired or cancelled licence locks again. Stripe is a local stand-in with exactly signed events; the run against Stripe's test mode follows on staging (`docs/ops/billing.md`) |
+| Reminder emails go out on the right dates with a fake clock (AC-01) | `LifecycleIT`: the reminder run driven with fixed days – nothing the day before, 3-month mail on the day, once only, 1-month mail, nothing after delivery |
+| The export contains all data and receipts (AC-03) | `LifecycleIT`: ZIP with every module's data, receipts and statement PDFs, no secrets; owner only, 7-day link |
+| A carried-over period opens with all master data (AC-04) | `LifecycleIT`, `lifecycle.spec.ts`: next period with the right rule set, both tenancies and their prepayments, last year's keys suggested |
+| Account deletion | `LifecycleIT`: closure confirmed by the account name, withdrawable, deleted after 30 days in every table (checked over all tables with `account_id`), users and files removed |
+| Lawyer findings closed or scheduled | None received yet; template and rule-set packages are with you to send |
+
+266 back-end tests and 36 browser tests (desktop and 375 px, axe on every page) pass.
+
 ## Deviations from the plan
 
 - **`platform-commons` does not exist as a library.** NELA adapts ERIKA's platform code into `de.nela.platform`
@@ -125,5 +138,7 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 - **PDFs with PDFBox in the worker** (as ERIKA's report PDFs) instead of an HTML-to-PDF renderer (Gotenberg):
   PDF/A-2b with embedded fonts, no extra container. Tagged PDF (PDF/UA) moves to the accessibility pass in Stage 10
   (ADR 0010).
+- **Billing, identity and audit are modules** beside the six feature modules (ADR 0001 revised in Stage 8);
+  `platform-commons` doesn't exist (see above).
 - **Staging deploy** needs the one-time set-up in `docs/ops/staging.md`, including two small changes in ERIKA's
   staging files (Caddy import and mount). These are deliberately not made from NELA.

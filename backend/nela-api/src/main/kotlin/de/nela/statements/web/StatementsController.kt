@@ -26,17 +26,12 @@ import de.nela.statements.Sender
 import de.nela.statements.StatementSettingsService
 import de.nela.statements.StatementsService
 import de.nela.statements.VersionDetails
-import jakarta.servlet.FilterChain
-import jakarta.servlet.http.HttpServletRequest
-import jakarta.servlet.http.HttpServletResponse
 import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.stereotype.Component
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
-import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.util.ContentCachingRequestWrapper
 import org.springframework.web.util.WebUtils
 import java.net.URI
@@ -194,17 +189,4 @@ internal class StatementsController(
                 .forValue(status.name),
             occurredOn,
         )
-}
-
-/** Keeps the raw body of the mail webhook, so its HMAC can be checked after JSON parsing. */
-@Component
-@Profile(RuntimeInstance.PROFILE_API)
-internal class WebhookBodyCachingFilter : OncePerRequestFilter() {
-    override fun shouldNotFilter(request: HttpServletRequest): Boolean = request.requestURI != "/api/v1/webhooks/mail"
-
-    override fun doFilterInternal(
-        request: HttpServletRequest,
-        response: HttpServletResponse,
-        filterChain: FilterChain,
-    ) = filterChain.doFilter(ContentCachingRequestWrapper(request, 64 * 1024), response)
 }

@@ -18,6 +18,7 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.S3Exception
@@ -135,6 +136,9 @@ interface ObjectStorage {
     /** Deletes an object; no error if it doesn't exist. */
     fun delete(key: String)
 
+    /** Deletes every object whose key starts with [prefix] (account deletion, AC-03); returns how many. */
+    fun deletePrefix(prefix: String): Int
+
     /** A link the browser can PUT exactly [size] bytes of [contentType] to, valid for [validFor]. */
     fun presignUpload(
         key: String,
@@ -216,6 +220,24 @@ class S3ObjectStorage(
                 .key(key)
                 .build(),
         )
+    }
+
+    override fun deletePrefix(prefix: String): Int {
+        require(prefix.endsWith("/") && prefix.count { it == '/' } >= 2) { "Refusing to delete a broad prefix" }
+        var count = 0
+        s3
+            .listObjectsV2Paginator(
+                ListObjectsV2Request
+                    .builder()
+                    .bucket(props.bucket)
+                    .prefix(prefix)
+                    .build(),
+            ).contents()
+            .forEach {
+                delete(it.key())
+                count++
+            }
+        return count
     }
 
     override fun presignUpload(

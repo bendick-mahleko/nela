@@ -71,6 +71,15 @@ internal class PeriodsController(
         return ResponseEntity.status(HttpStatus.CREATED).eTag(Etags.of(created.version)).body(created.api())
     }
 
+    override fun startNextPeriod(
+        idempotencyKey: String,
+        periodId: UUID,
+    ): ResponseEntity<Period> {
+        val id = idempotency.once(NelaPrincipal.current().accountId, idempotencyKey, "startNextPeriod") { periods.startNext(periodId) }
+        val created = periods.get(id.resourceId)
+        return ResponseEntity.status(HttpStatus.CREATED).eTag(Etags.of(created.version)).body(created.api())
+    }
+
     override fun getPeriod(periodId: UUID): ResponseEntity<Period> =
         periods.get(periodId).let {
             ResponseEntity.ok().eTag(Etags.of(it.version)).body(it.api())
@@ -192,5 +201,13 @@ internal class PeriodsController(
             surchargePercent = CalculationView.money(settings.surchargePercent),
             co2Cost = settings.co2Cost?.let(CalculationView::money),
             co2EmissionsKg = settings.co2EmissionsKg?.let(CalculationView::money),
+            keyDefaults =
+                keyDefaults.takeIf { it.isNotEmpty() }?.mapValues { (_, k) ->
+                    de.nela.contract.model.AllocationKey(
+                        de.nela.contract.model.KeyType
+                            .forValue(k.type),
+                        k.name,
+                    )
+                },
         )
 }

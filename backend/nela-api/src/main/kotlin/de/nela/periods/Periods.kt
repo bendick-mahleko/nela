@@ -29,6 +29,12 @@ import java.util.UUID
 
 enum class PeriodState { DRAFT, FINAL, SENT }
 
+/** A suggested key for a cost category (carry-over, AC-04): the key type and, for a custom key, its name. */
+data class KeyDefault(
+    val type: String,
+    val name: String? = null,
+)
+
 /** CO2 figures from the fuel invoices (CA-06) and the prepayment surcharge (CA-08). */
 data class PeriodSettings(
     val co2Cost: BigDecimal?,
@@ -44,6 +50,8 @@ data class PeriodRow(
     val state: PeriodState,
     val version: Int = 0,
     val settings: PeriodSettings = PeriodSettings(null, null, BigDecimal.ZERO),
+    /** Keys used per cost category in the previous period (AC-04), suggested for new costs. */
+    val keyDefaults: Map<String, KeyDefault> = emptyMap(),
     val heatingProvider: String? = null,
     /** Hints the landlord has read, as "CODE|subject". */
     val acknowledged: Set<String> = emptySet(),
@@ -71,6 +79,8 @@ data class PeriodCreated(
     override val accountId: UUID,
     override val actorId: UUID,
     val periodId: UUID,
+    /** BR-01: the day the statement must reach the tenants (deadlines listens). */
+    val statementDue: LocalDate,
 ) : AuditableEvent {
     override val action = "periods.period.created"
     override val details get() = mapOf("period" to periodId.toString())
@@ -85,8 +95,34 @@ data class PeriodCreated(
 class PeriodsService(
     private val repository: PeriodRepository,
     private val properties: PropertyDirectory,
+    private val costs: de.nela.costs.CostInputs,
     private val events: ApplicationEventPublisher,
 ) {
+    /**
+     * AC-04 "Nächstes Jahr starten": the period right after [periodId], as long as it, with the rule set
+     * of its own end date. Property, units, tenancies and prepayments are master data and simply stay;
+     * the keys used per cost category and the metering service carry over as suggestions.
+     */
+    fun startNext(periodId: UUID): UUID {
+        val previous = get(periodId)
+        val from = previous.range.endInclusive.plusDays(1)
+        val months =
+            java.time.temporal.ChronoUnit.MONTHS
+                .between(previous.range.start, previous.range.endInclusive.plusDays(1))
+                .coerceIn(1, 12)
+        val id = create(previous.propertyId, from, from.plusMonths(months).minusDays(1))
+        val defaults =
+            costs
+                .forPeriod(periodId)
+                .filter { it.key != null }
+                .associate { cost ->
+                    val key = cost.key!!
+                    cost.category.name to KeyDefault(key.type.name, (key as? de.nela.calc.model.AllocationKey.Custom)?.name)
+                }.toSortedMap()
+        repository.carryOver(id, defaults, previous.heatingProvider)
+        return id
+    }
+
     fun ruleSets(): List<RuleSet> = NelaRuleSets.released
 
     fun list(propertyId: UUID): List<PeriodRow> {
@@ -126,7 +162,7 @@ class PeriodsService(
             throw e
         }
         val principal = NelaPrincipal.current()
-        events.publishEvent(PeriodCreated(principal.accountId, principal.userId, id))
+        events.publishEvent(PeriodCreated(principal.accountId, principal.userId, id, Deadlines.statementDue(range)))
         return id
     }
 
@@ -182,6 +218,7 @@ class PeriodDirectory(
 @Repository
 class PeriodRepository(
     private val jdbc: JdbcClient,
+    private val json: tools.jackson.databind.json.JsonMapper,
 ) {
     fun forProperty(propertyId: UUID): List<PeriodRow> =
         jdbc
@@ -252,6 +289,19 @@ class PeriodRepository(
             .param("provider", provider)
             .update() == 1
 
+    fun carryOver(
+        id: UUID,
+        keyDefaults: Map<String, KeyDefault>,
+        heatingProvider: String?,
+    ) {
+        jdbc
+            .sql("UPDATE period SET key_defaults = CAST(:keys AS jsonb), heating_provider = :provider WHERE id = :id")
+            .param("id", id)
+            .param("keys", json.writeValueAsString(keyDefaults))
+            .param("provider", heatingProvider)
+            .update()
+    }
+
     /** Moves the period to [to] if it is in one of [from]; false otherwise. */
     fun setState(
         id: UUID,
@@ -309,6 +359,13 @@ class PeriodRepository(
                 ),
             heatingProvider = rs.getString("heating_provider"),
             acknowledged = acknowledged,
+            keyDefaults =
+                rs.getString("key_defaults")?.let { text ->
+                    json.readTree(text).properties().associate { (category, key) ->
+                        category to
+                            KeyDefault(key.path("type").asString(), key.path("name").takeIf { !it.isMissingNode && !it.isNull }?.asString())
+                    }
+                } ?: emptyMap(),
         )
     }
 }

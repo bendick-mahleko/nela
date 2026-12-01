@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.7.0
+  version: 0.8.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -44,6 +44,8 @@ tags:
     description: Statement periods and their rule sets
   - name: costs
     description: Cost lines by BetrKV category (CE-01 to CE-06, UC-03)
+  - name: billing
+    description: Annual licence with Stripe (AC-02)
   - name: statements
     description: Finalised statement versions, PDFs and delivery (UC-08, UC-09, OD-01 to OD-05)
   - name: receipts
@@ -1201,6 +1203,189 @@ paths:
           description: Recorded (or unknown message, ignored).
         default:
           $ref: "#/components/responses/Problem"
+  /billing:
+    get:
+      tags: [billing]
+      operationId: getBilling
+      summary: The account's licence (AC-02); calculating is free, finalising needs a licence
+      responses:
+        "200":
+          description: Licence state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingState"
+        default:
+          $ref: "#/components/responses/Problem"
+  /billing/checkout:
+    post:
+      tags: [billing]
+      operationId: startCheckout
+      summary: Start a Stripe Checkout for the annual licence (OWNER)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Redirect the browser to this Stripe page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RedirectUrl"
+        default:
+          $ref: "#/components/responses/Problem"
+  /billing/portal:
+    post:
+      tags: [billing]
+      operationId: openBillingPortal
+      summary: Open the Stripe customer portal for invoices, payment method and cancellation (OWNER)
+      responses:
+        "200":
+          description: Redirect the browser to this Stripe page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RedirectUrl"
+        default:
+          $ref: "#/components/responses/Problem"
+  /webhooks/stripe:
+    post:
+      tags: [billing]
+      operationId: stripeWebhook
+      summary: Stripe events, signed with the endpoint secret (no session)
+      security: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "204":
+          description: Stored (or already known).
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/next:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    post:
+      tags: [periods]
+      operationId: startNextPeriod
+      summary: Start the following period with the right rule set and this period's keys as defaults (AC-04)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: The new period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
+  /account/closure:
+    post:
+      tags: [account]
+      operationId: requestAccountClosure
+      summary: Close the account (OWNER); all data is deleted 30 days later unless the closure is withdrawn (AC-03)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClosureRequest"
+      responses:
+        "200":
+          description: The account with its deletion date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [account]
+      operationId: withdrawAccountClosure
+      summary: Keep the account after all (OWNER)
+      responses:
+        "200":
+          description: The account, no longer scheduled for deletion.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        default:
+          $ref: "#/components/responses/Problem"
+  /exports:
+    get:
+      tags: [account]
+      operationId: listExports
+      summary: The account's data exports, newest first
+      responses:
+        "200":
+          description: Exports.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountExport"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [account]
+      operationId: requestExport
+      summary: Build a ZIP with all data, receipts and statement PDFs (OWNER, AC-03)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Queued; the worker builds the file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountExport"
+        default:
+          $ref: "#/components/responses/Problem"
+  /exports/{exportId}/file:
+    parameters:
+      - name: exportId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [account]
+      operationId: downloadExport
+      summary: Download the ZIP (redirect to a short-lived link; OWNER)
+      responses:
+        "303":
+          description: Redirect to a pre-signed link, valid for 5 minutes.
+        default:
+          $ref: "#/components/responses/Problem"
+  /tenancies/{tenancyId}/anonymise:
+    parameters:
+      - $ref: "#/components/parameters/TenancyId"
+    post:
+      tags: [tenancies]
+      operationId: anonymiseTenancy
+      summary: Remove the personal data of an ended tenancy (OWNER); finalised statements keep theirs (retention)
+      responses:
+        "200":
+          description: The anonymised tenancy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenancy"
+        default:
+          $ref: "#/components/responses/Problem"
   /periods/{periodId}/cost-categories:
     parameters:
       - $ref: "#/components/parameters/PeriodId"
@@ -1737,6 +1922,10 @@ components:
         version:
           type: integer
           format: int32
+        deletionDueAt:
+          type: string
+          format: date-time
+          description: Set while a closure is pending; all data is deleted at this time.
     AccountUpdate:
       type: object
       required: [name]
@@ -2064,6 +2253,11 @@ components:
           $ref: "#/components/schemas/Decimal2"
         surchargePercent:
           $ref: "#/components/schemas/Decimal2"
+        keyDefaults:
+          type: object
+          description: Keys used per cost category in the previous period (carry-over, AC-04); suggested for new costs.
+          additionalProperties:
+            $ref: "#/components/schemas/AllocationKey"
     PeriodSettings:
       type: object
       required: [surchargePercent]
@@ -2603,6 +2797,72 @@ components:
         occurredAt:
           type: string
           format: date-time
+    PriceModel:
+      type: string
+      description: Annual licence per account (flat) or per rental unit (beta test of both).
+      enum: [FLAT, PER_UNIT]
+    BillingState:
+      type: object
+      required: [enabled, licensed, priceModel, quantity]
+      properties:
+        enabled:
+          type: boolean
+          description: False while payments are off (local development, closed beta); then everything is unlocked.
+        licensed:
+          type: boolean
+          description: Finalising and the final PDFs are available.
+        licenceUntil:
+          type: string
+          format: date
+        status:
+          type: string
+          description: Stripe subscription status (active, past_due, canceled, …).
+        cancelAtPeriodEnd:
+          type: boolean
+        priceModel:
+          $ref: "#/components/schemas/PriceModel"
+        quantity:
+          type: integer
+          format: int32
+          description: Billed quantity (1, or the number of rental units).
+    RedirectUrl:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+    ClosureRequest:
+      type: object
+      required: [confirmation]
+      properties:
+        confirmation:
+          type: string
+          maxLength: 200
+          description: The account name, typed again.
+    ExportState:
+      type: string
+      enum: [PENDING, READY, FAILED, EXPIRED]
+    AccountExport:
+      type: object
+      required: [id, state, requestedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          $ref: "#/components/schemas/ExportState"
+        requestedAt:
+          type: string
+          format: date-time
+        readyAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        size:
+          type: integer
+          format: int64
     CostCategoryInfo:
       type: object
       required: [category, label, explanation, passable]

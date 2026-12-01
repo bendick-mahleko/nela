@@ -41,6 +41,7 @@ data class StatementDelivered(
     override val actorId: UUID,
     val tenantStatementId: UUID,
     val channel: DeliveryChannel,
+    val periodId: UUID,
 ) : AuditableEvent {
     override val action = "statements.delivery.${channel.name.lowercase()}"
     override val details get() = mapOf("tenantStatement" to tenantStatementId.toString())
@@ -108,7 +109,7 @@ class DeliveryService(
             }
         }
         periods.markSent(version.periodId)
-        events.publishEvent(StatementDelivered(principal.accountId, principal.userId, tenant.id, channel))
+        events.publishEvent(StatementDelivered(principal.accountId, principal.userId, tenant.id, channel, version.periodId))
         return repository.latestDeliveries(versionId).getValue(tenant.id)
     }
 }

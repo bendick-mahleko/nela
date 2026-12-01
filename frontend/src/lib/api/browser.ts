@@ -37,6 +37,9 @@ export type StatementSettings = components["schemas"]["StatementSettings"];
 export type StatementSettingsView = components["schemas"]["StatementSettingsView"];
 export type StatementVersion = components["schemas"]["StatementVersion"];
 export type TenantStatementInfo = components["schemas"]["TenantStatementInfo"];
+export type BillingState = components["schemas"]["BillingState"];
+export type Account = components["schemas"]["Account"];
+export type AccountExport = components["schemas"]["AccountExport"];
 
 function readCookie(name: string): string | undefined {
   return document.cookie

@@ -51,6 +51,11 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
 - Statements (ADR 0010): finalised versions are append-only (no UPDATE/DELETE for `nela_app`); delivery is an event
   log. Letter texts live in `statements/templates/<version>.json`; a template in use is never edited. PDFs are
   PDF/A-2b (PDFBox, embedded Liberation fonts); layout snapshots change only with `-Pnela.updateSnapshots=true`.
+- Licence (ADR 0011): finalising calls `Licences.requireLicence()`; billing is off unless `NELA_BILLING_ENABLED`.
+  Stripe events are stored once and applied by the worker. Reminder and deletion runs take explicit inputs (day,
+  due accounts) so tests don't depend on the clock.
+- Account deletion goes only through `delete_account` (SECURITY DEFINER); a new table with `account_id` must be
+  added there (`LifecycleIT` fails otherwise) and contribute to the export (`ExportContributor`).
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.

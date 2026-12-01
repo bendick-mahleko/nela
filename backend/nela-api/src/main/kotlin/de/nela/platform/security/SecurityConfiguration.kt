@@ -27,10 +27,10 @@ import tools.jackson.databind.json.JsonMapper
  * - server-side sessions (Spring Session JDBC); the SecurityContext lives in the session,
  * - CSRF tokens for every state-changing request (cookie `XSRF-TOKEN`, header `X-XSRF-TOKEN`),
  * - everything needs a fully signed-in user except health, the sign-in flow, invitation previews and
- *   the mail provider's webhook (signed with a shared secret instead, no CSRF token),
+ *   the mail provider's and Stripe's webhooks (signed instead, no CSRF token),
  * - OWNER-only: account changes, members and invitations, deleting properties, the letter sender
- *   and bank details, finalising, correcting and sending statements (later: billing); HELPER may do
- *   the rest (Requirements §2),
+ *   and bank details, finalising, correcting and sending statements, the licence, export, closing the
+ *   account and anonymising tenancies; HELPER may do the rest (Requirements §2),
  * - errors as RFC 9457 problem details with a stable code.
  */
 @Configuration(proxyBeanMethods = false)
@@ -74,7 +74,7 @@ class SecurityConfiguration {
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/invitations/*")
                     .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/mail")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/mail", "/api/v1/webhooks/stripe")
                     .permitAll()
                     // Actuator runs on the separate management port, which the reverse proxy doesn't route.
                     .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/health", "/actuator/info", "/actuator/prometheus")
@@ -93,6 +93,10 @@ class SecurityConfiguration {
                         "/api/v1/periods/*/reopen",
                         "/api/v1/statements/*/deliveries",
                     ).access(owner)
+                    .requestMatchers("/api/v1/account/closure", "/api/v1/exports", "/api/v1/exports/**")
+                    .access(owner)
+                    .requestMatchers(HttpMethod.POST, "/api/v1/billing/checkout", "/api/v1/billing/portal", "/api/v1/tenancies/*/anonymise")
+                    .access(owner)
                     .requestMatchers("/api/v1/**")
                     .access(anyRole)
                     .anyRequest()
