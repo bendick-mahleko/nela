@@ -85,6 +85,51 @@ tests:
               summary: "2 deadline reminders are overdue"
               runbook: docs/ops/monitoring.md#nelaremindersnotsent
 
+  - name: a reproducibility difference pages at once
+    interval: 1m
+    input_series:
+      - series: "nela_reproducibility_differences"
+        values: "0 0 2"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: NelaReproducibilityDifference
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: NelaReproducibilityDifference
+        exp_alerts:
+          - exp_labels: { severity: page, app: nela }
+            exp_annotations:
+              summary: "2 finalised statements no longer recalculate identically"
+              runbook: docs/ops/monitoring.md#nelareproducibilitydifference
+
+  - name: the dispute rate alert needs at least 50 statements
+    interval: 1m
+    input_series:
+      - series: "nela_statements_disputed_365d"
+        values: "2x1600"
+      - series: "nela_statements_delivered_365d"
+        values: "40x1600"
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: NelaDisputeRateHigh
+        exp_alerts: []
+
+  - name: a dispute rate above 2 % makes a ticket after a day
+    interval: 1m
+    input_series:
+      - series: "nela_statements_disputed_365d"
+        values: "5x1600"
+      - series: "nela_statements_delivered_365d"
+        values: "100x1600"
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: NelaDisputeRateHigh
+        exp_alerts:
+          - exp_labels: { severity: ticket, app: nela }
+            exp_annotations:
+              summary: "5% of delivered statements are disputed (target < 2 %)"
+              runbook: docs/ops/monitoring.md#neladisputeratehigh
+
   - name: a missing nightly dump pages after 26 hours
     interval: 1h
     input_series:

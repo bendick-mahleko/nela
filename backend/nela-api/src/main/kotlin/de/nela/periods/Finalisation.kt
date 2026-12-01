@@ -133,6 +133,16 @@ class PeriodFinalisationService(
     override fun recalculatedResultHash(
         inputJson: String,
         ruleSetVersion: String,
+    ): String = Recalculation.resultHash(inputJson, ruleSetVersion)
+
+    private fun notDraft(): Nothing = throw NelaException("PERIOD_NOT_DRAFT", HttpStatus.CONFLICT, "This statement is already finalised.")
+}
+
+/** N5: a stored input recalculated with its recorded rule set; pure, so the worker can use it too. */
+object Recalculation {
+    fun resultHash(
+        inputJson: String,
+        ruleSetVersion: String,
     ): String {
         val input = PeriodInputJson.read(inputJson)
         val result =
@@ -145,8 +155,6 @@ class PeriodFinalisationService(
                 )
         return CalculationService.sha256(result.toString())
     }
-
-    private fun notDraft(): Nothing = throw NelaException("PERIOD_NOT_DRAFT", HttpStatus.CONFLICT, "This statement is already finalised.")
 }
 
 /**

@@ -17,6 +17,8 @@ import {
   type BillingState,
   type StatementVersion,
   type TenantStatementInfo,
+  type ObjectionInput,
+  type ObjectionOutcome,
 } from "@/lib/api/browser";
 import { cents, euro, euroOf, german } from "@/lib/format";
 import { useAutosave } from "@/lib/useAutosave";
@@ -628,6 +630,112 @@ function TenantDelivery({
           <ErrorAlert message={error} />
         </div>
       )}
+      {tenant.objectionUntil && <ObjectionForm tenant={tenant} owner={owner} />}
+    </fieldset>
+  );
+}
+
+const OUTCOMES: ObjectionOutcome[] = ["OPEN", "CORRECTED", "REJECTED", "WITHDRAWN"];
+
+/**
+ * Stage 12, BR-02: the tenant may object within 12 months of receiving the statement. The landlord
+ * records objections here; they count towards the season's dispute rate. A correction itself is a new
+ * statement version (below).
+ */
+function ObjectionForm({ tenant, owner }: { tenant: TenantStatementInfo; owner: boolean }) {
+  const t = useTranslations("Dispatch");
+  const existing = tenant.objection;
+  const etag = useRef(`"${existing?.version ?? 0}"`);
+  const [open, setOpen] = useState(!!existing);
+  const [late, setLate] = useState(existing?.late ?? false);
+  const [draft, setDraft] = useState<ObjectionInput>({
+    receivedOn: existing?.receivedOn ?? "",
+    outcome: existing?.outcome ?? "OPEN",
+    note: existing?.note ?? "",
+  });
+  const save = useCallback(
+    async (d: ObjectionInput): Promise<string | null> => {
+      const { data, error } = await browserApi.PUT("/tenant-statements/{tenantStatementId}/objection", {
+        params: { path: { tenantStatementId: tenant.id }, header: { "If-Match": etag.current } },
+        body: { ...d, note: d.note || undefined },
+      });
+      if (error || !data) return problemCode(error);
+      etag.current = `"${data.version}"`;
+      setLate(data.late);
+      return null;
+    },
+    [tenant.id],
+  );
+  const { state, flush } = useAutosave(draft, owner && open && draft.receivedOn !== "", save);
+  const prefix = `objection-${tenant.id}`;
+  const until = german(tenant.objectionUntil!);
+
+  if (!open) {
+    return (
+      <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
+        <p className="text-sm text-slate-700">{t("objectionUntil", { date: until })}</p>
+        {owner && (
+          <div>
+            <button type="button" className="rounded border border-slate-500 px-4 py-2" onClick={() => setOpen(true)}>
+              {t("objectionAdd")}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+  return (
+    <fieldset
+      className="grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2"
+      onBlur={flush}
+      disabled={!owner}
+      data-testid="objection"
+    >
+      <legend className="sr-only">{t("objectionTitle")}</legend>
+      <h4 className="font-semibold sm:col-span-2" aria-hidden="true">
+        {t("objectionTitle")}
+      </h4>
+      <p className="text-sm text-slate-700 sm:col-span-2">{t("objectionUntil", { date: until })}</p>
+      <Field
+        id={`${prefix}-received`}
+        type="date"
+        label={t("objectionReceived")}
+        value={draft.receivedOn}
+        onChange={(e) => setDraft((d) => ({ ...d, receivedOn: e.target.value }))}
+      />
+      <SelectField
+        id={`${prefix}-outcome`}
+        label={t("objectionOutcome")}
+        value={draft.outcome}
+        onChange={(e) => setDraft((d) => ({ ...d, outcome: e.target.value as ObjectionOutcome }))}
+      >
+        {OUTCOMES.map((o) => (
+          <option key={o} value={o}>
+            {t(`objectionOutcomes.${o}`)}
+          </option>
+        ))}
+      </SelectField>
+      <div className="space-y-1 sm:col-span-2">
+        <label htmlFor={`${prefix}-note`} className="block font-medium">
+          {t("objectionNote")}
+        </label>
+        <textarea
+          id={`${prefix}-note`}
+          rows={3}
+          maxLength={2000}
+          className="block w-full rounded border border-slate-500 px-3 py-2 disabled:bg-slate-100"
+          value={draft.note ?? ""}
+          onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))}
+        />
+      </div>
+      {late && (
+        <p className="rounded border border-amber-600 bg-amber-50 px-4 py-3 sm:col-span-2" data-testid="objection-late">
+          {t("objectionLate")}
+        </p>
+      )}
+      <div className="sm:col-span-2">
+        <SaveStatus state={state} id={`${prefix}-save`} />
+      </div>
     </fieldset>
   );
 }

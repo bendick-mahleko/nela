@@ -10,7 +10,8 @@
     "dpa": "Auftragsverarbeitung",
     "label": "Rechtliches",
     "privacy": "Datenschutz",
-    "imprint": "Impressum"
+    "imprint": "Impressum",
+    "help": "Hilfe"
   },
   "Nav": {
     "label": "Hauptnavigation",
@@ -183,7 +184,8 @@
       "HEATING_UNKNOWN_TENANCY": "Eine Zeile nennt einen Mieter, der im Zeitraum nicht in der Wohnung wohnte.",
       "HEATING_DUPLICATE_LINE": "Jede Wohnung und jeder Mieter darf nur einmal vorkommen.",
       "IBAN_INVALID": "Die IBAN ist ungültig. Bitte prüfen Sie sie.",
-      "FORBIDDEN": "Nur der Kontoinhaber kann das ändern."
+      "FORBIDDEN": "Nur der Kontoinhaber kann das ändern.",
+      "OBJECTION_DATE_INVALID": "Eine Einwendung kann nicht vor der Zustellung eingegangen sein."
     }
   },
   "Property": {
@@ -725,7 +727,20 @@
       "NO_RULE_SET": "Für diesen Zeitraum gibt es noch kein geprüftes Regelwerk. NELA ergänzt es rechtzeitig.",
       "PERIOD_OVERLAP": "Der nächste Zeitraum ist schon angelegt.",
       "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
-    }
+    },
+    "objectionTitle": "Einwendung des Mieters",
+    "objectionUntil": "Einwendungen sind bis zum {date} möglich (12 Monate nach Zugang, § 556 Abs. 3 BGB).",
+    "objectionAdd": "Einwendung erfassen",
+    "objectionReceived": "Eingegangen am",
+    "objectionOutcome": "Stand",
+    "objectionOutcomes": {
+      "OPEN": "Wird geprüft",
+      "CORRECTED": "Berechtigt – Abrechnung korrigiert",
+      "REJECTED": "Zurückgewiesen",
+      "WITHDRAWN": "Vom Mieter zurückgenommen"
+    },
+    "objectionNote": "Worum geht es? (optional)",
+    "objectionLate": "Diese Einwendung kam nach Ablauf der 12-Monats-Frist. Sie müssen sie nicht mehr berücksichtigen, wenn der Mieter die Verspätung zu vertreten hat."
   },
   "Erika": {
     "consentTitle": "NELA mit ERIKA verknüpfen",
@@ -798,5 +813,23 @@
     "codeLabel": "Beta-Code",
     "codeRedeem": "Beta-Code einlösen",
     "codeInvalid": "Dieser Code ist unbekannt oder wurde schon eingelöst."
+  },
+  "Support": {
+    "title": "Hilfe und Kontakt",
+    "intro": "Sie haben eine Frage zu NELA oder etwas funktioniert nicht? Schreiben Sie uns. Wir antworten werktags in der Regel innerhalb eines Tages an Ihre E-Mail-Adresse.",
+    "noLegalAdvice": "Bitte beachten Sie: Wir erklären NELA, dürfen aber keine Rechtsberatung zu Ihrem Mietverhältnis geben.",
+    "topic": "Worum geht es?",
+    "topics": {
+      "QUESTION": "Frage zur Bedienung",
+      "PROBLEM": "Etwas funktioniert nicht",
+      "STATEMENT": "Frage zu einer Abrechnung oder Einwendung",
+      "ACCOUNT": "Konto, Lizenz oder Rechnung"
+    },
+    "message": "Ihre Nachricht",
+    "messageHint": "Nennen Sie bitte keine Bankdaten oder Passwörter.",
+    "send": "Nachricht senden",
+    "empty": "Bitte beschreiben Sie Ihr Anliegen.",
+    "error": "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es noch einmal.",
+    "thanks": "Danke, Ihre Nachricht ist bei uns angekommen. Wir melden uns per E-Mail."
   }
 }

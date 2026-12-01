@@ -45,7 +45,40 @@ internal class StatementsController(
     private val deliveries: DeliveryService,
     private val webhook: MailWebhookService,
     private val idempotency: Idempotency,
+    private val objections: de.nela.statements.ObjectionService,
+    private val objectionRepository: de.nela.statements.ObjectionRepository,
+    private val statementRepository: de.nela.statements.StatementRepository,
 ) : StatementsApi {
+    override fun saveObjection(
+        ifMatch: String,
+        tenantStatementId: java.util.UUID,
+        objectionInput: de.nela.contract.model.ObjectionInput,
+    ): ResponseEntity<de.nela.contract.model.Objection> {
+        val (row, late) =
+            objections.save(
+                tenantStatementId,
+                Etags.required(ifMatch),
+                de.nela.statements.ObjectionData(
+                    objectionInput.receivedOn,
+                    de.nela.statements.ObjectionOutcome
+                        .valueOf(objectionInput.outcome.value),
+                    objectionInput.note,
+                ),
+            )
+        return ResponseEntity.ok().eTag(Etags.of(row.version)).body(row.api(late))
+    }
+
+    private fun de.nela.statements.ObjectionRow.api(late: Boolean) =
+        de.nela.contract.model.Objection(
+            receivedOn = data.receivedOn,
+            outcome =
+                de.nela.contract.model.ObjectionOutcome
+                    .forValue(data.outcome.name),
+            late = late,
+            version = version,
+            note = data.note,
+        )
+
     override fun getStatementSettings(): ResponseEntity<StatementSettingsView> =
         settings.get().let {
             ResponseEntity.ok().eTag(Etags.of(it.version)).body(it.api())
@@ -167,6 +200,11 @@ internal class StatementsController(
                 },
             tenants =
                 tenants.map {
+                    val delivered =
+                        de.nela.statements.Delivered
+                            .dayOf(statementRepository.deliveriesOf(it.id))
+                    val until = delivered?.let(de.nela.calc.deadlines.Deadlines::objectionUntil)
+                    val objection = objectionRepository.find(it.id)
                     TenantStatementInfo(
                         id = it.id,
                         tenancyId = it.tenancyId,
@@ -175,6 +213,8 @@ internal class StatementsController(
                         balance = CalculationView.money(it.balance),
                         email = it.email,
                         delivery = deliveries[it.id]?.api(),
+                        objectionUntil = until,
+                        objection = objection?.api(until != null && objection.data.receivedOn.isAfter(until)),
                     )
                 },
             calculation = if (withCalculation) statements.view(version) else null,

@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shell scripts
-        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 -S warning -x infra/staging/deploy.sh infra/production/deploy.sh infra/local/seaweedfs/init.sh infra/backup/*.sh infra/beta/*.sh
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 -S warning -x infra/staging/deploy.sh infra/production/deploy.sh infra/local/seaweedfs/init.sh infra/backup/*.sh infra/beta/*.sh infra/release/*.sh
       - name: Caddy site
         run: |
           sed 's/__NELA_DOMAIN__/nela.example/' infra/staging/nela.caddy > "$RUNNER_TEMP/Caddyfile"
@@ -41,6 +41,8 @@ jobs:
             -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           sed 's/__NELA_DOMAIN__/nela.example/g' infra/production/nela.caddy > "$RUNNER_TEMP/Caddyfile.prod"
           docker run --rm -v "$RUNNER_TEMP/Caddyfile.prod:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Deploy freeze rule
+        run: bash infra/release/freeze-check.test.sh
       - name: Alert rules (promtool)
         run: |
           docker run --rm -v "$PWD/infra/monitoring:/m" -w /m --entrypoint promtool prom/prometheus:v3.5.0 check rules nela-alerts.yml
@@ -144,7 +146,7 @@ jobs:
           pnpm exec playwright install --with-deps chromium
       - name: Wait for the worker heartbeat
         run: |
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             curl -fsS http://localhost:8180/api/v1/health | grep -q '"status":"UP"' && exit 0
             sleep 2
           done
@@ -243,4 +245,42 @@ jobs:
       - name: Deploy (with health check and automatic rollback)
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          # shellcheck disable=SC2029 # the version is meant to expand here, before ssh
           ssh "${{ secrets.STAGING_SSH_TARGET }}" "cd /opt/nela && ./deploy.sh '$VERSION'"
+
+  # Production (ADR 0013, ADR 0015): after staging, with the GitHub environment "production" (required
+  # reviewer = the operator) and the season's deploy freeze (1 Jan - 31 Mar: fix releases only).
+  deploy-production:
+    name: Deploy to production
+    needs: [deploy-staging]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: deploy-production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Deploy freeze
+        run: |
+          git fetch --force --tags
+          PREVIOUS="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > "$RUNNER_TEMP/tag-message"
+          bash infra/release/freeze-check.sh "$GITHUB_REF_NAME" "$PREVIOUS" "$(TZ=Europe/Berlin date +%F)" "$RUNNER_TEMP/tag-message"
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy deployment files
+        run: |
+          ssh "${{ secrets.PRODUCTION_SSH_TARGET }}" "mkdir -p /opt/nela"
+          scp infra/production/compose.yml infra/production/nela.caddy infra/production/deploy.sh "${{ secrets.PRODUCTION_SSH_TARGET }}:/opt/nela/"
+      - name: Deploy (with health check and automatic rollback)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # shellcheck disable=SC2029 # the version is meant to expand here, before ssh
+          ssh "${{ secrets.PRODUCTION_SSH_TARGET }}" "cd /opt/nela && ./deploy.sh '$VERSION'"

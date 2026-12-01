@@ -268,7 +268,18 @@ internal class AccountController(
     private val sessions: SessionManager,
     private val sessionView: SessionView,
     private val exports: de.nela.platform.export.ExportService,
+    private val support: de.nela.identity.SupportService,
 ) : AccountApi {
+    override fun requestSupport(
+        idempotencyKey: String,
+        supportRequest: de.nela.contract.model.SupportRequest,
+    ): ResponseEntity<Unit> {
+        idempotency.once(NelaPrincipal.current().accountId, idempotencyKey, "requestSupport") {
+            support.request(supportRequest.topic.value, supportRequest.message, supportRequest.page)
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).build()
+    }
+
     override fun requestAccountClosure(closureRequest: ClosureRequest): ResponseEntity<Account> {
         val account = accounts.requestClosure(NelaPrincipal.current(), closureRequest.confirmation)
         return ResponseEntity.ok().eTag(Etags.of(account.version)).body(account.api())

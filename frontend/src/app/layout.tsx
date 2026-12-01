@@ -59,6 +59,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/impressum" className="underline-offset-4 hover:underline">
               {tf("imprint")}
             </Link>
+            <Link href="/hilfe" className="underline-offset-4 hover:underline">
+              {tf("help")}
+            </Link>
           </nav>
         </footer>
       </body>

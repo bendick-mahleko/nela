@@ -73,6 +73,13 @@ class OpsMetrics(
                 "stripe_events_pending",
                 "first_statement_median_minutes",
                 "beta_comparisons_open",
+                "reproducibility_differences",
+                "reproducibility_last_run_age_seconds",
+                "reproducibility_checked",
+                "paying_accounts",
+                "statements_delivered_365d",
+                "statements_disputed_365d",
+                "support_requests_30d",
             )
         private val LABELLED = setOf("jobs_failed_24h", "jobs_retrying")
     }

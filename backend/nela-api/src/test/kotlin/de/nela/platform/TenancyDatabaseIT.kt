@@ -118,6 +118,7 @@ class TenancyDatabaseIT : ApiIntegrationTest() {
                 "spring_session" to "server-side sessions, keyed by session id; Spring Session only",
                 "spring_session_attributes" to "attributes of the sessions above",
                 "beta_code" to "beta licence codes (hashes), not account data; read only through beta_code_redeem",
+                "reproducibility_run" to "counts and version ids of the nightly reproducibility check, no account data",
                 "stripe_event" to "Stripe events by event id; the worker finds the account through the customer when applying one",
             ).keys
 
@@ -126,7 +127,7 @@ class TenancyDatabaseIT : ApiIntegrationTest() {
          * accounts (the invitation preview; the mail webhook's message id in delivery_event; the Stripe
          * customer in billing_account; the daily deadline scan in deadline and deadline_reminder; ERIKA's
          * token and authorisation code in erika_link and erika_link_code; the open-comparison count of
-         * ops_metrics() in beta_comparison).
+         * ops_metrics() in beta_comparison; the season counts in statement_objection and support_request).
          */
         private val NOT_FORCED =
             setOf(
@@ -139,6 +140,8 @@ class TenancyDatabaseIT : ApiIntegrationTest() {
                 "erika_link",
                 "erika_link_code",
                 "beta_comparison",
+                "statement_objection",
+                "support_request",
             )
     }
 }

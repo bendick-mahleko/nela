@@ -135,6 +135,7 @@ export function SaveStatus({ state, id }: { state: SaveState; id?: string }) {
 
 const SAVE_ERRORS = [
   "VERSION_CONFLICT",
+  "OBJECTION_DATE_INVALID",
   "TENANCY_OVERLAP",
   "VALIDATION_FAILED",
   "TENANCY_ENDS_BEFORE_START",

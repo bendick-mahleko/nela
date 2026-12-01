@@ -19,6 +19,7 @@ class StatementsExport(
         archive.table("$folder/fassungen.json", "SELECT * FROM statement_version ORDER BY period_id, number")
         archive.table("$folder/mieter.json", "SELECT * FROM tenant_statement ORDER BY version_id, position")
         archive.table("$folder/zustellung.json", "SELECT * FROM delivery_event ORDER BY created_at, id")
+        archive.table("$folder/einwendungen.json", "SELECT * FROM statement_objection ORDER BY created_at")
         jdbc
             .sql(
                 "SELECT v.number, p.date_to, d.file_name, d.storage_key FROM statement_document d " +

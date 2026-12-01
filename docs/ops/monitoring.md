@@ -39,5 +39,18 @@ The oldest job waits more than 15 minutes: worker down, stuck lease, or database
 ## NelaStripeEventsPending
 Stripe events stored but not applied after 10 minutes: worker down or a failing `billing.stripe-event` job.
 
+## NelaReproducibilityDifference
+A frozen statement no longer recalculates to its stored result (N5). **Freeze deploys.** The run's
+`failed_versions` (`SELECT * FROM reproducibility_run ORDER BY started_at DESC LIMIT 1`) name the versions; recalculate
+one with its input snapshot in a test: a changed engine or rule set without a new version is a release blocker – roll
+back. Landlords' statements are unaffected (they are frozen PDFs), but corrections would calculate differently.
+
+## NelaReproducibilityNotRun
+The 04:00 run in the worker didn't finish: worker down, or a failing `statements.verify-reproducibility` job.
+
+## NelaDisputeRateHigh
+More than 2 % of delivered statements carry an objection. Read the objections' notes and support requests with
+topic STATEMENT; look for a common cause (a rule, a template text, a calculation) and fix it with a reference case.
+
 ## NelaBackupFailed / NelaBackupMissing / NelaRestoreDrillFailed
 See `journalctl -u nela-pg-dump` (or `nela-bucket-replicate`, `nela-restore-drill`) and docs/ops/production.md.

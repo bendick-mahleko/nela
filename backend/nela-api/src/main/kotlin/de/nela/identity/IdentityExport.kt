@@ -16,5 +16,6 @@ internal class IdentityExport : ExportContributor {
             "SELECT u.display_name, u.email, au.role FROM account_user au JOIN app_user u ON u.id = au.user_id ORDER BY u.display_name",
         )
         archive.table("$folder/zustimmungen.json", "SELECT * FROM terms_acceptance")
+        archive.table("$folder/support-anfragen.json", "SELECT topic, message, page, created_at FROM support_request ORDER BY created_at")
     }
 }

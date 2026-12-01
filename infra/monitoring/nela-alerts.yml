@@ -119,6 +119,35 @@ groups:
           summary: "{{ $value | humanize }} Stripe events have not been applied for over 10 minutes"
           runbook: docs/ops/monitoring.md#nelastripeeventspending
 
+  - name: nela-season
+    rules:
+      # N5: a frozen statement no longer recalculates to the same result. Stop deploys, find the cause.
+      - alert: NelaReproducibilityDifference
+        expr: nela_reproducibility_differences > 0
+        labels: { severity: page, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} finalised statements no longer recalculate identically"
+          runbook: docs/ops/monitoring.md#nelareproducibilitydifference
+
+      - alert: NelaReproducibilityNotRun
+        expr: nela_reproducibility_last_run_age_seconds > 30 * 3600 or nela_reproducibility_last_run_age_seconds < 0
+        for: 1h
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "The nightly reproducibility check hasn't finished for over 30 hours"
+          runbook: docs/ops/monitoring.md#nelareproducibilitynotrun
+
+      # Season target: fewer than 2 % of delivered statements disputed (once there are enough).
+      - alert: NelaDisputeRateHigh
+        expr: |
+          nela_statements_disputed_365d / nela_statements_delivered_365d > 0.02
+          and nela_statements_delivered_365d >= 50
+        for: 1d
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of delivered statements are disputed (target < 2 %)"
+          runbook: docs/ops/monitoring.md#neladisputeratehigh
+
   - name: nela-backups
     rules:
       - alert: NelaBackupFailed

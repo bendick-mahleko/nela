@@ -44,6 +44,9 @@ x-backend: &backend
     NELA_SMTP_PORT: ${NELA_SMTP_PORT:-587}
     NELA_SMTP_USER: ${NELA_SMTP_USER:-}
     NELA_SMTP_PASSWORD: ${NELA_SMTP_PASSWORD:-}
+    # Season (Stage 12, ADR 0015): support mailbox, nightly reproducibility check in the worker.
+    NELA_SUPPORT_EMAIL: ${NELA_SUPPORT_EMAIL:-support@nela-app.de}
+    NELA_REPRODUCIBILITY_ENABLED: ${NELA_REPRODUCIBILITY_ENABLED:-true}
 
 services:
   nela-api:

@@ -16,7 +16,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 9 | ERIKA link | Oct 2027 | NELA side done (ADR 0012); ERIKA side to be built in ERIKA's repository |
 | 10 | Production readiness | Oct 2027 | Prepared (ADR 0013); production deploy and production restore drill wait for the one-time set-up |
 | 11 | Beta | Nov – Dec 2027 | Tools ready (ADR 0014); the beta itself runs Nov – Dec 2027 |
-| 12 | Launch and first season | Jan – May 2028 | Not started |
+| 12 | Launch and first season | Jan – May 2028 | Season tooling ready (ADR 0015); launch on 2 Jan 2028 and the season itself are run by you (`docs/ops/launch.md`) |
 | 13 | Release 1.1 | Jun – Oct 2028 | Not started |
 | 14 | Release 2 | Nov 2028 – Jan 2029 | Not started |
 
@@ -170,6 +170,22 @@ switching the price model halfway, the December load test on staging, the decisi
 and the go-live checklist (lawyer sign-off, restore test on production).
 
 279 back-end tests and 48 browser tests (desktop and 375 px, axe on every page) pass.
+
+## Stage 12 – season tooling (launch 2 Jan 2028, season Jan – May 2028)
+
+| Season item | Tool / evidence |
+| --- | --- |
+| Launch release on 2 January | Production deploy job in CI (tag → staging → approval in environment `production` → freeze check → deploy with rollback); runbook `docs/ops/launch.md` (scaling, Stripe live, beta off, support mailbox) |
+| Deploy freeze 1 Jan – 31 Mar, fixes only | `infra/release/freeze-check.sh` (patch releases or `Freeze-Exception:` tag), 11 cases in `freeze-check.test.sh` run in CI |
+| Frozen statements stay reproducible (N5) | Nightly read-only check in production, per account (`ReproducibilityCheck`, `reproducibility_run`); alert `NelaReproducibilityDifference`; `SeasonIT` finds a changed result hash |
+| Under 2 % of statements disputed; objection period (BR-02) | Objections per tenant on the delivery step (deadline shown, late ones marked, owner only); `nela_statements_disputed_365d` / `_delivered_365d`, alert `NelaDisputeRateHigh`; `SeasonIT`, `season.spec.ts` |
+| Support | `/hilfe` form → support mailbox with Reply-To the landlord, counted (`nela_support_requests_30d`), in the export and account deletion; `SeasonIT`, `season.spec.ts` |
+| Weekly monitoring look | `infra/season/season-report.sql` (counts only) and the alerts in group `nela-season` (promtool tests) |
+
+**To be done by you:** the launch on 2 January (`docs/ops/launch.md`), the Monday reports, answering support, and
+the season review in June.
+
+282 back-end tests and 52 browser tests (desktop and 375 px, axe on every page) pass.
 
 ## Deviations from the plan
 

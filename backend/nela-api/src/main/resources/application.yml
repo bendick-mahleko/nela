@@ -121,6 +121,11 @@ nela:
     totp-encryption-key: ${NELA_TOTP_ENCRYPTION_KEY:}
     secure-cookies: ${NELA_SECURE_COOKIES:true}
     terms-version: ${NELA_TERMS_VERSION:2027-05}
+  # Stage 12 (ADR 0015): support mailbox; nightly reproducibility check of every frozen statement (read-only).
+  support:
+    email: ${NELA_SUPPORT_EMAIL:support@nela-app.de}
+  reproducibility:
+    enabled: ${NELA_REPRODUCIBILITY_ENABLED:true}
   # Beta tools (Stage 11, ADR 0014): comparison with the original statements, feedback, beta codes.
   beta:
     enabled: ${NELA_BETA_ENABLED:false}

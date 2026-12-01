@@ -340,6 +340,13 @@ class StatementRepository(
 
     fun latest(periodId: UUID): VersionRow? = forPeriod(periodId).firstOrNull()
 
+    /** Every version of the current account (RLS), for the reproducibility check. */
+    fun allVersions(): List<VersionRow> =
+        jdbc
+            .sql("SELECT * FROM statement_version ORDER BY finalised_at, id")
+            .query { rs, _ -> version(rs) }
+            .list()
+
     fun forPeriod(periodId: UUID): List<VersionRow> =
         jdbc
             .sql("SELECT * FROM statement_version WHERE period_id = :p ORDER BY number DESC")

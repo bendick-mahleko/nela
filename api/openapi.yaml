@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.10.0
+  version: 0.11.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -1621,6 +1621,56 @@ paths:
           description: Thank you.
         default:
           $ref: "#/components/responses/Problem"
+  /tenant-statements/{tenantStatementId}/objection:
+    parameters:
+      - name: tenantStatementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [statements]
+      operationId: saveObjection
+      summary: Record a tenant's objection to their statement and its outcome (BR-02; OWNER)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ObjectionInput"
+      responses:
+        "200":
+          description: Saved.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Objection"
+        default:
+          $ref: "#/components/responses/Problem"
+  /support:
+    post:
+      tags: [account]
+      operationId: requestSupport
+      summary: A question or problem for NELA's support; answered by email
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportRequest"
+      responses:
+        "201":
+          description: Sent to support.
+        default:
+          $ref: "#/components/responses/Problem"
   /periods/{periodId}/cost-categories:
     parameters:
       - $ref: "#/components/parameters/PeriodId"
@@ -2984,6 +3034,12 @@ components:
           $ref: "#/components/schemas/Amount"
         delivery:
           $ref: "#/components/schemas/DeliveryInfo"
+        objectionUntil:
+          type: string
+          format: date
+          description: Last day for the tenant's objections, 12 months after delivery (BR-02).
+        objection:
+          $ref: "#/components/schemas/Objection"
     StatementVersionKind:
       type: string
       enum: [ORIGINAL, CORRECTION]
@@ -3323,6 +3379,50 @@ components:
         traceAppendixWanted:
           type: boolean
           description: Should the calculation steps go to the tenants as an appendix?
+    ObjectionOutcome:
+      type: string
+      description: OPEN while the landlord checks it; CORRECTED led to a corrected statement.
+      enum: [OPEN, CORRECTED, REJECTED, WITHDRAWN]
+    ObjectionInput:
+      type: object
+      required: [receivedOn, outcome]
+      properties:
+        receivedOn:
+          type: string
+          format: date
+        outcome:
+          $ref: "#/components/schemas/ObjectionOutcome"
+        note:
+          type: string
+          maxLength: 2000
+    Objection:
+      allOf:
+        - $ref: "#/components/schemas/ObjectionInput"
+        - type: object
+          required: [late, version]
+          properties:
+            late:
+              type: boolean
+              description: Received after the objection period (12 months after delivery, BR-02).
+            version:
+              type: integer
+              format: int32
+    SupportTopic:
+      type: string
+      enum: [QUESTION, PROBLEM, STATEMENT, ACCOUNT]
+    SupportRequest:
+      type: object
+      required: [topic, message]
+      properties:
+        topic:
+          $ref: "#/components/schemas/SupportTopic"
+        message:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        page:
+          type: string
+          maxLength: 200
     CostCategoryInfo:
       type: object
       required: [category, label, explanation, passable]

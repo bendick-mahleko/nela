@@ -64,6 +64,9 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
   staging (`infra/production`).
 - Beta (ADR 0014): beta tools live in module `beta` behind `NELA_BETA_ENABLED`; the beta stage is fix-only, so
   product changes need a bug and, for the engine, a new reference case.
+- Season (ADR 0015): the nightly reproducibility check reads production per account and stores counts and ids only;
+  a difference blocks releases. Deploy freeze 1 Jan – 31 Mar (`infra/release/freeze-check.sh`): patch releases or
+  a `Freeze-Exception:` tag. Objections and support requests are account tables (export, `delete_account`).
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.

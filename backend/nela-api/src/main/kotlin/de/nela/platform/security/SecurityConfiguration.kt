@@ -88,7 +88,7 @@ class SecurityConfiguration {
                     .access(owner)
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/properties/*")
                     .access(owner)
-                    .requestMatchers(HttpMethod.PUT, "/api/v1/statement-settings")
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/statement-settings", "/api/v1/tenant-statements/*/objection")
                     .access(owner)
                     .requestMatchers(
                         HttpMethod.POST,
