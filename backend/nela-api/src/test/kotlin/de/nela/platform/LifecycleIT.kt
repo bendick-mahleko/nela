@@ -393,6 +393,23 @@ class LifecycleIT : ApiIntegrationTest() {
         }
     }
 
+    @Test
+    fun `outside the beta the beta tools don't exist`() {
+        val client = accounts.owner("no-beta").client
+        val house = Houses.create(client)
+        assertEquals(
+            false,
+            client
+                .get("/api/v1/beta")
+                .ok()
+                .path("enabled")
+                .asBoolean(),
+        )
+        assertEquals("BETA_DISABLED", client.get("/api/v1/periods/${house.period}/comparison").code)
+        assertEquals("BETA_DISABLED", client.create("/api/v1/feedback", mapOf("topic" to "GENERAL", "message" to "x")).code)
+        assertEquals("BETA_DISABLED", client.post("/api/v1/billing/beta-code", mapOf("code" to "NELA-XXXX")).code)
+    }
+
     /** A connection as nela_owner (the migration role), for checks the app role can't make. */
     private fun <T> asOwner(block: (java.sql.Connection) -> T): T =
         DriverManager.getConnection(TestInfrastructure.jdbcUrl(), "nela_owner", "nela_owner_dev").use { block(it) }

@@ -37,6 +37,11 @@ internal class BillingController(
     override fun startCheckout(idempotencyKey: String): ResponseEntity<RedirectUrl> =
         ResponseEntity.status(HttpStatus.CREATED).body(RedirectUrl(billing.checkout(idempotencyKey)))
 
+    override fun redeemBetaCode(betaCodeRedemption: de.nela.contract.model.BetaCodeRedemption): ResponseEntity<BillingState> {
+        billing.redeemBeta(betaCodeRedemption.code)
+        return getBilling()
+    }
+
     override fun openBillingPortal(): ResponseEntity<RedirectUrl> = ResponseEntity.ok(RedirectUrl(billing.portal()))
 
     override fun stripeWebhook(

@@ -71,6 +71,8 @@ class OpsMetrics(
                 "mail_bounces_24h",
                 "deadline_reminders_overdue",
                 "stripe_events_pending",
+                "first_statement_median_minutes",
+                "beta_comparisons_open",
             )
         private val LABELLED = setOf("jobs_failed_24h", "jobs_retrying")
     }

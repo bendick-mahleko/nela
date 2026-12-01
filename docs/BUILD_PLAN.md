@@ -15,7 +15,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Done (ADR 0011); Stripe test-mode run on staging after set-up |
 | 9 | ERIKA link | Oct 2027 | NELA side done (ADR 0012); ERIKA side to be built in ERIKA's repository |
 | 10 | Production readiness | Oct 2027 | Prepared (ADR 0013); production deploy and production restore drill wait for the one-time set-up |
-| 11 | Beta | Nov – Dec 2027 | Not started |
+| 11 | Beta | Nov – Dec 2027 | Tools ready (ADR 0014); the beta itself runs Nov – Dec 2027 |
 | 12 | Launch and first season | Jan – May 2028 | Not started |
 | 13 | Release 1.1 | Jun – Oct 2028 | Not started |
 | 14 | Release 2 | Nov 2028 – Jan 2029 | Not started |
@@ -152,6 +152,24 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 | Legal pages | Terms, privacy notice, imprint, AVV as drafts for the lawyer (operator details to fill in) |
 
 275 back-end tests and 44 browser tests (desktop and 375 px, axe on every page) pass.
+
+## Stage 11 – beta tools (the beta runs Nov – Dec 2027)
+
+| Beta item | Tool / evidence |
+| --- | --- |
+| Onboard 30 beta landlords with a free licence | Beta codes (`infra/beta/create-beta-code.sh`, redeemed under "Lizenz"); `BetaIT` |
+| Parallel run: every difference fixed or explained | Comparison on the review step (OPEN / MATCH / EXPLAINED, recomputed on data changes); weekly `infra/beta/beta-report.sql`; gauge `nela_beta_comparisons_open`; `BetaIT`, `beta.spec.ts` |
+| Usability sessions, ≤ 60 min for 4 of 5 (NF-02) | Session protocol in `docs/beta/README.md`; field proxy `nela_first_statement_median_minutes` |
+| Price test (€59 flat vs €19 per unit) | Willingness-to-pay question on the feedback page; checkout clicks audited per price model; `docs/beta/decisions.md` |
+| Trace appendix decision | Question on the feedback page; existing setting |
+| Load test, 3× the expected peak | `infra/load/season.js` (k6, NF-08 thresholds) + `make-accounts.py`; local smoke run: 0 % errors, calculation p95 71 ms |
+| Fix-only | Weekly triage in `docs/beta/README.md` |
+
+**To be done by you during the beta:** recruiting, the five moderated sessions, the weekly report and triage,
+switching the price model halfway, the December load test on staging, the decisions in `docs/beta/decisions.md`,
+and the go-live checklist (lawyer sign-off, restore test on production).
+
+279 back-end tests and 48 browser tests (desktop and 375 px, axe on every page) pass.
 
 ## Deviations from the plan
 

@@ -12,6 +12,17 @@ export function toApiDecimal(input: string, places = 2): string | null {
   return pattern.test(normalised) ? normalised : null;
 }
 
+/** Like [toApiDecimal], but a leading minus is allowed (balances: negative = refund). */
+export function toSignedApiDecimal(input: string, places = 2): string | null {
+  const text = input
+    .trim()
+    .replace(/\s/g, "")
+    .replace(/^\u2212/, "-");
+  const negative = text.startsWith("-");
+  const value = toApiDecimal(negative ? text.slice(1) : text, places);
+  return value === null ? null : negative && value !== "0" ? `-${value}` : value;
+}
+
 /** "1234.50" → "1234,50" for display in an input. */
 export function toGermanDecimal(api: string | undefined | null): string {
   return api ? api.replace(".", ",") : "";

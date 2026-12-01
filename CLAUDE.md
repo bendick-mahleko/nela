@@ -62,6 +62,8 @@ Plan: `docs/BUILD_PLAN.md` (status) and the shared build-plan document it links.
 - Operations (ADR 0013): new background work gets a figure in `ops_metrics()` and an alert in
   `infra/monitoring/nela-alerts.yml` with a promtool test; backup scripts must fail loudly. Production files mirror
   staging (`infra/production`).
+- Beta (ADR 0014): beta tools live in module `beta` behind `NELA_BETA_ENABLED`; the beta stage is fix-only, so
+  product changes need a bug and, for the engine, a new reference case.
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.

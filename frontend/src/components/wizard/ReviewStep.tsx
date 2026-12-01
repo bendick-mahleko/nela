@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Comparison } from "@/components/beta/Comparison";
 import { SaveStatus } from "@/components/forms";
 import { PeriodPicker } from "@/components/wizard/PeriodPicker";
 import {
@@ -82,6 +83,7 @@ function Review({ period }: { period: Period }) {
         ))}
       </section>
       <Surcharge period={period} calc={calc} onSaved={load} />
+      <Comparison key={calc.inputHash} periodId={period.id} />
       <p className="text-sm text-slate-700" data-testid="calc-version">
         {t("version", { rules: calc.ruleSetVersion, engine: calc.engineVersion })}
       </p>

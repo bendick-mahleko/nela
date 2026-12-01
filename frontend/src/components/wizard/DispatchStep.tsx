@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ErrorAlert, Field, SaveStatus, SelectField } from "@/components/forms";
+import { BetaCodeForm } from "@/components/beta/BetaLink";
 import { PeriodPicker } from "@/components/wizard/PeriodPicker";
 import {
   browserApi,
@@ -356,13 +357,18 @@ function LicencePanel({ billing, owner }: { billing: BillingState; owner: boolea
               {t("licencePortal")}
             </button>
           ) : (
-            <button
-              type="button"
-              className="rounded bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-900"
-              onClick={() => void go("checkout")}
-            >
-              {t("licenceBuy")}
-            </button>
+            <div className="flex flex-col gap-4">
+              <div>
+                <button
+                  type="button"
+                  className="rounded bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-900"
+                  onClick={() => void go("checkout")}
+                >
+                  {t("licenceBuy")}
+                </button>
+              </div>
+              <BetaCodeForm onRedeemed={() => window.location.reload()} />
+            </div>
           )}
         </div>
       )}

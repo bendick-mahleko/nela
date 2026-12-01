@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shell scripts
-        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 -S warning -x infra/staging/deploy.sh infra/production/deploy.sh infra/local/seaweedfs/init.sh infra/backup/*.sh
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 -S warning -x infra/staging/deploy.sh infra/production/deploy.sh infra/local/seaweedfs/init.sh infra/backup/*.sh infra/beta/*.sh
       - name: Caddy site
         run: |
           sed 's/__NELA_DOMAIN__/nela.example/' infra/staging/nela.caddy > "$RUNNER_TEMP/Caddyfile"

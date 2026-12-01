@@ -70,6 +70,17 @@ data class LicenceChanged(
     override val details get() = mapOf("status" to status, "until" to licenceUntil.toString(), "event" to stripeEventId)
 }
 
+/** Price test (Stage 11): a landlord opened Stripe Checkout for this price model (audited, counted in the beta report). */
+data class CheckoutStarted(
+    override val accountId: UUID,
+    override val actorId: UUID,
+    val priceModel: PriceModel,
+    val quantity: Int,
+) : AuditableEvent {
+    override val action = "billing.checkout.started"
+    override val details get() = mapOf("priceModel" to priceModel.name, "quantity" to quantity.toString())
+}
+
 /**
  * Published interface for the statements module: may this account finalise? Calculating is always
  * free; finalising and with it the final PDFs need a licence (AC-02). With billing off, everything is open.
@@ -107,6 +118,8 @@ class BillingService(
     private val stripe: StripeClient,
     private val properties: PropertyDirectory,
     private val mail: MailProperties,
+    private val events: ApplicationEventPublisher,
+    @param:org.springframework.beans.factory.annotation.Value("\${nela.beta.enabled:false}") private val betaEnabled: Boolean,
 ) {
     fun state(): BillingState {
         val account = repository.find()
@@ -136,7 +149,31 @@ class BillingService(
                 put("client_reference_id", principal.accountId.toString())
             }
         val session = stripe.createCheckoutSession(params, "checkout-${principal.accountId}-$idempotencyKey")
+        events.publishEvent(CheckoutStarted(principal.accountId, principal.userId, props.priceModel, quantity()))
         return session.path("url").asString()
+    }
+
+    /**
+     * Stage 11: a beta landlord redeems a code for a free licence (codes from
+     * infra/beta/create-beta-code.sh). Only while the beta tools are on; a code works as often as its
+     * max_uses allow. An existing longer licence is kept.
+     */
+    fun redeemBeta(code: String): BillingState {
+        if (!betaEnabled) throw NelaException("BETA_DISABLED", HttpStatus.NOT_FOUND, "Not found.")
+        val normal = code.uppercase().filter { it.isLetterOrDigit() }
+        val until =
+            repository.redeemBetaCode(
+                java.security.MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(normal.toByteArray()),
+            )
+                ?: throw NelaException("BETA_CODE_INVALID", HttpStatus.BAD_REQUEST, "The code is unknown or already used.")
+        val principal = NelaPrincipal.current()
+        val current = repository.find()
+        val keep = current?.licenceUntil?.takeIf { it.isAfter(until) && current.status != "canceled" }
+        repository.applyBeta(principal.accountId, keep ?: until)
+        events.publishEvent(LicenceChanged(principal.accountId, "beta", keep ?: until, "beta-code"))
+        return state()
     }
 
     fun portal(): String {
@@ -451,6 +488,30 @@ class BillingRepository(
             .param("until", b.licenceUntil)
             .param("cancel", b.cancelAtPeriodEnd)
             .param("at", b.lastEventAt)
+            .update()
+    }
+
+    /** Uses a beta code once (SECURITY DEFINER); null if unknown or used up. */
+    fun redeemBetaCode(hash: ByteArray): LocalDate? =
+        jdbc
+            .sql("SELECT beta_code_redeem(:h)")
+            .param("h", hash)
+            .query(LocalDate::class.java)
+            .optional()
+            .orElse(null)
+
+    fun applyBeta(
+        accountId: UUID,
+        until: LocalDate,
+    ) {
+        jdbc
+            .sql(
+                """
+                INSERT INTO billing_account (account_id, subscription_status, licence_until) VALUES (:a, 'beta', :until)
+                ON CONFLICT (account_id) DO UPDATE SET subscription_status = 'beta', licence_until = EXCLUDED.licence_until, updated_at = now()
+                """.trimIndent(),
+            ).param("a", accountId)
+            .param("until", until)
             .update()
     }
 

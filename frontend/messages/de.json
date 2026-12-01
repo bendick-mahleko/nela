@@ -754,5 +754,49 @@
     "saved": "Gespeichert.",
     "saveError": "Das hat nicht geklappt. Bitte laden Sie die Seite neu.",
     "unlink": "Verknüpfung aufheben"
+  },
+  "Beta": {
+    "comparisonTitle": "Abgleich mit Ihrer bisherigen Abrechnung (Beta)",
+    "comparisonHelp": "Tragen Sie für jeden Mieter die Gesamtkosten und das Ergebnis aus Ihrer ursprünglichen Abrechnung ein. Weicht NELA ab, prüfen Sie Ihre Angaben oder erklären Sie kurz, woher der Unterschied kommt. So stellen wir sicher, dass NELA richtig rechnet.",
+    "comparisonOpen": "{count, plural, one {Ein Mieter ist noch offen.} other {# Mieter sind noch offen.}}",
+    "comparisonDone": "Alle Mieter sind abgeglichen. Vielen Dank!",
+    "nelaFigures": "NELA: Gesamtkosten {total}, Ergebnis {balance}",
+    "originalTotal": "Gesamtkosten laut Ihrer Abrechnung",
+    "originalBalance": "Ergebnis laut Ihrer Abrechnung",
+    "originalBalanceHint": "Nachzahlung positiv, Guthaben mit Minus, z. B. -120,00",
+    "difference": "Unterschied: Gesamtkosten {total}, Ergebnis {balance} (NELA minus Original)",
+    "explanation": "Woher kommt der Unterschied?",
+    "status": {
+      "OPEN": "Offen",
+      "MATCH": "Stimmt überein",
+      "EXPLAINED": "Unterschied erklärt"
+    },
+    "feedbackLink": "Feedback (Beta)",
+    "feedbackTitle": "Ihre Rückmeldung zur Beta",
+    "feedbackIntro": "Was hat geholfen, was war unklar, was fehlt? Jede Rückmeldung lesen wir selbst.",
+    "topic": "Worum geht es?",
+    "topics": {
+      "GENERAL": "Allgemein",
+      "BUG": "Etwas funktioniert nicht",
+      "PRICE": "Preis",
+      "TRACE_APPENDIX": "Rechenweg für Mieter"
+    },
+    "message": "Ihre Nachricht",
+    "priceQuestion": "Was wäre Ihnen NELA pro Jahr wert? (freiwillig)",
+    "priceHint": "Betrag in Euro für alle Ihre Häuser zusammen, z. B. 59,00",
+    "priceInvalid": "Bitte geben Sie den Betrag als Zahl ein, z. B. 59,00.",
+    "traceQuestion": "Sollen Ihre Mieter den Rechenweg als Anhang zur Abrechnung bekommen?",
+    "trace": {
+      "yes": "Ja, das schafft Vertrauen",
+      "no": "Nein, das verwirrt eher",
+      "none": "Keine Meinung"
+    },
+    "send": "Rückmeldung senden",
+    "feedbackThanks": "Vielen Dank! Ihre Rückmeldung ist angekommen.",
+    "feedbackEmpty": "Bitte schreiben Sie etwas oder beantworten Sie eine der Fragen.",
+    "feedbackError": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+    "codeLabel": "Beta-Code",
+    "codeRedeem": "Beta-Code einlösen",
+    "codeInvalid": "Dieser Code ist unbekannt oder wurde schon eingelöst."
   }
 }

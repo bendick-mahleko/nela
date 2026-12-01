@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { fetchSession } from "@/lib/api/client";
+import { BetaLink } from "./beta/BetaLink";
 import { LogoutButton } from "./LogoutButton";
 
 export async function UserMenu() {
@@ -20,6 +21,7 @@ export async function UserMenu() {
           <Link href="/konto" className={link}>
             {t("account")}
           </Link>
+          <BetaLink className={link} />
           <LogoutButton label={t("logout")} />
         </>
       ) : (

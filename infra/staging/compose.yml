@@ -49,6 +49,7 @@ services:
       SPRING_PROFILES_ACTIVE: api
       # ERIKA link (Stage 9, ADR 0012): consent page, and port 8443 with mutual TLS for ERIKA's calls.
       # 8443 is not published: only containers on the shared network (erika-api) reach it.
+      NELA_BETA_ENABLED: ${NELA_BETA_ENABLED:-false}
       NELA_ERIKA_ENABLED: ${NELA_ERIKA_ENABLED:-false}
       NELA_ERIKA_REDIRECT_URIS: ${NELA_ERIKA_REDIRECT_URIS:-}
       NELA_INTERNAL_PORT: ${NELA_INTERNAL_PORT:-0}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.9.0
+  version: 0.10.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -50,6 +50,8 @@ tags:
     description: The link with ERIKA, set up by the landlord (N8, Stage 9)
   - name: erika-internal
     description: Endpoints ERIKA calls on NELA's internal port with mutual TLS; not reachable from the internet
+  - name: beta
+    description: Tools for the beta (Stage 11) - parallel-run comparison and feedback; off outside the beta
   - name: statements
     description: Finalised statement versions, PDFs and delivery (UC-08, UC-09, OD-01 to OD-05)
   - name: receipts
@@ -1519,6 +1521,104 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErikaCostReceipt"
+        default:
+          $ref: "#/components/responses/Problem"
+  /beta:
+    get:
+      tags: [beta]
+      operationId: getBetaStatus
+      summary: Whether the beta tools (comparison, feedback, beta codes) are switched on
+      responses:
+        "200":
+          description: Beta state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetaStatus"
+        default:
+          $ref: "#/components/responses/Problem"
+  /billing/beta-code:
+    post:
+      tags: [billing]
+      operationId: redeemBetaCode
+      summary: A beta landlord redeems a code for a free licence (OWNER, Stage 11)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BetaCodeRedemption"
+      responses:
+        "200":
+          description: The licence.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingState"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/comparison:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+    get:
+      tags: [beta]
+      operationId: getComparison
+      summary: Parallel run - NELA's figures next to the landlord's original statement, per tenant
+      responses:
+        "200":
+          description: One row per tenancy of the period.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ComparisonRow"
+        default:
+          $ref: "#/components/responses/Problem"
+  /periods/{periodId}/comparison/{tenancyId}:
+    parameters:
+      - $ref: "#/components/parameters/PeriodId"
+      - $ref: "#/components/parameters/TenancyId"
+    put:
+      tags: [beta]
+      operationId: saveComparison
+      summary: The original figures of one tenant and, for a difference, the explanation (autosave)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComparisonInput"
+      responses:
+        "200":
+          description: Saved.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComparisonRow"
+        default:
+          $ref: "#/components/responses/Problem"
+  /feedback:
+    post:
+      tags: [beta]
+      operationId: sendFeedback
+      summary: Feedback from a beta landlord, with the price and trace-appendix questions
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackInput"
+      responses:
+        "201":
+          description: Thank you.
         default:
           $ref: "#/components/responses/Problem"
   /periods/{periodId}/cost-categories:
@@ -3141,6 +3241,88 @@ components:
         propertyId:
           type: string
           format: uuid
+    BetaStatus:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+    BetaCodeRedemption:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 4
+          maxLength: 64
+    ComparisonStatus:
+      type: string
+      description: OPEN - original figures missing or a difference without explanation.
+      enum: [OPEN, MATCH, EXPLAINED]
+    ComparisonInput:
+      type: object
+      properties:
+        originalTotal:
+          $ref: "#/components/schemas/Amount"
+        originalBalance:
+          $ref: "#/components/schemas/Amount"
+        explanation:
+          type: string
+          maxLength: 2000
+    ComparisonRow:
+      type: object
+      required: [tenancyId, unitName, tenantNames, nelaTotal, nelaBalance, status, version]
+      properties:
+        tenancyId:
+          type: string
+          format: uuid
+        unitName:
+          type: string
+        tenantNames:
+          type: array
+          items:
+            type: string
+        nelaTotal:
+          $ref: "#/components/schemas/Amount"
+        nelaBalance:
+          $ref: "#/components/schemas/Amount"
+        originalTotal:
+          $ref: "#/components/schemas/Amount"
+        originalBalance:
+          $ref: "#/components/schemas/Amount"
+        totalDifference:
+          $ref: "#/components/schemas/Amount"
+        balanceDifference:
+          $ref: "#/components/schemas/Amount"
+        explanation:
+          type: string
+        status:
+          $ref: "#/components/schemas/ComparisonStatus"
+        version:
+          type: integer
+          format: int32
+    FeedbackTopic:
+      type: string
+      enum: [GENERAL, BUG, PRICE, TRACE_APPENDIX]
+    FeedbackInput:
+      type: object
+      required: [topic, message]
+      properties:
+        topic:
+          $ref: "#/components/schemas/FeedbackTopic"
+        message:
+          type: string
+          maxLength: 4000
+        page:
+          type: string
+          maxLength: 200
+          description: Where the feedback was given (wizard step).
+        priceOpinion:
+          $ref: "#/components/schemas/Decimal2"
+          description: What NELA would be worth to the landlord per year, in euros (price test).
+        traceAppendixWanted:
+          type: boolean
+          description: Should the calculation steps go to the tenants as an appendix?
     CostCategoryInfo:
       type: object
       required: [category, label, explanation, passable]

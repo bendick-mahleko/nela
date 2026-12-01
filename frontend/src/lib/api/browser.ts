@@ -41,6 +41,8 @@ export type BillingState = components["schemas"]["BillingState"];
 export type Account = components["schemas"]["Account"];
 export type AccountExport = components["schemas"]["AccountExport"];
 export type ErikaLink = components["schemas"]["ErikaLink"];
+export type ComparisonRow = components["schemas"]["ComparisonRow"];
+export type ComparisonInput = components["schemas"]["ComparisonInput"];
 
 function readCookie(name: string): string | undefined {
   return document.cookie

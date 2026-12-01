@@ -91,6 +91,8 @@ services:
       NELA_ERIKA_ENABLED: "true"
       # The local stack and its browser tests don't call the public breach API.
       NELA_PASSWORD_BREACH_CHECK: "false"
+      # Beta tools (Stage 11) on in the local stack, as on staging and production during the beta.
+      NELA_BETA_ENABLED: "true"
       NELA_ERIKA_REDIRECT_URIS: http://localhost:3100/erika-test/rueckkehr
       NELA_SMTP_HOST: mailpit
       NELA_SMTP_PORT: "1025"

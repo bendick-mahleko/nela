@@ -121,6 +121,9 @@ nela:
     totp-encryption-key: ${NELA_TOTP_ENCRYPTION_KEY:}
     secure-cookies: ${NELA_SECURE_COOKIES:true}
     terms-version: ${NELA_TERMS_VERSION:2027-05}
+  # Beta tools (Stage 11, ADR 0014): comparison with the original statements, feedback, beta codes.
+  beta:
+    enabled: ${NELA_BETA_ENABLED:false}
   # The ERIKA link (Stage 9, ADR 0012): off until both apps are set up for it.
   erika:
     enabled: ${NELA_ERIKA_ENABLED:false}

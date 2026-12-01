@@ -104,8 +104,13 @@ class SecurityConfiguration {
                     .access(owner)
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/erika-link")
                     .access(owner)
-                    .requestMatchers(HttpMethod.POST, "/api/v1/billing/checkout", "/api/v1/billing/portal", "/api/v1/tenancies/*/anonymise")
-                    .access(owner)
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/billing/checkout",
+                        "/api/v1/billing/portal",
+                        "/api/v1/billing/beta-code",
+                        "/api/v1/tenancies/*/anonymise",
+                    ).access(owner)
                     .requestMatchers("/api/v1/**")
                     .access(anyRole)
                     .anyRequest()
