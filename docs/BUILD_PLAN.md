@@ -13,7 +13,7 @@ The full plan (14 stages, exit gates, traceability) is the shared document
 | 6 | Calculation, heating import and draft review | Jul 2027 | Done (ADR 0009); staging check of the 3-unit house waits for the staging set-up |
 | 7 | Finalise, PDFs and delivery | Aug 2027 | Done (ADR 0010); templates sent to the lawyer by you |
 | 8 | Licence, deadlines, carry-over, account lifecycle | Sep 2027 | Done (ADR 0011); Stripe test-mode run on staging after set-up |
-| 9 | ERIKA link | Oct 2027 | Not started |
+| 9 | ERIKA link | Oct 2027 | NELA side done (ADR 0012); ERIKA side to be built in ERIKA's repository |
 | 10 | Production readiness | Oct 2027 | Not started |
 | 11 | Beta | Nov – Dec 2027 | Not started |
 | 12 | Launch and first season | Jan – May 2028 | Not started |
@@ -126,6 +126,17 @@ Coverage of `nela-calc`: 98.8 % (gate 95 %); 162 back-end tests.
 | Lawyer findings closed or scheduled | None received yet; template and rule-set packages are with you to send |
 
 266 back-end tests and 36 browser tests (desktop and 375 px, axe on every page) pass.
+
+## Stage 9 – exit gate
+
+| Gate item | Evidence |
+| --- | --- |
+| A linked test user sends an ERIKA invoice and sees it as a draft cost in NELA | `ErikaLinkIT`: consent → one-time code → token exchange over mutual TLS → push → draft cost (`source = ERIKA`, no key, blocker until reviewed) in the open period, receipt scanned and stored like an upload, same invoice twice = one cost, supplier routed to another property; consent page in `erika.spec.ts` |
+| An unlinked user can't | `ErikaLinkIT`: push without a token, with an unknown token, after revoking in NELA and after revoking from ERIKA → 401; codes only for registered return addresses, once, same address |
+| A wrong certificate is rejected; NELA holds no ERIKA credentials | `ErikaLinkIT`: a client certificate from another CA or none fails the TLS handshake; internal endpoints don't exist on the public port; NELA's configuration holds only its own certificate and ERIKA's public CA certificate; codes and tokens only as hashes |
+| ERIKA side (button, token store, push) | Specified in `docs/integration/erika-link.md`; **to be built in ERIKA's repository** (not changed from here, ADR 0004). End-to-end run once both sides are on staging |
+
+269 back-end tests and 40 browser tests (desktop and 375 px, axe on every page) pass.
 
 ## Deviations from the plan
 

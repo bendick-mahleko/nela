@@ -47,6 +47,16 @@ services:
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: api
+      # ERIKA link (Stage 9, ADR 0012): consent page, and port 8443 with mutual TLS for ERIKA's calls.
+      # 8443 is not published: only containers on the shared network (erika-api) reach it.
+      NELA_ERIKA_ENABLED: ${NELA_ERIKA_ENABLED:-false}
+      NELA_ERIKA_REDIRECT_URIS: ${NELA_ERIKA_REDIRECT_URIS:-}
+      NELA_INTERNAL_PORT: ${NELA_INTERNAL_PORT:-0}
+      NELA_INTERNAL_TLS_CERT: /run/nela-internal/nela-api.crt
+      NELA_INTERNAL_TLS_KEY: /run/nela-internal/nela-api.key
+      NELA_INTERNAL_CLIENT_CA: /run/nela-internal/erika-client-ca.crt
+    volumes:
+      - /opt/nela/internal-tls:/run/nela-internal:ro
     # Management port only on the host loopback, for deploy.sh health checks (ERIKA uses 8081).
     ports: ["127.0.0.1:8181:8081"]
 

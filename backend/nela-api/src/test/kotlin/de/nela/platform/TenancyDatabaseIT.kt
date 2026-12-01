@@ -123,8 +123,19 @@ class TenancyDatabaseIT : ApiIntegrationTest() {
         /**
          * RLS applies to the app role but not to the owner: read by a SECURITY DEFINER lookup across
          * accounts (the invitation preview; the mail webhook's message id in delivery_event; the Stripe
-         * customer in billing_account; the daily deadline scan in deadline and deadline_reminder).
+         * customer in billing_account; the daily deadline scan in deadline and deadline_reminder; ERIKA's
+         * token and authorisation code in erika_link and erika_link_code).
          */
-        private val NOT_FORCED = setOf("account", "invitation", "delivery_event", "billing_account", "deadline", "deadline_reminder")
+        private val NOT_FORCED =
+            setOf(
+                "account",
+                "invitation",
+                "delivery_event",
+                "billing_account",
+                "deadline",
+                "deadline_reminder",
+                "erika_link",
+                "erika_link_code",
+            )
     }
 }

@@ -87,6 +87,9 @@ services:
       NELA_S3_PUBLIC_ENDPOINT: http://localhost:${NELA_S3_PORT:-9100}
       NELA_CLAMAV_HOST: clamav
       NELA_CLAMAV_PORT: "3310"
+      # ERIKA link (Stage 9): consent page on, returning to a test address; no internal mTLS port locally.
+      NELA_ERIKA_ENABLED: "true"
+      NELA_ERIKA_REDIRECT_URIS: http://localhost:3100/erika-test/rueckkehr
       NELA_SMTP_HOST: mailpit
       NELA_SMTP_PORT: "1025"
       NELA_WEB_BASE_URL: http://localhost:${NELA_WEB_PORT:-3100}

@@ -488,7 +488,14 @@ function CostCard({
       onBlur={flush}
       disabled={locked}
     >
-      <legend className="px-1 font-semibold">{t("costLabel", { number })}</legend>
+      <legend className="px-1 font-semibold">
+        {t("costLabel", { number })}
+        {initial?.source === "ERIKA" && (
+          <span className="ml-2 rounded bg-brand-50 px-2 py-0.5 text-sm font-normal text-brand-900">
+            {t("fromErika")}
+          </span>
+        )}
+      </legend>
 
       <SelectField
         id={`${prefix}-category`}

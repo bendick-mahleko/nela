@@ -29,6 +29,12 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
    Since Stage 8: payments are off until `NELA_BILLING_ENABLED=true` and the Stripe settings in
    `docs/ops/billing.md` are set. The bucket needs a lifecycle rule expiring **non-current versions** after 30
    days, so that deleting a closed account (AC-03) removes its files completely.
+   Since Stage 9 (ERIKA link, ADR 0012): put NELA's server certificate and key for the internal port
+   (`nela-api.crt`, `nela-api.key`, with `nela-api` as subject alternative name) and the **public** CA certificate
+   that signs ERIKA's client certificate (`erika-client-ca.crt`) into `/opt/nela/internal-tls` (mode 0750, key
+   0640). NELA never holds ERIKA's private key or any ERIKA secret. Then set `NELA_INTERNAL_PORT=8443`,
+   `NELA_ERIKA_ENABLED=true` and ERIKA's return address; the steps for ERIKA are in
+   `docs/integration/erika-link.md`.
 6. **GitHub.** In NELA's repository set the secrets `ERIKA_READ_TOKEN` (read-only access to ERIKA's repository, for
    invoice-core), `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS` and `STAGING_SSH_TARGET` (environment `staging`).
 

@@ -113,6 +113,16 @@ nela:
     totp-encryption-key: ${NELA_TOTP_ENCRYPTION_KEY:}
     secure-cookies: ${NELA_SECURE_COOKIES:true}
     terms-version: ${NELA_TERMS_VERSION:2027-05}
+  # The ERIKA link (Stage 9, ADR 0012): off until both apps are set up for it.
+  erika:
+    enabled: ${NELA_ERIKA_ENABLED:false}
+    redirect-uris: ${NELA_ERIKA_REDIRECT_URIS:}
+  # Internal HTTPS port with mutual TLS for ERIKA's calls; 0 = off. Not routed by the reverse proxy.
+  internal:
+    port: ${NELA_INTERNAL_PORT:0}
+    certificate: ${NELA_INTERNAL_TLS_CERT:}
+    private-key: ${NELA_INTERNAL_TLS_KEY:}
+    client-ca: ${NELA_INTERNAL_CLIENT_CA:}
   # Annual licence with Stripe (Stage 8, ADR 0011). Off until the payments go live; then everything is unlocked.
   billing:
     enabled: ${NELA_BILLING_ENABLED:false}

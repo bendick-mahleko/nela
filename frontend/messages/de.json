@@ -407,7 +407,8 @@
       }
     },
     "delete": "Position löschen",
-    "keyLater": "Später im Schritt „Verteilung“ festlegen"
+    "keyLater": "Später im Schritt „Verteilung“ festlegen",
+    "fromErika": "aus ERIKA – bitte prüfen"
   },
   "Distribution": {
     "noPeriod": "Bitte legen Sie zuerst im Schritt „Kosten“ einen Abrechnungszeitraum an.",
@@ -604,5 +605,33 @@
       "PERIOD_OVERLAP": "Der nächste Zeitraum ist schon angelegt.",
       "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
     }
+  },
+  "Erika": {
+    "consentTitle": "NELA mit ERIKA verknüpfen",
+    "ownerOnly": "Nur der Kontoinhaber kann NELA mit ERIKA verknüpfen.",
+    "noProperty": "Bitte legen Sie zuerst im Schritt „Objekt“ ein Haus an.",
+    "consentIntro": "ERIKA möchte Lieferantenrechnungen an Ihr NELA-Konto „{account}“ senden.",
+    "consentMay": "ERIKA darf Rechnungen als Kostenentwurf mit Beleg in Ihren offenen Abrechnungszeitraum schicken. Sie prüfen jeden Entwurf und wählen den Verteilerschlüssel.",
+    "consentMayNot": "ERIKA kann keine Daten aus NELA lesen, und NELA liest nichts aus ERIKA.",
+    "consentRevoke": "Sie können die Verknüpfung jederzeit in NELA unter „Konto“ oder in ERIKA aufheben.",
+    "defaultProperty": "Haus für ERIKA-Rechnungen",
+    "defaultPropertyHint": "Für einzelne Lieferanten können Sie später ein anderes Haus wählen.",
+    "allow": "Erlauben",
+    "cancel": "Abbrechen",
+    "error": {
+      "REDIRECT_URI_NOT_ALLOWED": "Diese Anfrage kommt nicht von einer bekannten ERIKA-Adresse. Bitte starten Sie die Verknüpfung in ERIKA neu.",
+      "ERIKA_LINK_DISABLED": "Die Verknüpfung mit ERIKA ist noch nicht freigeschaltet.",
+      "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+    },
+    "title": "Verknüpfung mit ERIKA",
+    "notLinked": "NELA ist nicht mit ERIKA verknüpft. Die Verknüpfung starten Sie in ERIKA bei einer Lieferantenrechnung mit „An NELA senden“.",
+    "linked": "Verknüpft seit {since}.",
+    "lastUsed": "Zuletzt hat ERIKA am {at} eine Rechnung gesendet.",
+    "neverUsed": "ERIKA hat noch keine Rechnung gesendet.",
+    "suppliers": "Haus je Lieferant",
+    "useDefault": "wie oben ({property})",
+    "saved": "Gespeichert.",
+    "saveError": "Das hat nicht geklappt. Bitte laden Sie die Seite neu.",
+    "unlink": "Verknüpfung aufheben"
   }
 }

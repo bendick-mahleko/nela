@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { requireSession } from "@/lib/requireSession";
 import { Closure, DataExport } from "./DataAndClosure";
+import { ErikaLinkSection } from "./ErikaLink";
 import { Helpers } from "./Helpers";
 import { TwoFactor } from "./TwoFactor";
 
@@ -14,6 +15,7 @@ export default async function AccountPage() {
       </h1>
       <TwoFactor enabled={session.user?.totpEnabled ?? false} />
       {session.role === "OWNER" ? <Helpers /> : <p>{t("helperNote")}</p>}
+      {session.role === "OWNER" && <ErikaLinkSection />}
       {session.role === "OWNER" && <DataExport />}
       {session.role === "OWNER" && <Closure accountName={session.account?.name ?? ""} />}
     </div>

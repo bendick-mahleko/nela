@@ -43,9 +43,18 @@ data class PeriodInfo(
 }
 
 /** Port to the periods module (which depends on costs, so costs can't call it directly). */
-fun interface PeriodLookup {
+interface PeriodLookup {
     /** The period if it exists in the current account (RLS), else null. */
     fun period(periodId: UUID): PeriodInfo?
+
+    /**
+     * The draft period of [propertyId] for a cost dated [day] (ERIKA intake, Stage 9): the draft period
+     * containing the day, else the newest draft period, else null.
+     */
+    fun openPeriodFor(
+        propertyId: UUID,
+        day: LocalDate,
+    ): PeriodInfo?
 }
 
 data class KeyData(

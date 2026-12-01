@@ -65,6 +65,8 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation(libs.verapdf.validation.model)
+    // Stage 9: certificates for the mutual-TLS tests of the ERIKA link.
+    testImplementation("org.bouncycastle:bcpkix-jdk18on:${libs.versions.bouncycastle.get()}")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

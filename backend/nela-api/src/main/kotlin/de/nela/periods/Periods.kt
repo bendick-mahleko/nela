@@ -209,10 +209,17 @@ class PeriodsService(
 class PeriodDirectory(
     private val repository: PeriodRepository,
 ) : PeriodLookup {
-    override fun period(periodId: UUID): PeriodInfo? =
-        repository.find(periodId)?.let {
-            PeriodInfo(it.id, it.propertyId, it.range, it.ruleSetVersion, draft = it.state == PeriodState.DRAFT)
-        }
+    override fun period(periodId: UUID): PeriodInfo? = repository.find(periodId)?.info()
+
+    override fun openPeriodFor(
+        propertyId: UUID,
+        day: LocalDate,
+    ): PeriodInfo? {
+        val drafts = repository.forProperty(propertyId).filter { it.state == PeriodState.DRAFT }
+        return (drafts.firstOrNull { day in it.range } ?: drafts.firstOrNull())?.info()
+    }
+
+    private fun PeriodRow.info() = PeriodInfo(id, propertyId, range, ruleSetVersion, draft = state == PeriodState.DRAFT)
 }
 
 @Repository

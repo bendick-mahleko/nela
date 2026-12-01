@@ -52,7 +52,7 @@ class SecurityConfiguration {
         http
             .csrf {
                 it.spa()
-                it.ignoringRequestMatchers("/api/v1/webhooks/**")
+                it.ignoringRequestMatchers("/api/v1/webhooks/**", "/api/v1/internal/**")
                 // The web app reads the token cookie, so it can't be HttpOnly; SameSite=Strict and Secure.
                 it.csrfTokenRepository(
                     CookieCsrfTokenRepository.withHttpOnlyFalse().apply {
@@ -76,6 +76,9 @@ class SecurityConfiguration {
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/mail", "/api/v1/webhooks/stripe")
                     .permitAll()
+                    // ERIKA's calls: mutual TLS on the internal port plus the link token (ADR 0012).
+                    .requestMatchers("/api/v1/internal/**")
+                    .permitAll()
                     // Actuator runs on the separate management port, which the reverse proxy doesn't route.
                     .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/health", "/actuator/info", "/actuator/prometheus")
                     .permitAll()
@@ -94,6 +97,12 @@ class SecurityConfiguration {
                         "/api/v1/statements/*/deliveries",
                     ).access(owner)
                     .requestMatchers("/api/v1/account/closure", "/api/v1/exports", "/api/v1/exports/**")
+                    .access(owner)
+                    .requestMatchers(HttpMethod.POST, "/api/v1/erika-link/authorize")
+                    .access(owner)
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/erika-link")
+                    .access(owner)
+                    .requestMatchers(HttpMethod.DELETE, "/api/v1/erika-link")
                     .access(owner)
                     .requestMatchers(HttpMethod.POST, "/api/v1/billing/checkout", "/api/v1/billing/portal", "/api/v1/tenancies/*/anonymise")
                     .access(owner)

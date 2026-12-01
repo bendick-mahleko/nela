@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.8.0
+  version: 0.9.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -46,6 +46,10 @@ tags:
     description: Cost lines by BetrKV category (CE-01 to CE-06, UC-03)
   - name: billing
     description: Annual licence with Stripe (AC-02)
+  - name: erika
+    description: The link with ERIKA, set up by the landlord (N8, Stage 9)
+  - name: erika-internal
+    description: Endpoints ERIKA calls on NELA's internal port with mutual TLS; not reachable from the internet
   - name: statements
     description: Finalised statement versions, PDFs and delivery (UC-08, UC-09, OD-01 to OD-05)
   - name: receipts
@@ -1386,6 +1390,137 @@ paths:
                 $ref: "#/components/schemas/Tenancy"
         default:
           $ref: "#/components/responses/Problem"
+  /erika-link:
+    get:
+      tags: [erika]
+      operationId: getErikaLink
+      summary: The account's link to ERIKA (N8), if any
+      responses:
+        "200":
+          description: Link state.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErikaLink"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [erika]
+      operationId: updateErikaLink
+      summary: Choose the property for each supplier and the default property (OWNER)
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErikaLinkSettings"
+      responses:
+        "200":
+          description: Saved.
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErikaLink"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [erika]
+      operationId: unlinkErika
+      summary: Revoke the link (OWNER); ERIKA's token stops working at once
+      responses:
+        "204":
+          description: Revoked.
+        default:
+          $ref: "#/components/responses/Problem"
+  /erika-link/authorize:
+    post:
+      tags: [erika]
+      operationId: authorizeErika
+      summary: The landlord consents on NELA's page; returns where to send the browser back to ERIKA (OWNER)
+      description: >-
+        OAuth-style authorisation code: the code is valid for 5 minutes and once, and ERIKA exchanges it
+        server to server (mTLS) for the link token. Only registered redirect addresses are accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErikaAuthorization"
+      responses:
+        "200":
+          description: Redirect the browser to this address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RedirectUrl"
+        default:
+          $ref: "#/components/responses/Problem"
+  /internal/erika/token:
+    post:
+      tags: [erika-internal]
+      operationId: exchangeErikaCode
+      summary: ERIKA exchanges the authorisation code for the link token (internal port, mutual TLS only)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErikaCodeExchange"
+      responses:
+        "200":
+          description: The token; NELA keeps only its hash.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErikaToken"
+        default:
+          $ref: "#/components/responses/Problem"
+  /internal/erika/link:
+    delete:
+      tags: [erika-internal]
+      operationId: revokeErikaLinkFromErika
+      summary: The user unlinked in ERIKA; ERIKA revokes its token (internal port, mutual TLS)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ErikaAuthorization"
+      responses:
+        "204":
+          description: Revoked (or already revoked).
+        default:
+          $ref: "#/components/responses/Problem"
+  /internal/erika/costs:
+    post:
+      tags: [erika-internal]
+      operationId: receiveErikaCost
+      summary: ERIKA sends a supplier invoice; NELA stores the file as a receipt and creates a draft cost (mTLS + token)
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ErikaAuthorization"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErikaCostPush"
+      responses:
+        "201":
+          description: The draft cost.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErikaCostReceipt"
+        default:
+          $ref: "#/components/responses/Problem"
   /periods/{periodId}/cost-categories:
     parameters:
       - $ref: "#/components/parameters/PeriodId"
@@ -1646,6 +1781,13 @@ components:
       schema:
         type: string
         format: uuid
+    ErikaAuthorization:
+      name: Authorization
+      in: header
+      required: true
+      description: '"Bearer " and the link token ERIKA received in the code exchange.'
+      schema:
+        type: string
     VersionId:
       name: versionId
       in: path
@@ -2863,6 +3005,142 @@ components:
         size:
           type: integer
           format: int64
+    ErikaSupplier:
+      type: object
+      required: [supplier]
+      properties:
+        supplier:
+          type: string
+          maxLength: 200
+        propertyId:
+          type: string
+          format: uuid
+          description: Property for this supplier's invoices; empty = the default property.
+    ErikaLink:
+      type: object
+      required: [linked, suppliers, version]
+      properties:
+        linked:
+          type: boolean
+        linkedAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        defaultPropertyId:
+          type: string
+          format: uuid
+        suppliers:
+          type: array
+          description: Suppliers ERIKA has sent invoices from, with their property.
+          items:
+            $ref: "#/components/schemas/ErikaSupplier"
+        version:
+          type: integer
+          format: int32
+    ErikaLinkSettings:
+      type: object
+      required: [defaultPropertyId, suppliers]
+      properties:
+        defaultPropertyId:
+          type: string
+          format: uuid
+        suppliers:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/ErikaSupplier"
+    ErikaAuthorization:
+      type: object
+      required: [redirectUri, state, defaultPropertyId]
+      properties:
+        redirectUri:
+          type: string
+          maxLength: 500
+        state:
+          type: string
+          maxLength: 200
+          description: ERIKA's value against cross-site request forgery, returned unchanged.
+        defaultPropertyId:
+          type: string
+          format: uuid
+    ErikaCodeExchange:
+      type: object
+      required: [code, redirectUri]
+      properties:
+        code:
+          type: string
+          maxLength: 200
+        redirectUri:
+          type: string
+          maxLength: 500
+    ErikaToken:
+      type: object
+      required: [accessToken, label]
+      properties:
+        accessToken:
+          type: string
+          description: Bearer token for the push; shown once, NELA stores only its SHA-256.
+        label:
+          type: string
+          description: What ERIKA shows for the link, the default property's address.
+    ErikaInvoice:
+      type: object
+      required: [supplier, grossAmount]
+      properties:
+        supplier:
+          type: string
+          minLength: 1
+          maxLength: 200
+        invoiceNumber:
+          type: string
+          maxLength: 100
+        issueDate:
+          type: string
+          format: date
+        grossAmount:
+          $ref: "#/components/schemas/Decimal2"
+        periodFrom:
+          type: string
+          format: date
+          description: Invoicing period from the e-invoice (BT-73/74), if any.
+        periodTo:
+          type: string
+          format: date
+    ErikaCostPush:
+      type: object
+      required: [fileName, contentType, contentBase64, invoice]
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contentType:
+          type: string
+          enum: [application/pdf, application/xml, text/xml]
+        contentBase64:
+          type: string
+          maxLength: 28000000
+          description: The original file (at most 20 MB), Base64.
+        invoice:
+          $ref: "#/components/schemas/ErikaInvoice"
+    ErikaCostReceipt:
+      type: object
+      required: [costId, receiptId, periodId, propertyId]
+      properties:
+        costId:
+          type: string
+          format: uuid
+        receiptId:
+          type: string
+          format: uuid
+        periodId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
     CostCategoryInfo:
       type: object
       required: [category, label, explanation, passable]
