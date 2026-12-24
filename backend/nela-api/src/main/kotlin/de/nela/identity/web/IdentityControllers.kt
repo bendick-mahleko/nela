@@ -350,7 +350,13 @@ internal class AccountController(
                 principal.accountId,
                 idempotencyKey,
                 "inviteHelper",
-            ) { accounts.invite(principal, invitationRequest.email) }
+            ) {
+                accounts.invite(
+                    principal,
+                    invitationRequest.email,
+                    invitationRequest.role?.let { DomainRole.valueOf(it.value) } ?: DomainRole.HELPER,
+                )
+            }
         val invitation = accounts.openInvitations(principal).first { it.id == result.resourceId }
         return ResponseEntity
             .status(HttpStatus.CREATED)

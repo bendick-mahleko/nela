@@ -19,7 +19,8 @@
     "account": "Konto",
     "login": "Anmelden",
     "signup": "Registrieren",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "documents": "Unterlagen"
   },
   "Home": {
     "title": "Ihre Betriebskostenabrechnung, Schritt für Schritt",
@@ -132,7 +133,7 @@
     "password": "Passwort zur Bestätigung",
     "helpers": "Helfer",
     "helpersIntro": "Helfer, zum Beispiel Ihr Partner oder eine Hausverwaltung, können Daten und Kosten erfassen. Abrechnen, bezahlen und Helfer verwalten können nur Sie.",
-    "inviteEmail": "E-Mail-Adresse des Helfers",
+    "inviteEmail": "E-Mail-Adresse der eingeladenen Person",
     "invite": "Einladen",
     "invited": "Eingeladen, noch nicht angenommen",
     "remove": "Entfernen",
@@ -157,7 +158,11 @@
     "closureMismatch": "Der Name stimmt nicht mit dem Kontonamen überein.",
     "closureError": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
     "closurePending": "Ihr Konto ist gekündigt. Am {date} werden alle Daten gelöscht.",
-    "closureWithdraw": "Kündigung zurücknehmen"
+    "closureWithdraw": "Kündigung zurücknehmen",
+    "roleTAX_ADVISOR": "Steuerberater (nur lesen)",
+    "inviteRole": "Rolle",
+    "inviteRoleHint": "Helfer erfassen Daten und Kosten. Ihr Steuerberater sieht nur die abgeschlossenen Abrechnungen und die Kostenlisten und kann nichts ändern.",
+    "taxAdvisorNote": "Sie haben als Steuerberater Lesezugriff auf die Abrechnungen und Kostenlisten dieses Kontos. Den Zugang verwaltet der Kontoinhaber."
   },
   "Save": {
     "saving": "Wird gespeichert …",
@@ -394,7 +399,10 @@
       },
       {
         "title": "Kontakt",
-        "paragraphs": ["E-Mail: [kontakt@nela-app.de]", "Telefon: [Telefonnummer]"]
+        "paragraphs": [
+          "E-Mail: [kontakt@nela-app.de]",
+          "Telefon: [Telefonnummer]"
+        ]
       },
       {
         "title": "Register und Umsatzsteuer",
@@ -532,7 +540,8 @@
         "INFECTED": "Der Virenscanner hat in der Datei Schadsoftware gefunden. Sie wurde nicht gespeichert.",
         "UNSUPPORTED_TYPE": "Der Inhalt der Datei passt nicht zu ihrem Dateityp. Sie wurde nicht gespeichert.",
         "generic": "Die Datei konnte nicht verarbeitet werden."
-      }
+      },
+      "ocr": "Betrag und Datum wurden aus dem Beleg gelesen. Bitte prüfen Sie beide."
     },
     "delete": "Position löschen",
     "keyLater": "Später im Schritt „Verteilung“ festlegen",
@@ -910,5 +919,48 @@
     "empty": "Bitte beschreiben Sie Ihr Anliegen.",
     "error": "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es noch einmal.",
     "thanks": "Danke, Ihre Nachricht ist bei uns angekommen. Wir melden uns per E-Mail."
+  },
+  "Documents": {
+    "title": "Unterlagen: {account}",
+    "intro": "Abgeschlossene Abrechnungen, die Zahlen für die Anlage V und die Kostenliste je Abrechnungszeitraum. Belege öffnen Sie in der Kostenliste.",
+    "none": "Noch keine Objekte erfasst.",
+    "noPeriods": "Noch kein Abrechnungszeitraum.",
+    "period": "Abrechnungszeitraum {from} bis {to}",
+    "notFinalised": "Noch nicht abgeschlossen.",
+    "costsTitle": "Kostenliste",
+    "costDate": "Datum",
+    "costDescription": "Beschreibung",
+    "costAmount": "Betrag",
+    "costPassable": "davon umlagefähig",
+    "costReceipt": "Beleg",
+    "costTotal": "Summe",
+    "open": "Öffnen"
+  },
+  "Import": {
+    "title": "Wohnungen und Mieter aus einer Tabelle übernehmen",
+    "help": "Laden Sie die Vorlage herunter, tragen Sie je Mietverhältnis eine Zeile ein (Excel oder LibreOffice, als CSV speichern) und laden Sie die Datei wieder hoch. NELA zeigt Ihnen vorher, was angelegt wird.",
+    "template": "Vorlage herunterladen (CSV)",
+    "choose": "Ausgefüllte Datei hochladen",
+    "failed": "Die Datei konnte nicht gelesen werden.",
+    "invalid": "Einige Zeilen sind fehlerhaft. Es wurde nichts übernommen.",
+    "errorsTitle": "Diese Zeilen müssen Sie korrigieren, dann die Datei erneut hochladen:",
+    "units": "{count, plural, =0 {Keine neuen Wohnungen.} one {Eine neue Wohnung:} other {# neue Wohnungen:}}",
+    "tenancy": "{unit}: {names} ab {from}, Vorauszahlung {prepayment} im Monat",
+    "importNow": "Wohnungen und Mieter anlegen",
+    "error": {
+      "UNIT_NAME_REQUIRED": "Zeile {line}: Die Wohnung hat keinen Namen.",
+      "INVALID_AREA": "Zeile {line}: Die Wohnfläche fehlt oder ist ungültig.",
+      "INVALID_OCCUPANTS": "Zeile {line}: Die Personenzahl ist ungültig (0 bis 30).",
+      "UNIT_CONFLICT": "Zeile {line}: Wohnfläche oder Personen widersprechen einer früheren Zeile oder der vorhandenen Wohnung.",
+      "TENANT_NAME_REQUIRED": "Zeile {line}: Ohne Mietername können keine Mieterangaben übernommen werden.",
+      "TENANT_NAME_INVALID": "Zeile {line}: Höchstens 6 Mieternamen mit je 120 Zeichen.",
+      "INVALID_DATE": "Zeile {line}: Einzug oder Auszug ist kein gültiges Datum (z. B. 01.07.2027).",
+      "TENANCY_ENDS_BEFORE_START": "Zeile {line}: Der Auszug liegt vor dem Einzug.",
+      "INVALID_AMOUNT": "Zeile {line}: Eine Vorauszahlung ist kein gültiger Betrag (z. B. 75,00).",
+      "INVALID_EMAIL": "Zeile {line}: Die E-Mail-Adresse ist ungültig.",
+      "TENANCY_OVERLAP": "Zeile {line}: Das Mietverhältnis überschneidet sich mit einem anderen in derselben Wohnung.",
+      "TOO_MANY_LINES": "Die Datei hat mehr als 400 Zeilen.",
+      "generic": "Zeile {line}: Die Zeile konnte nicht gelesen werden."
+    }
   }
 }

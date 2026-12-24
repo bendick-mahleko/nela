@@ -15,9 +15,15 @@ export async function UserMenu() {
           <span className="text-slate-200" data-testid="account-name">
             {session.account?.name}
           </span>
-          <Link href="/abrechnung" className={link}>
-            {t("statement")}
-          </Link>
+          {session.role === "TAX_ADVISOR" ? (
+            <Link href="/unterlagen" className={link}>
+              {t("documents")}
+            </Link>
+          ) : (
+            <Link href="/abrechnung" className={link}>
+              {t("statement")}
+            </Link>
+          )}
           <Link href="/konto" className={link}>
             {t("account")}
           </Link>

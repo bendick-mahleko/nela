@@ -124,6 +124,10 @@ nela:
   # Stage 12 (ADR 0015): support mailbox; nightly reproducibility check of every frozen statement (read-only).
   support:
     email: ${NELA_SUPPORT_EMAIL:support@nela-app.de}
+  # Release 2 (CE-08): amount and date from paper receipts with Tesseract in the worker image; off unless set.
+  ocr:
+    enabled: ${NELA_OCR_ENABLED:false}
+    command: ${NELA_OCR_COMMAND:tesseract}
   reproducibility:
     enabled: ${NELA_REPRODUCIBILITY_ENABLED:true}
   # Beta tools (Stage 11, ADR 0014): comparison with the original statements, feedback, beta codes.

@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CostsStep } from "@/components/wizard/CostsStep";
 import { DeadlineBanner } from "@/components/wizard/DeadlineBanner";
 import { DispatchStep } from "@/components/wizard/DispatchStep";
@@ -22,7 +22,8 @@ export default async function WizardStepPage({ params }: { params: Promise<{ sch
   const index = stepIndex(schritt);
   const step = wizardSteps[index];
   if (!step) notFound();
-  await requireSession(`/abrechnung/${step.slug}`);
+  const session = await requireSession(`/abrechnung/${step.slug}`);
+  if (session.role === "TAX_ADVISOR") redirect("/unterlagen");
 
   const t = await getTranslations("Wizard");
   const previous = wizardSteps[index - 1];

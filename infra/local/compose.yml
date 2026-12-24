@@ -115,6 +115,7 @@ services:
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: worker,local
+      NELA_OCR_ENABLED: "true"
     depends_on:
       nela-api: { condition: service_healthy }
       clamav: { condition: service_healthy }

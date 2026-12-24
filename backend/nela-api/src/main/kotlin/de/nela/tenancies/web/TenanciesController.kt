@@ -24,6 +24,7 @@ import java.util.UUID
 @Profile(RuntimeInstance.PROFILE_API)
 internal class TenanciesController(
     private val tenancies: TenanciesService,
+    private val masterData: de.nela.tenancies.MasterDataImportService,
     private val idempotency: Idempotency,
     private val clock: java.time.Clock,
 ) : TenanciesApi {
@@ -41,6 +42,81 @@ internal class TenanciesController(
         val created = tenancies.get(id.resourceId)
         return ResponseEntity.status(HttpStatus.CREATED).eTag(Etags.of(created.version)).body(created.api())
     }
+
+    override fun masterDataTemplate(propertyId: UUID): ResponseEntity<String> =
+        ResponseEntity
+            .ok()
+            .contentType(org.springframework.http.MediaType("text", "csv", Charsets.UTF_8))
+            .header(
+                org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                org.springframework.http.ContentDisposition
+                    .attachment()
+                    .filename("wohnungen-und-mieter.csv")
+                    .build()
+                    .toString(),
+            ).body(masterData.template(propertyId))
+
+    override fun previewMasterDataImport(
+        propertyId: UUID,
+        body: String,
+    ): ResponseEntity<de.nela.contract.model.MasterDataImport> = ResponseEntity.ok(masterData.preview(propertyId, body).api())
+
+    override fun importMasterData(
+        idempotencyKey: String,
+        propertyId: UUID,
+        body: String,
+    ): ResponseEntity<de.nela.contract.model.MasterDataImport> {
+        var result: de.nela.tenancies.MasterDataImportResult? = null
+        idempotency.once(NelaPrincipal.current().accountId, idempotencyKey, "importMasterData") {
+            result = masterData.import(propertyId, body)
+            propertyId
+        }
+        val done =
+            result ?: return ResponseEntity.ok(
+                de.nela.contract.model
+                    .MasterDataImport(emptyList(), emptyList(), emptyList()),
+            )
+        return ResponseEntity.status(HttpStatus.CREATED).body(done.api())
+    }
+
+    private fun de.nela.tenancies.MasterDataImportResult.api() =
+        de.nela.contract.model.MasterDataImport(
+            units =
+                units.map {
+                    de.nela.contract.model.ImportedUnit(
+                        name = it.name,
+                        livingArea = it.livingArea.setScale(2).toPlainString(),
+                        occupants = it.occupants,
+                        existing = it.existingId != null,
+                        floor = it.floor,
+                    )
+                },
+            tenancies =
+                tenancies.map {
+                    de.nela.contract.model.ImportedTenancy(
+                        line = it.line,
+                        unitName = it.unitName,
+                        tenantNames = it.data.tenantNames,
+                        startDate = it.data.startDate,
+                        operatingCosts =
+                            it.data.prepayments[0]
+                                .operatingCosts
+                                .toPlainString(),
+                        heating =
+                            it.data.prepayments[0]
+                                .heating
+                                .toPlainString(),
+                        endDate = it.data.endDate,
+                        email = it.data.email,
+                        correspondenceAddress = it.data.correspondenceAddress,
+                    )
+                },
+            errors =
+                errors.map {
+                    de.nela.contract.model
+                        .HeatingImportError(it.line, it.code)
+                },
+        )
 
     override fun getTenancy(tenancyId: UUID): ResponseEntity<Tenancy> {
         val tenancy = tenancies.get(tenancyId)

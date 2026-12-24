@@ -148,6 +148,7 @@ class ProcessReceiptJob(
     private val storage: ObjectStorage,
     private val scanner: VirusScanner,
     private val suggestions: CategorySuggester,
+    private val receiptText: ReceiptText,
 ) : JobHandler<ProcessReceiptJob.Payload> {
     data class Payload(
         val receiptId: UUID,
@@ -196,8 +197,24 @@ class ProcessReceiptJob(
         deleteUploadAfterCommit(receipt.uploadKey)
     }
 
-    /** XRechnung and ZUGFeRD are read with invoice-core (ADR 0003); anything else just isn't pre-filled. */
+    /**
+     * XRechnung and ZUGFeRD are read with invoice-core (ADR 0003); a paper receipt (photo or PDF without
+     * invoice data) gets amount and date suggested from its text (CE-08, [ReceiptText]).
+     */
     private fun prefill(
+        receipt: ReceiptRow,
+        bytes: ByteArray,
+    ): ReceiptPrefill? = invoicePrefill(receipt, bytes) ?: ocrPrefill(receipt, bytes)
+
+    private fun ocrPrefill(
+        receipt: ReceiptRow,
+        bytes: ByteArray,
+    ): ReceiptPrefill? {
+        val suggestion = receiptText.suggest(receipt.mediaType, bytes) ?: return null
+        return ReceiptPrefill(format = OCR_FORMAT, issueDate = suggestion.date, amount = suggestion.amount)
+    }
+
+    private fun invoicePrefill(
         receipt: ReceiptRow,
         bytes: ByteArray,
     ): ReceiptPrefill? {
@@ -253,6 +270,9 @@ class ProcessReceiptJob(
 
     companion object {
         const val TYPE = "costs.process-receipt"
+
+        /** ReceiptPrefill.format of suggestions read from a paper receipt's text (CE-08). */
+        const val OCR_FORMAT = "OCR"
     }
 }
 

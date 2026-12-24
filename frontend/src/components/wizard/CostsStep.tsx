@@ -484,7 +484,8 @@ function CostCard({
       };
     });
     const duplicate = receipt.duplicateOf ? ` ${t("receipt.duplicate")}` : "";
-    setUpload({ kind: "done", text: (p ? t("receipt.prefilled") : t("receipt.stored")) + duplicate });
+    const text = !p ? t("receipt.stored") : p.format === "OCR" ? t("receipt.ocr") : t("receipt.prefilled");
+    setUpload({ kind: "done", text: text + duplicate });
   }
 
   /** CE-07: take a cost suggested from last year into this period. */

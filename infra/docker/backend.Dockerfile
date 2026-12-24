@@ -23,6 +23,10 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew -Pnela.invoiceCoreDir=/src
  && java -Djarmode=tools -jar nela-api/build/libs/nela-api-*.jar extract --layers --launcher --destination /extracted
 
 FROM eclipse-temurin:21-jre AS runtime
+# Tesseract with German for suggesting amount and date from photographed receipts (CE-08, worker only).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu \
+ && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system nela && useradd --system --gid nela --home /app nela
 WORKDIR /app
 COPY --from=build /extracted/dependencies/ ./

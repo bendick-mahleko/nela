@@ -37,7 +37,7 @@ docker compose -f infra/local/compose.yml up -d
 # Back end (from backend/): format check, engine purity, unit, integration (Testcontainers), modularity
 ./gradlew check
 ./gradlew spotlessApply
-./gradlew :nela-api:bootRun --args='--spring.profiles.active=api,local'
+NELA_HTTP_PORT=8180 NELA_MANAGEMENT_PORT=8181 ./gradlew :nela-api:bootRun --args='--spring.profiles.active=api,local'   # 8180: the web app expects it; ERIKA uses 8080
 ./gradlew :nela-api:bootRun --args='--spring.profiles.active=worker,local'
 
 # Front end (from frontend/)

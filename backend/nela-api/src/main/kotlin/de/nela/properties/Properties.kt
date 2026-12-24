@@ -90,6 +90,12 @@ interface PropertyDirectory {
 
     /** All rental units of the current account (the quantity of the per-unit licence, AC-02). */
     fun unitCount(): Int
+
+    /** Adds a unit to the property (the CSV import of units and tenants, PT-06); returns its id. */
+    fun addUnit(
+        propertyId: UUID,
+        data: UnitData,
+    ): UUID
 }
 
 /** Properties and units (PT-01, PT-02). Runs in the request's tenant transaction; RLS scopes every query. */
@@ -144,6 +150,11 @@ class PropertiesService(
     override fun unitsOf(propertyId: UUID): List<UnitRow> = repository.units(propertyId)
 
     override fun unitCount(): Int = repository.unitCount()
+
+    override fun addUnit(
+        propertyId: UUID,
+        data: UnitData,
+    ): UUID = createUnit(propertyId, data)
 
     fun unit(unitId: UUID): UnitRow = repository.unit(unitId) ?: throw notFound("UNIT")
 

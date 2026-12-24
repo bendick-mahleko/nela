@@ -14,4 +14,5 @@ NELA runs beside ERIKA on the same servers, with its own database, bucket and cr
 - Build plan: kept outside the repository
 - Local setup: [docs/dev-setup.md](docs/dev-setup.md)
 - Decisions: [docs/adr/](docs/adr/)
+- Running NELA locally and on the server: [docs/running.md](docs/running.md)
 - Staging: [docs/ops/staging.md](docs/ops/staging.md)

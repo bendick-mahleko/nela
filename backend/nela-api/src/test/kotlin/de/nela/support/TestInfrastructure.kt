@@ -39,6 +39,8 @@ object TestInfrastructure {
             .withDatabaseName("nela")
             .withUsername("postgres")
             .withPassword("postgres_dev")
+            // Longer than the 60 s default: on a busy Docker host the first start can take more.
+            .withStartupTimeout(Duration.ofMinutes(3))
             .withCopyFileToContainer(
                 MountableFile.forHostPath("../../infra/local/postgres/01-roles.sql"),
                 "/docker-entrypoint-initdb.d/01-roles.sql",

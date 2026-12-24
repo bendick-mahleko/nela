@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: NELA API
-  version: 0.12.0
+  version: 0.13.0
   summary: Nebenkosten erfassen, leicht abrechnen
   description: |
     Contract for the NELA back end. This file is the source of truth: the Kotlin server
@@ -409,7 +409,7 @@ paths:
     post:
       tags: [account]
       operationId: inviteHelper
-      summary: Invite a helper by email (OWNER)
+      summary: Invite a helper or the tax advisor by email (OWNER)
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -613,6 +613,77 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RentalUnit"
+        default:
+          $ref: "#/components/responses/Problem"
+  /properties/{propertyId}/import/template:
+    parameters:
+      - $ref: "#/components/parameters/PropertyId"
+    get:
+      tags: [tenancies]
+      operationId: masterDataTemplate
+      summary: CSV template for importing units and tenants (PT-06), with the property's units already listed
+      responses:
+        "200":
+          description: Semicolon-separated, UTF-8 with BOM, German dates and decimal commas.
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /properties/{propertyId}/import/preview:
+    parameters:
+      - $ref: "#/components/parameters/PropertyId"
+    post:
+      tags: [tenancies]
+      operationId: previewMasterDataImport
+      summary: Read a filled-in template; nothing is saved (PT-06)
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              maxLength: 200000
+      responses:
+        "200":
+          description: What an import would create, and the lines that could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MasterDataImport"
+        default:
+          $ref: "#/components/responses/Problem"
+  /properties/{propertyId}/import:
+    parameters:
+      - $ref: "#/components/parameters/PropertyId"
+    post:
+      tags: [tenancies]
+      operationId: importMasterData
+      summary: Create the units and tenancies of a filled-in template, all or nothing (PT-06)
+      description: Refused with IMPORT_INVALID (listing the line errors) if any line can't be read.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              maxLength: 200000
+      responses:
+        "200":
+          description: The same Idempotency-Key again; nothing was created a second time, the lists are empty.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MasterDataImport"
+        "201":
+          description: What was created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MasterDataImport"
         default:
           $ref: "#/components/responses/Problem"
   /units/{unitId}:
@@ -2242,8 +2313,10 @@ components:
 
     Role:
       type: string
-      description: OWNER may do everything; HELPER enters data but has no billing, members or account deletion.
-      enum: [OWNER, HELPER]
+      description: >-
+        OWNER may do everything; HELPER enters data but has no billing, members or account deletion; TAX_ADVISOR
+        (the landlord's Steuerberater) only reads statements and the cost lists.
+      enum: [OWNER, HELPER, TAX_ADVISOR]
     SessionState:
       type: string
       enum: [ANONYMOUS, SECOND_FACTOR_REQUIRED, AUTHENTICATED]
@@ -2434,6 +2507,65 @@ components:
           type: string
         role:
           $ref: "#/components/schemas/Role"
+    ImportedUnit:
+      type: object
+      required: [name, livingArea, occupants, existing]
+      properties:
+        name:
+          type: string
+        floor:
+          type: string
+        livingArea:
+          $ref: "#/components/schemas/Decimal2"
+        occupants:
+          type: integer
+          format: int32
+        existing:
+          type: boolean
+          description: The unit exists already; its tenancies are added to it.
+    ImportedTenancy:
+      type: object
+      required: [line, unitName, tenantNames, startDate, operatingCosts, heating]
+      properties:
+        line:
+          type: integer
+          format: int32
+        unitName:
+          type: string
+        tenantNames:
+          type: array
+          items:
+            type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        operatingCosts:
+          $ref: "#/components/schemas/Decimal2"
+        heating:
+          $ref: "#/components/schemas/Decimal2"
+        email:
+          type: string
+        correspondenceAddress:
+          type: string
+    MasterDataImport:
+      type: object
+      required: [units, tenancies, errors]
+      properties:
+        units:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportedUnit"
+        tenancies:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportedTenancy"
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeatingImportError"
     InvitationRequest:
       type: object
       required: [email]
@@ -2442,6 +2574,9 @@ components:
           type: string
           format: email
           maxLength: 254
+        role:
+          $ref: "#/components/schemas/Role"
+          description: HELPER (default) or TAX_ADVISOR; OWNER can't be invited.
     Invitation:
       type: object
       required: [id, email, role, expiresAt]
@@ -3883,12 +4018,14 @@ components:
       enum: [AWAITING_FILE, RECEIVED, READY, REJECTED]
     ReceiptPrefill:
       type: object
-      description: Values read from an e-invoice (XRechnung, ZUGFeRD) to pre-fill the cost.
+      description: >-
+        Values read from an e-invoice (XRechnung, ZUGFeRD) to pre-fill the cost, or (format OCR) amount and date
+        suggested from the text of a paper receipt or photo (CE-08); the landlord checks them.
       required: [format]
       properties:
         format:
           type: string
-          examples: ["XRECHNUNG"]
+          examples: ["XRECHNUNG", "OCR"]
         supplier:
           type: string
         invoiceNumber:

@@ -13,9 +13,10 @@ import java.util.UUID
 /**
  * Role of a user in a landlord account (Requirements §2): OWNER (account holder and payer) may do
  * everything; HELPER (spouse, family member, part-time manager) enters master data and costs and
- * creates statements, but has no billing, no member management and can't delete the account.
+ * creates statements, but has no billing, no member management and can't delete the account;
+ * TAX_ADVISOR (the landlord's Steuerberater, Release 2) only reads statements and cost lists.
  */
-enum class AccountRole { OWNER, HELPER }
+enum class AccountRole { OWNER, HELPER, TAX_ADVISOR }
 
 /**
  * A fully signed-in user (password and, if turned on, the second factor), bound to one account.

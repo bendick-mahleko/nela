@@ -370,12 +370,14 @@ internal class InvitationRepository(
         tokenHash: ByteArray,
         invitedBy: UUID,
         validity: Duration,
+        role: AccountRole = AccountRole.HELPER,
     ) {
         jdbc
             .sql(
                 "INSERT INTO invitation (id, account_id, email, role, token_hash, invited_by, expires_at) " +
-                    "VALUES (:id, :a, :email, 'HELPER', :hash, :by, now() + make_interval(secs => :secs))",
+                    "VALUES (:id, :a, :email, :role, :hash, :by, now() + make_interval(secs => :secs))",
             ).param("id", id)
+            .param("role", role.name)
             .param("a", accountId)
             .param("email", email.trim())
             .param("hash", tokenHash)

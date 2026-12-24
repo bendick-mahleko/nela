@@ -43,6 +43,8 @@ x-backend: &backend
     # Season (Stage 12, ADR 0015): support mailbox, nightly reproducibility check in the worker.
     NELA_SUPPORT_EMAIL: ${NELA_SUPPORT_EMAIL:-support@nela-app.de}
     NELA_REPRODUCIBILITY_ENABLED: ${NELA_REPRODUCIBILITY_ENABLED:-true}
+    # Release 2 (CE-08): suggest amount and date from photographed receipts, on NELA's own server.
+    NELA_OCR_ENABLED: ${NELA_OCR_ENABLED:-true}
 
 services:
   nela-api:

@@ -31,6 +31,9 @@ import tools.jackson.databind.json.JsonMapper
  * - OWNER-only: account changes, members and invitations, deleting properties, the letter sender
  *   and bank details, finalising, correcting and sending statements, the licence, export, closing the
  *   account and anonymising tenancies; HELPER may do the rest (Requirements §2),
+ * - TAX_ADVISOR (Release 2, ADR 0017) only reads properties, periods, costs with their receipts and the
+ *   finalised statements with their documents, and may use 2FA and support; no tenancy details, no
+ *   billing, no changes,
  * - errors as RFC 9457 problem details with a stable code.
  */
 @Configuration(proxyBeanMethods = false)
@@ -49,6 +52,7 @@ class SecurityConfiguration {
     ): SecurityFilterChain {
         val anyRole = AuthorityAuthorizationManager.hasAnyRole<RequestAuthorizationContext>("OWNER", "HELPER")
         val owner = AuthorityAuthorizationManager.hasRole<RequestAuthorizationContext>("OWNER")
+        val readers = AuthorityAuthorizationManager.hasAnyRole<RequestAuthorizationContext>("OWNER", "HELPER", "TAX_ADVISOR")
         http
             .csrf {
                 it.spa()
@@ -111,6 +115,13 @@ class SecurityConfiguration {
                         "/api/v1/billing/beta-code",
                         "/api/v1/tenancies/*/anonymise",
                     ).access(owner)
+                    // The tax advisor's read-only view; every other path below needs OWNER or HELPER.
+                    .requestMatchers(HttpMethod.GET, *TAX_ADVISOR_READS)
+                    .access(readers)
+                    .requestMatchers("/api/v1/me/**")
+                    .access(readers)
+                    .requestMatchers(HttpMethod.POST, "/api/v1/support")
+                    .access(readers)
                     .requestMatchers("/api/v1/**")
                     .access(anyRole)
                     .anyRequest()
@@ -128,6 +139,29 @@ class SecurityConfiguration {
                     }
             }
         return http.build()
+    }
+
+    companion object {
+        /** GET paths the tax advisor may read: no tenancies, meters, billing, members, exports or ERIKA link. */
+        val TAX_ADVISOR_READS =
+            arrayOf(
+                "/api/v1/account",
+                "/api/v1/rule-sets",
+                "/api/v1/properties",
+                "/api/v1/properties/*",
+                "/api/v1/properties/*/units",
+                "/api/v1/properties/*/periods",
+                "/api/v1/periods/*",
+                "/api/v1/periods/*/costs",
+                "/api/v1/periods/*/cost-categories",
+                "/api/v1/periods/*/statements",
+                "/api/v1/costs/*",
+                "/api/v1/receipts/*",
+                "/api/v1/receipts/*/file",
+                "/api/v1/statements/*",
+                "/api/v1/statements/*/documents/*",
+                "/api/v1/statements/*/tenants/*/receipts",
+            )
     }
 
     private fun problem(

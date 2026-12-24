@@ -1,5 +1,6 @@
 package de.nela.periods
 
+import de.nela.platform.csv.GermanCsv
 import de.nela.platform.runtime.RuntimeInstance
 import de.nela.platform.security.NelaPrincipal
 import de.nela.platform.web.Etags
@@ -150,7 +151,7 @@ class HeatingService(
  */
 object HeatingCsv {
     /** Excel opens UTF-8 CSV files correctly only with a byte-order mark. */
-    const val BOM = '\uFEFF'
+    const val BOM = GermanCsv.BOM
 
     const val HEADER = "Einheit;Mieter (nur bei Ablesung zum Mieterwechsel);Heizkosten;Warmwasserkosten"
 
@@ -217,63 +218,12 @@ object HeatingCsv {
     }
 
     /** "1.234,56", "1234,56", "1234.56" or "1234"; at most two decimal places, never negative. */
-    internal fun amount(text: String): BigDecimal? {
-        val t =
-            text
-                .trim()
-                .removeSuffix("€")
-                .trim()
-                .replace(" ", "")
-        val normal =
-            when {
-                GERMAN.matches(t) -> t.replace(".", "").replace(',', '.')
-                PLAIN.matches(t) -> t
-                THOUSANDS.matches(t) -> t.replace(".", "")
-                else -> return null
-            }
-        return BigDecimal(normal).setScale(2)
-    }
-
-    private val GERMAN = Regex("^(\\d{1,3}(\\.\\d{3})+|\\d+),\\d{1,2}$")
-    private val PLAIN = Regex("^\\d+(\\.\\d{1,2})?$")
-    private val THOUSANDS = Regex("^\\d{1,3}(\\.\\d{3})+$")
+    internal fun amount(text: String): BigDecimal? = GermanCsv.amount(text)
 
     /** Splits one line at semicolons (or tabs), honouring double quotes. */
-    internal fun split(line: String): List<String> {
-        val separator = if (';' in line || '\t' !in line) ';' else '\t'
-        val cells = mutableListOf<String>()
-        val cell = StringBuilder()
-        var quoted = false
-        var i = 0
-        while (i < line.length) {
-            val c = line[i]
-            when {
-                c == '"' && quoted && line.getOrNull(i + 1) == '"' -> {
-                    cell.append('"')
-                    i++
-                }
+    internal fun split(line: String): List<String> = GermanCsv.split(line)
 
-                c == '"' -> {
-                    quoted = !quoted
-                }
-
-                c == separator && !quoted -> {
-                    cells += cell.toString()
-                    cell.clear()
-                }
-
-                else -> {
-                    cell.append(c)
-                }
-            }
-            i++
-        }
-        cells += cell.toString()
-        return cells
-    }
-
-    private fun quote(value: String): String =
-        if (value.any { it == ';' || it == '"' }) "\"" + value.replace("\"", "\"\"") + "\"" else value
+    private fun quote(value: String): String = GermanCsv.quote(value)
 }
 
 @Repository

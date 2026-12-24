@@ -9,9 +9,11 @@ import de.nela.platform.runtime.RuntimeInstance
 import de.nela.platform.security.AccountRole
 import de.nela.platform.security.NelaPrincipal
 import de.nela.platform.tenancy.TenantContext
+import de.nela.platform.web.NelaException
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.annotation.Profile
+import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
@@ -249,7 +251,7 @@ internal class AuthService(
             if (invitation != null) {
                 tenant.enterAccount(invitation.accountId)
                 if (!invitations.accept(invitation.id)) throw IdentityErrors.invitationInvalid()
-                accounts.addMember(invitation.accountId, userId, AccountRole.HELPER)
+                accounts.addMember(invitation.accountId, userId, invitation.role)
                 accounts.recordTerms(invitation.accountId, userId, props.termsVersion)
                 users.markEmailVerified(userId)
                 events.publishEvent(InvitationAccepted(invitation.accountId, userId, invitation.id))
@@ -570,7 +572,11 @@ internal class AccountService(
     fun invite(
         principal: NelaPrincipal,
         email: String,
+        role: AccountRole = AccountRole.HELPER,
     ): UUID {
+        if (role == AccountRole.OWNER) {
+            throw NelaException("INVITATION_ROLE_INVALID", HttpStatus.BAD_REQUEST, "Only helpers and the tax advisor can be invited.")
+        }
         if (accounts
                 .membersOf(
                     principal.accountId,
@@ -581,7 +587,7 @@ internal class AccountService(
         val inviter = checkNotNull(users.findById(principal.userId))
         val id = UUID.randomUUID()
         val token = Tokens.newToken()
-        invitations.insert(id, principal.accountId, email, Tokens.sha256(token), principal.userId, props.invitationValidity)
+        invitations.insert(id, principal.accountId, email, Tokens.sha256(token), principal.userId, props.invitationValidity, role)
         outbox.send(mails.invitation(email.trim(), inviter, account(principal).name, token))
         events.publishEvent(HelperInvited(principal.accountId, principal.userId, id))
         return id

@@ -14,7 +14,11 @@ export default async function AccountPage() {
         {t("title")}: {session.account?.name}
       </h1>
       <TwoFactor enabled={session.user?.totpEnabled ?? false} />
-      {session.role === "OWNER" ? <Helpers /> : <p>{t("helperNote")}</p>}
+      {session.role === "OWNER" ? (
+        <Helpers />
+      ) : (
+        <p>{t(session.role === "TAX_ADVISOR" ? "taxAdvisorNote" : "helperNote")}</p>
+      )}
       {session.role === "OWNER" && <ErikaLinkSection />}
       {session.role === "OWNER" && <DataExport />}
       {session.role === "OWNER" && <Closure accountName={session.account?.name ?? ""} />}

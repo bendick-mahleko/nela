@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { ErrorAlert, Field, SubmitButton } from "@/components/forms";
-import { browserApi, idempotencyKey, problemCode, type Invitation, type Member } from "@/lib/api/browser";
+import { ErrorAlert, Field, SelectField, SubmitButton } from "@/components/forms";
+import { browserApi, idempotencyKey, problemCode, type Invitation, type Member, type Role } from "@/lib/api/browser";
 
 /** AC-03: the owner invites and removes helpers. */
 export function Helpers() {
@@ -33,7 +33,7 @@ export function Helpers() {
     setError(null);
     const { error } = await browserApi.POST("/account/invitations", {
       params: { header: { "Idempotency-Key": idempotencyKey() } },
-      body: { email: String(form.get("inviteEmail")) },
+      body: { email: String(form.get("inviteEmail")), role: String(form.get("inviteRole")) as Role },
     });
     setBusy(false);
     if (error) {
@@ -62,7 +62,7 @@ export function Helpers() {
             <span>
               {m.displayName} ({m.email}) – {t(`role${m.role}`)}
             </span>
-            {m.role === "HELPER" && (
+            {m.role !== "OWNER" && (
               <button type="button" onClick={() => remove(m.userId)} className="text-red-800 underline">
                 {t("remove")}
               </button>
@@ -71,12 +71,16 @@ export function Helpers() {
         ))}
         {invitations.map((i) => (
           <li key={i.id} className="py-2 text-slate-700">
-            {i.email} – {t("invited")}
+            {i.email} – {t(`role${i.role}`)}, {t("invited")}
           </li>
         ))}
       </ul>
       <form action={invite} method="post" className="space-y-3">
         <Field id="inviteEmail" type="email" label={t("inviteEmail")} required />
+        <SelectField id="inviteRole" label={t("inviteRole")} hint={t("inviteRoleHint")} defaultValue="HELPER">
+          <option value="HELPER">{t("roleHELPER")}</option>
+          <option value="TAX_ADVISOR">{t("roleTAX_ADVISOR")}</option>
+        </SelectField>
         <SubmitButton busy={busy}>{t("invite")}</SubmitButton>
       </form>
     </section>

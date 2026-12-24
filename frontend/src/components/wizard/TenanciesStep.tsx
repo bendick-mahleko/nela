@@ -1,5 +1,6 @@
 "use client";
 
+import { MasterDataImport } from "@/components/wizard/MasterDataImport";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Field, SaveStatus } from "@/components/forms";
@@ -39,23 +40,35 @@ const LEASE_ITEMS: CostCategory[] = [
 export function TenanciesStep() {
   const t = useTranslations("Tenancies");
   const [units, setUnits] = useState<RentalUnit[] | null>(null);
+  const [propertyId, setPropertyId] = useState<string | null>(null);
+  const [loads, setLoads] = useState(0);
 
   useEffect(() => {
     (async () => {
       const properties = (await browserApi.GET("/properties")).data ?? [];
       const first = properties[0];
       if (!first) return setUnits([]);
+      setPropertyId(first.id);
       const { data } = await browserApi.GET("/properties/{propertyId}/units", {
         params: { path: { propertyId: first.id } },
       });
       setUnits(data ?? []);
     })();
-  }, []);
+  }, [loads]);
 
   if (units === null) return null;
-  if (units.length === 0) return <p>{t("noUnits")}</p>;
+  const importer = propertyId && <MasterDataImport propertyId={propertyId} onImported={() => setLoads((n) => n + 1)} />;
+  if (units.length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <p>{t("noUnits")}</p>
+        {importer}
+      </div>
+    );
+  }
   return (
-    <div className="flex flex-col gap-10">
+    <div key={loads} className="flex flex-col gap-10">
+      {importer}
       {units.map((unit) => (
         <UnitTenancies key={unit.id} unit={unit} />
       ))}

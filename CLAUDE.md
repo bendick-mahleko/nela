@@ -70,6 +70,9 @@ Plan: the shared build-plan document; `docs/BUILD_PLAN.md` holds the status loca
 - Release 1.1 (ADR 0016): new engine features belong to rule sets (`RuleSet.features`); a feature's warning codes need
   texts only where it exists. Never add fields to `PeriodResult` (its text is the result hash): new detail goes into
   the trace. Recalculation compares under the stored engine version. BR-08 values in `2028/co2.json` are provisional.
+- Release 2 (ADR 0017): `TAX_ADVISOR` only GETs the allowlist `SecurityConfiguration.TAX_ADVISOR_READS`; a new read
+  the advisor needs goes there, never a write. OCR runs only in the worker; keep amount and date, never the text.
+  German CSV parsing lives in `platform.csv.GermanCsv`.
 - Errors: RFC 9457 problem details with a stable `code` (`NelaException`).
 - Never log tenant names, amounts or receipt content.
 - UI texts only in `frontend/messages/de.json` (NF-11); German UI. Every page passes axe and works at 375 px.
