@@ -399,10 +399,7 @@
       },
       {
         "title": "Kontakt",
-        "paragraphs": [
-          "E-Mail: [kontakt@nela-app.de]",
-          "Telefon: [Telefonnummer]"
-        ]
+        "paragraphs": ["E-Mail: [kontakt@nela-app.de]", "Telefon: [Telefonnummer]"]
       },
       {
         "title": "Register und Umsatzsteuer",
