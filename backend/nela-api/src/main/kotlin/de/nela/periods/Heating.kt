@@ -181,10 +181,7 @@ object HeatingCsv {
         var provider: String? = null
         val rows = mutableListOf<Row>()
         val errors = mutableListOf<ImportError>()
-        text.removePrefix(BOM.toString()).lines().forEachIndexed { index, raw ->
-            val number = index + 1
-            if (raw.isBlank()) return@forEachIndexed
-            val cells = split(raw)
+        GermanCsv.lines(text).forEach { (number, cells) ->
             val first = cells.first().trim()
             when {
                 first.equals("Messdienst", ignoreCase = true) -> {

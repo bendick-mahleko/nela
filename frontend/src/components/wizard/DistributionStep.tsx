@@ -27,6 +27,7 @@ import {
 import { toApiDecimal, toGermanDecimal } from "@/lib/decimal";
 import { euroOf, german, number } from "@/lib/format";
 import { useAutosave } from "@/lib/useAutosave";
+import { readCsvFile } from "@/lib/csv";
 
 const KEYS: KeyType[] = ["LIVING_AREA", "OCCUPANTS", "UNITS", "OWNERSHIP_SHARE", "CUSTOM", "CONSUMPTION"];
 
@@ -400,7 +401,7 @@ function HeatingForm({
     e.target.value = "";
     if (!file) return;
     setImportProblem(null);
-    const text = await file.text();
+    const text = await readCsvFile(file);
     const { data, error } = await browserApi.POST("/periods/{periodId}/heating/import", {
       params: { path: { periodId: period.id } },
       body: text,

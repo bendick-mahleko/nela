@@ -12,12 +12,49 @@ object GermanCsv {
     /** Excel opens UTF-8 CSV files correctly only with a byte-order mark. */
     const val BOM = '\uFEFF'
 
-    /** The lines of [text] without the BOM, numbered from 1, blank lines left out. */
-    fun lines(text: String): List<Pair<Int, List<String>>> =
-        text
-            .removePrefix(BOM.toString())
-            .lines()
-            .mapIndexedNotNull { i, raw -> if (raw.isBlank()) null else (i + 1) to split(raw) }
+    /**
+     * The records of [text] without the BOM, each with the line it starts on (from 1), blank lines left
+     * out. A quoted cell may contain line breaks (Excel writes Alt+Enter that way, e.g. in an address);
+     * it stays one cell with "\n" in it. An unclosed quote runs to the end of the file.
+     */
+    fun lines(text: String): List<Pair<Int, List<String>>> {
+        val records = mutableListOf<Pair<Int, List<String>>>()
+        val body = text.removePrefix(BOM.toString()).replace("\r\n", "\n").replace('\r', '\n')
+        val record = StringBuilder()
+        var start = 1
+        var line = 1
+        var quoted = false
+
+        fun close() {
+            if (record.isNotBlank()) records += start to split(record.toString())
+            record.clear()
+        }
+        for (c in body) {
+            when {
+                c == '"' -> {
+                    quoted = !quoted
+                    record.append(c)
+                }
+
+                c == '\n' && !quoted -> {
+                    close()
+                    line++
+                    start = line
+                }
+
+                c == '\n' -> {
+                    record.append(c)
+                    line++
+                }
+
+                else -> {
+                    record.append(c)
+                }
+            }
+        }
+        close()
+        return records
+    }
 
     /** "1.234,56", "1234,56", "1234.56" or "1234"; at most [places] decimal places, never negative. */
     fun amount(
@@ -58,7 +95,7 @@ object GermanCsv {
 
     fun germanAmount(value: BigDecimal): String = value.toPlainString().replace('.', ',')
 
-    /** Splits one line at semicolons (or tabs), honouring double quotes. */
+    /** Splits one record at semicolons (or tabs), honouring double quotes (a quoted cell may hold "\n"). */
     fun split(line: String): List<String> {
         val separator = if (';' in line || '\t' !in line) ';' else '\t'
         val cells = mutableListOf<String>()
@@ -94,7 +131,7 @@ object GermanCsv {
 
     fun quote(value: String): String =
         if (value.any {
-                it == ';' || it == '"' || it == '\n'
+                it == ';' || it == '"' || it == '\n' || it == '\r'
             }
         ) {
             "\"" + value.replace("\"", "\"\"") + "\""

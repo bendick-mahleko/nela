@@ -3,7 +3,8 @@
 or beta testers.
 
     python tools/demo/create-demo-accounts.py                       # local stack: API on :8180, Mailpit on :8035
-    python tools/demo/create-demo-accounts.py --base https://staging.nela-app.de --mailpit <staging Mailpit API>
+    NELA_DEMO_PASSWORD=<password> python tools/demo/create-demo-accounts.py \
+        --base https://staging.nela-app.de --mailpit <staging Mailpit API>
 
 Accounts (both log in to the same landlord account):
   - demo-vermieterin@example.org  owner  ("Vermieterin")
@@ -15,12 +16,15 @@ Demo data: a three-flat house in Leipzig with gas central heating.
   - 2028: started with "Nächstes Jahr starten": recurring costs as drafts (CE-07), meters and readings (PT-05),
     the HeizkostenV split (CA-05) and a water cost by meter readings.
 
-Only for the local stack and staging (the emails are read from Mailpit). Refuses production. Running it twice
+Only for the local stack (localhost) and staging hosts (staging.*); every other address is refused. On the
+local stack the password defaults to the one in docs/running.md; anywhere else it must be given with
+--password or NELA_DEMO_PASSWORD, so no password that works on staging is in the repository. Running it twice
 is harmless: if the owner can already sign in, nothing is created. Standard library only.
 """
 import argparse
 import http.cookiejar
 import json
+import os
 import re
 import sys
 import time
@@ -31,7 +35,30 @@ import uuid
 
 OWNER = "demo-vermieterin@example.org"
 HELPER = "demo-helfer@example.org"
-PASSWORD = "Lindenstrasse-Demo-2027!nela"
+LOCAL_PASSWORD = "Lindenstrasse-Demo-2027!nela"  # local stack only, see docs/running.md
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+PASSWORD = LOCAL_PASSWORD  # set by main()
+
+
+def target_is_local(base):
+    """True for the local stack, False for a staging host; refuses everything else (production included)."""
+    host = (urllib.parse.urlsplit(base).hostname or "").lower()
+    if host in LOCAL_HOSTS:
+        return True
+    if host.startswith("staging."):
+        return False
+    raise SystemExit(f"refusing to create demo accounts on {host or base!r}: only localhost and staging.* hosts")
+
+
+def demo_password(local, given):
+    """The password given (argument or NELA_DEMO_PASSWORD); only the local stack has a default."""
+    if given:
+        if len(given) < 12:
+            raise SystemExit("the demo password needs at least 12 characters")
+        return given
+    if local:
+        return LOCAL_PASSWORD
+    raise SystemExit("staging needs a demo password: --password or NELA_DEMO_PASSWORD")
 
 
 class Api:
@@ -110,9 +137,11 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--base", default="http://localhost:8180", help="NELA API or web origin (default: local API)")
     args.add_argument("--mailpit", default="http://localhost:8035", help="Mailpit web/API origin")
+    args.add_argument("--password", default=os.environ.get("NELA_DEMO_PASSWORD"),
+                      help="password for both accounts (default: NELA_DEMO_PASSWORD; on localhost the local one)")
     opts = args.parse_args()
-    if "nela-app.de" in opts.base and "staging" not in opts.base:
-        raise SystemExit("refusing to create demo accounts in production")
+    global PASSWORD
+    PASSWORD = demo_password(target_is_local(opts.base), opts.password)
 
     owner = Api(opts.base, "10.77.0.1")
     if login(owner, OWNER):
@@ -230,7 +259,7 @@ def print_credentials():
     print("Demo accounts (local/staging only):")
     print(f"  Vermieterin (owner): {OWNER}")
     print(f"  Helfer (helper):     {HELPER}")
-    print(f"  Password (both):     {PASSWORD}")
+    print(f"  Password (both):     {PASSWORD if PASSWORD == LOCAL_PASSWORD else 'the one you gave'}")
 
 
 if __name__ == "__main__":

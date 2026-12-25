@@ -49,6 +49,32 @@ test.describe("Stage 14: Release 2 (full stack)", () => {
     await expect(page.getByRole("heading", { name: /Obergeschoss/ })).toBeVisible();
   });
 
+  test("an Excel CSV in Windows-1252 keeps its umlauts and multi-line addresses", async ({ page }) => {
+    await signedIn(page, "csv1252");
+    await post(page, "/properties", {
+      street: "Lindenweg 4",
+      postalCode: "04109",
+      city: "Leipzig",
+      totalLivingArea: "72.00",
+    });
+    // "CSV (Trennzeichen-getrennt)" from German Excel: Windows-1252, address with Alt+Enter in quotes.
+    const rows = [
+      CSV.split("\r\n")[0],
+      'Erdgeschoss;EG;72,00;2;Jürgen Müller;01.01.2024;;75,00;95,00;;"Neue Straße 1\r\n04103 Leipzig"',
+    ].join("\r\n");
+    const cp1252 = Buffer.from([...rows].map((c) => (c === "€" ? 0x80 : c.charCodeAt(0))));
+    await page.goto("/abrechnung/mieter");
+    const importer = page.getByRole("region", { name: "Wohnungen und Mieter aus einer Tabelle übernehmen" });
+    await importer
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "mieter.csv", mimeType: "text/csv", buffer: cp1252 });
+    const preview = importer.getByTestId("import-preview");
+    await expect(preview).toContainText("Erdgeschoss: Jürgen Müller ab 01.01.2024");
+    await importer.getByRole("button", { name: "Wohnungen und Mieter anlegen" }).click();
+    await expect(page.getByRole("heading", { name: /Erdgeschoss/ })).toBeVisible();
+    await expect(page.getByText("Jürgen Müller").first()).toBeVisible();
+  });
+
   test("the tax advisor is invited and only reads the Unterlagen page, also at 375 px", async ({ page, browser }) => {
     await signedIn(page, "steuer-owner");
     await page.goto("/konto");

@@ -43,6 +43,8 @@ jobs:
           docker run --rm -v "$RUNNER_TEMP/Caddyfile.prod:/etc/caddy/Caddyfile:ro" caddy:2.11.4-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Deploy freeze rule
         run: bash infra/release/freeze-check.test.sh
+      - name: Demo-account script (targets and password)
+        run: python3 -m unittest discover -s tools/demo
       - name: Alert rules (promtool)
         run: |
           docker run --rm -v "$PWD/infra/monitoring:/m" -w /m --entrypoint promtool prom/prometheus:v3.5.0 check rules nela-alerts.yml

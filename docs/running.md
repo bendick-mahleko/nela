@@ -181,13 +181,26 @@ python3 tools/demo/create-demo-accounts.py
 python tools/demo/create-demo-accounts.py
 ```
 
-| Login | Role | Password |
+| Login | Role | Password (local stack) |
 | --- | --- | --- |
 | demo-vermieterin@example.org | Owner ("Vermieterin") | Lindenstrasse-Demo-2027!nela |
 | demo-helfer@example.org | Helper ("Helfer") | Lindenstrasse-Demo-2027!nela |
 
-The script reads the confirmation and invitation emails from Mailpit, refuses production, and does nothing if the
-accounts already exist. `--base` and `--mailpit` point it at another stack (e.g. staging).
+The script reads the confirmation and invitation emails from Mailpit and does nothing if the accounts already
+exist. It only accepts localhost and `staging.*` hosts; everything else, production included, is refused.
+
+On staging the local password above is not used: choose one and pass it with `--password` or
+`NELA_DEMO_PASSWORD`, and keep it with the other staging secrets.
+
+**Bash:**
+```bash
+NELA_DEMO_PASSWORD='<password>' python3 tools/demo/create-demo-accounts.py --base https://staging.nela-app.de --mailpit <staging Mailpit>
+```
+
+**PowerShell:**
+```powershell
+$env:NELA_DEMO_PASSWORD = '<password>'; python tools/demo/create-demo-accounts.py --base https://staging.nela-app.de --mailpit <staging Mailpit>
+```
 
 ### A5. Run the tests
 

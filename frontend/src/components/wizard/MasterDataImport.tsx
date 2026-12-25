@@ -5,6 +5,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { ErrorAlert } from "@/components/forms";
 import { browserApi, idempotencyKey, problemCode, type MasterDataImport as Result } from "@/lib/api/browser";
 import { euroOf, german } from "@/lib/format";
+import { readCsvFile } from "@/lib/csv";
 
 const LINE_ERRORS = [
   "UNIT_NAME_REQUIRED",
@@ -35,7 +36,7 @@ export function MasterDataImport({ propertyId, onImported }: { propertyId: strin
     e.target.value = "";
     if (!file) return;
     setError(null);
-    const text = await file.text();
+    const text = await readCsvFile(file);
     const { data, error: problem } = await browserApi.POST("/properties/{propertyId}/import/preview", {
       params: { path: { propertyId } },
       body: text,

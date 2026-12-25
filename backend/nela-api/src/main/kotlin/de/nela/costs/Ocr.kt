@@ -7,11 +7,15 @@ import org.apache.pdfbox.text.PDFTextStripper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.math.BigDecimal
+import java.nio.file.Files
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
+import kotlin.math.sqrt
 
 /** Amount and date suggested from a paper receipt (CE-08); the landlord checks both. */
 data class ReceiptSuggestion(
@@ -21,8 +25,9 @@ data class ReceiptSuggestion(
 
 /**
  * CE-08: finds the total and the invoice date in the text of a German receipt. Lines naming a total
- * ("Gesamtbetrag", "zu zahlen", "Summe" …) win over the largest euro amount; lines naming the invoice
- * date win over the first date. Pure, so it is tested without OCR.
+ * ("Gesamtbetrag", "zu zahlen", "Endsumme" …) win over the largest euro amount; net and tax lines
+ * ("Summe netto", "MwSt 19 %") never count as the total. Lines naming the invoice date win over the
+ * first date. Pure, so it is tested without OCR.
  */
 object ReceiptTextParser {
     fun parse(text: String): ReceiptSuggestion {
@@ -31,10 +36,12 @@ object ReceiptTextParser {
     }
 
     private fun amount(lines: List<String>): BigDecimal? {
+        val candidates = lines.filterNot { isNetOrTax(it) }
         TOTAL_WORDS.forEach { word ->
-            lines.lastOrNull { word.containsMatchIn(it) && amounts(it).isNotEmpty() }?.let { return amounts(it).last() }
+            candidates.lastOrNull { word.containsMatchIn(it) && amounts(it).isNotEmpty() }?.let { return amounts(it).last() }
         }
-        return lines.filter { EURO.containsMatchIn(it) }.flatMap { amounts(it) }.maxOrNull()
+        // Item lines often put a quantity before the price ("Wartung 1 189,50"), so here a space never groups thousands.
+        return candidates.filter { EURO.containsMatchIn(it) }.flatMap { amounts(it, spaceGroups = false) }.maxOrNull()
     }
 
     private fun date(lines: List<String>): LocalDate? {
@@ -44,9 +51,19 @@ object ReceiptTextParser {
         return lines.asSequence().flatMap { dates(it) }.firstOrNull()
     }
 
-    /** "1.234,56", "1234,56" or "1 234,56" (OCR inserts spaces), always with two decimals. */
-    internal fun amounts(line: String): List<BigDecimal> =
-        AMOUNT
+    /** A net amount or a tax line; "inkl. MwSt" or "brutto" on the same line make it a gross total again. */
+    internal fun isNetOrTax(line: String): Boolean =
+        (NET.containsMatchIn(line) || TAX.containsMatchIn(line)) && !GROSS.containsMatchIn(line)
+
+    /**
+     * "1.234,56", "1234,56" and, with [spaceGroups], "1 234,56" (OCR inserts spaces into totals), always
+     * with two decimals.
+     */
+    internal fun amounts(
+        line: String,
+        spaceGroups: Boolean = true,
+    ): List<BigDecimal> =
+        (if (spaceGroups) AMOUNT else AMOUNT_NO_SPACES)
             .findAll(line)
             .mapNotNull { m ->
                 val normal = m.groupValues[1].replace(" ", "").replace(".", "") + "." + m.groupValues[2]
@@ -69,6 +86,8 @@ object ReceiptTextParser {
             "endbetrag",
             "zahlbetrag",
             "zu zahlen",
+            "endsumme",
+            "rechnungssumme",
             "gesamtsumme",
             "bruttobetrag",
             "summe brutto",
@@ -83,6 +102,10 @@ object ReceiptTextParser {
         listOf("rechnungsdatum", "belegdatum", "ausstellungsdatum", "datum der rechnung", "datum").map { Regex("(?i)(?<![a-zäöüß])$it\\b") }
     private val EURO = Regex("(?i)(€|eur\\b)")
     private val AMOUNT = Regex("(?<![\\d,.])(\\d{1,3}(?:[. ]\\d{3})+|\\d+),(\\d{2})(?![\\d])")
+    private val AMOUNT_NO_SPACES = Regex("(?<![\\d,.])(\\d{1,3}(?:\\.\\d{3})+|\\d+),(\\d{2})(?![\\d])")
+    private val NET = Regex("(?i)netto|zzgl\\.?")
+    private val TAX = Regex("(?i)\\b(mwst|ust|umsatzsteuer|mehrwertsteuer)\\b")
+    private val GROSS = Regex("(?i)\\b(inkl|incl|einschl|brutto)")
     private val DATE = Regex("(?<!\\d)(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4}|\\d{2})(?!\\d)")
     private val MAX_AMOUNT = BigDecimal("1000000")
 }
@@ -96,6 +119,7 @@ object ReceiptTextParser {
 class ReceiptText(
     @param:Value("\${nela.ocr.enabled:false}") private val enabled: Boolean,
     @param:Value("\${nela.ocr.command:tesseract}") private val command: String,
+    @param:Value("\${nela.ocr.timeout-seconds:60}") private val timeoutSeconds: Long = 60,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -108,7 +132,7 @@ class ReceiptText(
             try {
                 when (mediaType) {
                     "application/pdf" -> pdfText(bytes)
-                    "image/jpeg", "image/png" -> ocr(bytes)
+                    "image/jpeg", "image/png" -> if (imageFits(bytes)) ocr(bytes) else null
                     else -> null
                 }
             } catch (e: Exception) {
@@ -118,32 +142,82 @@ class ReceiptText(
         return ReceiptTextParser.parse(text).takeIf { it.amount != null || it.date != null }
     }
 
-    /** The PDF's text layer; a scan without one is rendered (first page, 300 dpi) and read by OCR. */
+    /**
+     * The PDF's text layer; a scan without one has its first page rendered and read by OCR. The page is
+     * rendered at 300 dpi but never above [MAX_PIXELS], and images larger than needed are subsampled, so a
+     * crafted page or image size can't exhaust the worker's memory.
+     */
     private fun pdfText(bytes: ByteArray): String? =
         Loader.loadPDF(bytes).use { doc ->
             val text = PDFTextStripper().apply { endPage = minOf(2, doc.numberOfPages) }.getText(doc)
             if (text.count { it.isLetterOrDigit() } >= MIN_TEXT) {
                 text
             } else {
-                val image = PDFRenderer(doc).renderImageWithDPI(0, 300f, ImageType.GRAY)
+                val box = doc.getPage(0).cropBox
+                val dpi = renderDpi(box.width, box.height) ?: return null
+                val renderer = PDFRenderer(doc).apply { isSubsamplingAllowed = true }
+                val image = renderer.renderImageWithDPI(0, dpi, ImageType.GRAY)
                 ocr(ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray())
             }
         }
 
-    /** `tesseract stdin stdout -l deu`, at most [TIMEOUT_SECONDS]. */
-    private fun ocr(image: ByteArray): String? {
-        val process = ProcessBuilder(command, "stdin", "stdout", "-l", "deu").redirectError(ProcessBuilder.Redirect.DISCARD).start()
-        process.outputStream.use { it.write(image) }
-        val output = process.inputStream.readAllBytes()
-        if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            return null
+    /** Width and height from the image header (nothing is decoded); photos up to [MAX_IMAGE_PIXELS] go to OCR. */
+    private fun imageFits(bytes: ByteArray): Boolean =
+        (ImageIO.createImageInputStream(ByteArrayInputStream(bytes)) ?: return false).use { stream ->
+            val reader = ImageIO.getImageReaders(stream).asSequence().firstOrNull() ?: return false
+            try {
+                reader.input = stream
+                reader.getWidth(0).toDouble() * reader.getHeight(0) <= MAX_IMAGE_PIXELS
+            } finally {
+                reader.dispose()
+            }
         }
-        return if (process.exitValue() == 0) String(output, Charsets.UTF_8) else null
+
+    /**
+     * `tesseract <image> stdout -l deu`, at most [timeoutSeconds]. Image and text go through temporary files
+     * (deleted at once) rather than pipes, so a Tesseract that hangs can't block the worker: when the time
+     * is up the process is killed and no suggestion is made.
+     */
+    private fun ocr(image: ByteArray): String? {
+        val input = Files.createTempFile("nela-ocr-", ".img")
+        val output = Files.createTempFile("nela-ocr-", ".txt")
+        try {
+            Files.write(input, image)
+            val process =
+                ProcessBuilder(command, input.toString(), "stdout", "-l", "deu")
+                    .redirectInput(ProcessBuilder.Redirect.from(NULL_FILE))
+                    .redirectOutput(output.toFile())
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start()
+            if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                process.descendants().forEach { it.destroyForcibly() }
+                process.destroyForcibly().waitFor(5, TimeUnit.SECONDS)
+                log.info("OCR stopped after {} s", timeoutSeconds)
+                return null
+            }
+            return if (process.exitValue() == 0) String(Files.readAllBytes(output), Charsets.UTF_8) else null
+        } finally {
+            Files.deleteIfExists(input)
+            Files.deleteIfExists(output)
+        }
     }
 
-    private companion object {
+    internal companion object {
         const val MIN_TEXT = 30
-        const val TIMEOUT_SECONDS = 60L
+        const val MAX_PIXELS = 25_000_000.0
+        const val MAX_IMAGE_PIXELS = 100_000_000.0
+        const val MIN_DPI = 100f
+        private val NULL_FILE = File(if (System.getProperty("os.name").startsWith("Windows")) "NUL" else "/dev/null")
+
+        /** 300 dpi, lowered so the page stays under [MAX_PIXELS]; null if that would be too coarse to read. */
+        fun renderDpi(
+            widthPt: Float,
+            heightPt: Float,
+        ): Float? {
+            val inches = (widthPt / 72.0) * (heightPt / 72.0)
+            if (inches <= 0) return null
+            val dpi = minOf(300.0, sqrt(MAX_PIXELS / inches)).toFloat()
+            return dpi.takeIf { it >= MIN_DPI }
+        }
     }
 }
