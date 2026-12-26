@@ -3,7 +3,7 @@
 import { MasterDataImport } from "@/components/wizard/MasterDataImport";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Field, SaveStatus } from "@/components/forms";
+import { Field, SaveStatus, TextAreaField } from "@/components/forms";
 import {
   browserApi,
   idempotencyKey,
@@ -302,12 +302,14 @@ function TenancyCard({
           onChange={set("names")}
           required
         />
-        <Field
+        <TextAreaField
           id={`${prefix}-address`}
           label={t("address")}
           hint={t("addressHint")}
           value={draft.address}
           onChange={set("address")}
+          maxLength={300}
+          autoComplete="off"
         />
         <Field id={`${prefix}-email`} type="email" label={t("email")} value={draft.email} onChange={set("email")} />
         <Field

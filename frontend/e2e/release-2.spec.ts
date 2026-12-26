@@ -73,6 +73,7 @@ test.describe("Stage 14: Release 2 (full stack)", () => {
     await importer.getByRole("button", { name: "Wohnungen und Mieter anlegen" }).click();
     await expect(page.getByRole("heading", { name: /Erdgeschoss/ })).toBeVisible();
     await expect(page.getByLabel("Mieter", { exact: true }).first()).toHaveValue("Jürgen Müller");
+    await expect(page.getByLabel("Anschrift für Post").first()).toHaveValue("Neue Straße 1\n04103 Leipzig");
     // Stored as imported: umlauts intact, the address keeps its line break (one line each on the letter).
     const units = await (await page.request.get(`/api/v1/properties/${property.id}/units`)).json();
     const unit = units.find((u: { name: string }) => u.name === "Erdgeschoss");

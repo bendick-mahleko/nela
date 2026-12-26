@@ -251,7 +251,7 @@
     "names": "Mieter",
     "namesHint": "Alle Mieter laut Vertrag, durch Komma getrennt, z. B. „Clara Muster, Tom Muster“.",
     "address": "Anschrift für Post",
-    "addressHint": "Wohin die Abrechnung geschickt wird. Leer lassen, wenn der Mieter in der Wohnung wohnt.",
+    "addressHint": "Wohin die Abrechnung geschickt wird, so wie sie auf dem Brief stehen soll: je Zeile eine Adresszeile. Leer lassen, wenn der Mieter in der Wohnung wohnt.",
     "email": "E-Mail des Mieters (freiwillig)",
     "start": "Mietbeginn",
     "end": "Mietende",

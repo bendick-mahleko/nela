@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import type { SaveState } from "@/lib/useAutosave";
 
 /** Labelled input with a plain-language hint announced with the field (NF-02, WCAG 1.3.1, 3.3.2). */
@@ -26,6 +26,44 @@ export function Field({
         aria-invalid={error ? true : undefined}
         className="block w-full rounded border border-slate-500 px-3 py-2 disabled:bg-slate-100 disabled:text-slate-700"
         {...input}
+      />
+      {hint && (
+        <p id={hintId} className="text-sm text-slate-700">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} className="text-sm text-red-800">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Like [Field], for text over several lines (e.g. a postal address, one line per address line). */
+export function TextAreaField({
+  id,
+  label,
+  hint,
+  error,
+  ...textarea
+}: { id: string; label: string; hint?: string; error?: string | null } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block font-medium">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        name={id}
+        rows={3}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
+        aria-invalid={error ? true : undefined}
+        className="block w-full rounded border border-slate-500 px-3 py-2 disabled:bg-slate-100 disabled:text-slate-700"
+        {...textarea}
       />
       {hint && (
         <p id={hintId} className="text-sm text-slate-700">
