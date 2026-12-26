@@ -52,7 +52,8 @@ object TestInfrastructure {
     private val s3: GenericContainer<*> =
         GenericContainer("chrislusf/seaweedfs:4.50")
             .withCommand("mini", "-dir=/data", "-s3.config=/etc/seaweedfs/s3.json")
-            .withCopyFileToContainer(MountableFile.forHostPath(s3ConfigWithErikaNeighbour()), "/etc/seaweedfs/s3.json")
+            // 0644: the image drops to its own user, and on Linux a temp file is 0600 (owner only).
+            .withCopyFileToContainer(MountableFile.forHostPath(s3ConfigWithErikaNeighbour(), READABLE), "/etc/seaweedfs/s3.json")
             .withExposedPorts(S3_PORT)
             .waitingFor(Wait.forHttp("/healthz").forPort(S3_PORT))
 
@@ -154,6 +155,7 @@ object TestInfrastructure {
     }
 
     private const val S3_PORT = 8333
+    private const val READABLE = 420 // 0644
     private const val SMTP_PORT = 1025
     private const val MAILPIT_API_PORT = 8025
     const val MAIL_WEBHOOK_SECRET = "test-webhook-secret"
