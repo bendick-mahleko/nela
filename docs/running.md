@@ -282,7 +282,7 @@ NELA's.
    Prometheus (scrape `nela-api`, load `nela-alerts.yml`, probe `/api/v1/health`) and two Uptime Kuma monitors for
    the web app and the API.
 9. **GitHub (NELA's repository → Settings):**
-   - secret `ERIKA_READ_TOKEN` (read-only access to ERIKA's repository, for invoice-core);
+   - only if ERIKA's repository is private: secret `ERIKA_READ_TOKEN` (read-only access to it, for invoice-core);
    - environment `staging` with `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS`, `STAGING_SSH_TARGET`;
    - environment `production` with yourself as **required reviewer** and `PRODUCTION_SSH_KEY`,
      `PRODUCTION_KNOWN_HOSTS`, `PRODUCTION_SSH_TARGET`.
