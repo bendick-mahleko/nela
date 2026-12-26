@@ -51,7 +51,7 @@ test.describe("Stage 14: Release 2 (full stack)", () => {
 
   test("an Excel CSV in Windows-1252 keeps its umlauts and multi-line addresses", async ({ page }) => {
     await signedIn(page, "csv1252");
-    await post(page, "/properties", {
+    const property = await post(page, "/properties", {
       street: "Lindenweg 4",
       postalCode: "04109",
       city: "Leipzig",
@@ -72,7 +72,13 @@ test.describe("Stage 14: Release 2 (full stack)", () => {
     await expect(preview).toContainText("Erdgeschoss: Jürgen Müller ab 01.01.2024");
     await importer.getByRole("button", { name: "Wohnungen und Mieter anlegen" }).click();
     await expect(page.getByRole("heading", { name: /Erdgeschoss/ })).toBeVisible();
-    await expect(page.getByText("Jürgen Müller").first()).toBeVisible();
+    await expect(page.getByLabel("Mieter", { exact: true }).first()).toHaveValue("Jürgen Müller");
+    // Stored as imported: umlauts intact, the address keeps its line break (one line each on the letter).
+    const units = await (await page.request.get(`/api/v1/properties/${property.id}/units`)).json();
+    const unit = units.find((u: { name: string }) => u.name === "Erdgeschoss");
+    const tenancies = await (await page.request.get(`/api/v1/units/${unit.id}/tenancies`)).json();
+    expect(tenancies[0].tenantNames).toEqual(["Jürgen Müller"]);
+    expect(tenancies[0].correspondenceAddress).toBe("Neue Straße 1\n04103 Leipzig");
   });
 
   test("the tax advisor is invited and only reads the Unterlagen page, also at 375 px", async ({ page, browser }) => {
