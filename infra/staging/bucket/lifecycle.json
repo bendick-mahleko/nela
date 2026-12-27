@@ -1,0 +1,16 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-unscanned-uploads",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "upload/" },
+      "Expiration": { "Days": 1 }
+    },
+    {
+      "ID": "expire-noncurrent-versions",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "" },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 30 }
+    }
+  ]
+}

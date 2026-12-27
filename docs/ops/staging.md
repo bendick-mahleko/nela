@@ -16,13 +16,16 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
 3. **Database.** Generate two passwords and run `infra/staging/postgres/create-nela.sql` as the PostgreSQL
    superuser (the command is in the file's header). Its last query must print `f | f`: ERIKA's app role can't open
    `nela`, and NELA's can't open `erika`.
-4. **Bucket.** Create the bucket `nela-staging` at the object-storage provider with versioning on, and an access
-   key that may read and write only this bucket. Never reuse ERIKA's key. Since Stage 5 the bucket also needs a
-   CORS rule allowing `PUT` from `https://staging.nela-app.de` (browser receipt uploads) and a lifecycle rule
-   expiring objects under `upload/` after one day (unscanned uploads); see `infra/local/seaweedfs/init.sh` for
-   the JSON. Receipts are scanned by ERIKA's `clamav` service on the shared network (ADR 0008).
-5. **Server directory.** Create `/opt/nela/.env` from `infra/staging/.env.example` with the values from steps 3 and
-   4. Keep a copy of the secrets encrypted outside the repository.
+4. **Bucket.** At Hetzner, S3 keys reach every bucket of their project, so create a project used only by NELA
+   staging, with an S3 key there; never reuse ERIKA's key. Then run `infra/staging/bucket/setup-bucket.sh` (the
+   command is in its header): it creates `nela-staging` and sets versioning, a CORS rule allowing `PUT` from
+   `https://staging.nela-app.de` (browser receipt uploads), and two expiry rules (objects under `upload/` after
+   one day, non-current versions after 30 days), and reads them back. Receipts are scanned by ERIKA's `clamav`
+   service on the shared network (ADR 0008).
+5. **Server directory.** Run `python infra/staging/make-env.py <file outside the repository>`: it copies
+   `infra/staging/.env.example` with new database passwords and TOTP key and lists the values still to fill in
+   (bucket key, SMTP). Copy the file to `/opt/nela/.env` (mode 0600) and keep an encrypted copy outside the
+   repository; step 3 uses its two database passwords.
    Since Stage 7, `NELA_MAIL_WEBHOOK_SECRET` (`openssl rand -hex 32`) enables delivery reports: the mail provider
    posts to `/api/v1/webhooks/mail` with `X-Nela-Signature: sha256=<HMAC of the body>` (ADR 0010). Leave it empty
    until the provider is set up; statements are then shown as "sent", not "delivered".
