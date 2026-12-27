@@ -23,10 +23,15 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew -Pnela.invoiceCoreDir=/src
  && java -Djarmode=tools -jar nela-api/build/libs/nela-api-*.jar extract --layers --launcher --destination /extracted
 
 FROM eclipse-temurin:21-jre AS runtime
+# Security updates from Ubuntu on every build (the CI image scan fails on fixed HIGH/CRITICAL findings), and
 # Tesseract with German for suggesting amount and date from photographed receipts (CE-08, worker only).
+# /usr/bin/pebble ships with the base image (Canonical's service manager, not a package, never used here) and
+# carries Go standard-library CVEs, so it is removed.
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -f /usr/bin/pebble
 RUN groupadd --system nela && useradd --system --gid nela --home /app nela
 WORKDIR /app
 COPY --from=build /extracted/dependencies/ ./

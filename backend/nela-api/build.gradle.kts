@@ -29,6 +29,13 @@ dependencies {
     implementation(platform(SpringBootPlugin.BOM_COORDINATES))
     implementation(platform(libs.spring.modulith.bom))
     implementation(platform(libs.awssdk.bom))
+    constraints {
+        listOf("core", "el", "websocket").forEach { module ->
+            implementation("org.apache.tomcat.embed:tomcat-embed-$module:${libs.versions.tomcat.get()}") {
+                because("CVE-2026-118028 (critical) in Tomcat 11.0.27, which Spring Boot 4.2.0 brings")
+            }
+        }
+    }
 
     // The pure engine (Stage 2) and the shared e-invoice reader (Stage 5).
     implementation(project(":nela-calc"))
