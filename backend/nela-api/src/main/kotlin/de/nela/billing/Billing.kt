@@ -96,10 +96,19 @@ class LicenceRules(
     private val repository: BillingRepository,
     private val clock: Clock,
 ) : Licences {
+    /**
+     * Licensed while paid up: Stripe's `active` or `trialing`, or a beta licence. `past_due`, `unpaid`,
+     * `incomplete` and the like lock finalising although the period end is still ahead, so a failed SEPA
+     * debit doesn't unlock a whole year (security review, Dec 2026).
+     */
     fun licensed(account: BillingAccount?): Boolean {
         if (!props.enabled) return true
         val until = account?.licenceUntil ?: return false
-        return account.status != "canceled" && !until.isBefore(LocalDate.now(clock.withZone(BERLIN)))
+        return account.status in PAID_UP && !until.isBefore(LocalDate.now(clock.withZone(BERLIN)))
+    }
+
+    private companion object {
+        val PAID_UP = setOf("active", "trialing", "beta")
     }
 
     override fun requireLicence() {

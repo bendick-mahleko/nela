@@ -32,6 +32,16 @@ class RateLimiter(
         return true
     }
 
+    /** Whether [key] is at its limit right now, without recording an attempt (NELA addition). */
+    fun isLimited(key: String): Boolean {
+        val now = clock.millis()
+        val queue = events[key] ?: return false
+        synchronized(queue) {
+            while (queue.isNotEmpty() && queue.peekFirst() <= now - window.toMillis()) queue.pollFirst()
+            return queue.size >= limit
+        }
+    }
+
     private fun evictIdle(now: Long) {
         events.entries.removeIf { (_, q) -> synchronized(q) { q.isEmpty() || q.peekLast() <= now - window.toMillis() } }
     }

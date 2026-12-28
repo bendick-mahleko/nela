@@ -388,6 +388,21 @@ class ErikaLinkIT : ApiIntegrationTest() {
         // The internal endpoints don't exist on the public port, and the public API doesn't exist on the internal one.
         val public = TestClient(baseUrl).post("/api/v1/internal/erika/token", mapOf("code" to "x", "redirectUri" to REDIRECT))
         assertEquals(404, public.status)
+        // Nor with an encoded path or a proxy header that changes the request URI (security review, Dec 2026).
+        val plain = HttpClient.newHttpClient()
+        listOf(
+            "/api/v1/%69nternal/erika/token" to null,
+            "/api/v1/internal/erika/token" to ("X-Forwarded-Prefix" to "/x"),
+        ).forEach { (path, header) ->
+            val request =
+                HttpRequest
+                    .newBuilder(URI.create("$baseUrl$path"))
+                    .header("Content-Type", "application/json")
+                    .apply { header?.let { (k, v) -> header(k, v) } }
+                    .POST(HttpRequest.BodyPublishers.ofString("""{"code":"$code","redirectUri":"$REDIRECT"}"""))
+                    .build()
+            assertEquals(404, plain.send(request, HttpResponse.BodyHandlers.ofString()).statusCode(), path)
+        }
         val other =
             erika.send(
                 HttpRequest.newBuilder(URI.create("https://localhost:$internalPort/api/v1/health")).GET().build(),

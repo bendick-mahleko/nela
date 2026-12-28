@@ -87,7 +87,15 @@ class ReceiptsService(
         val principal = NelaPrincipal.current()
         val id = UUID.randomUUID()
         val key = ObjectKeys.upload(principal.accountId, id)
-        repository.insert(id, principal.accountId, cleanName(fileName), mediaType, size, key, principal.userId)
+        repository.insert(
+            id,
+            principal.accountId,
+            FileTypes.storedName(fileName, mediaType, "beleg"),
+            mediaType,
+            size,
+            key,
+            principal.userId,
+        )
         return StartedUpload(get(id), storage.presignUpload(key, mediaType, size, UPLOAD_VALIDITY))
     }
 
@@ -120,15 +128,6 @@ class ReceiptsService(
         }
         return storage.presignDownload(key, receipt.fileName, receipt.mediaType, DOWNLOAD_VALIDITY)
     }
-
-    private fun cleanName(name: String): String =
-        name
-            .substringAfterLast('/')
-            .substringAfterLast('\\')
-            .filter { !it.isISOControl() }
-            .trim()
-            .take(200)
-            .ifEmpty { "beleg" }
 
     companion object {
         const val MAX_BYTES: Long = 20L * 1024 * 1024
@@ -309,6 +308,42 @@ class CategorySuggester(
 
 /** Checks that the file content is what the browser declared, by its first bytes. */
 object FileTypes {
+    private val EXTENSIONS =
+        mapOf(
+            "application/pdf" to "pdf",
+            "application/xml" to "xml",
+            "text/xml" to "xml",
+            "image/jpeg" to "jpg",
+            "image/png" to "png",
+            "image/webp" to "webp",
+            "image/heic" to "heic",
+        )
+    private val HEIF_BRANDS = setOf("heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1")
+
+    /**
+     * The name a receipt is stored and handed out under: the uploader's base name with the extension of the
+     * checked media type, so `Nebenkosten.hta` declared as XML becomes `Nebenkosten.xml` and never reaches a
+     * landlord or tenant as something Windows would run. Format characters (e.g. U+202E, which reverses
+     * text and disguises extensions) are removed (security review, Dec 2026).
+     */
+    fun storedName(
+        name: String,
+        mediaType: String,
+        fallback: String,
+    ): String {
+        val base =
+            name
+                .substringAfterLast('/')
+                .substringAfterLast('\\')
+                .filter { !it.isISOControl() && Character.getType(it) != Character.FORMAT.toInt() }
+                .trim()
+                .let { if (it.contains('.')) it.substringBeforeLast('.') else it }
+                .trim(' ', '.')
+                .take(180)
+                .ifEmpty { fallback }
+        return EXTENSIONS[mediaType]?.let { "$base.$it" } ?: base
+    }
+
     fun isPdf(mediaType: String) = mediaType == "application/pdf"
 
     fun isXml(mediaType: String) = mediaType == "application/xml" || mediaType == "text/xml"
@@ -323,16 +358,40 @@ object FileTypes {
             mediaType == "image/jpeg" -> startsWith(bytes, byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()))
             mediaType == "image/png" -> startsWith(bytes, byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
             mediaType == "image/webp" -> bytes.size >= 12 && ascii(bytes, 0, 4) == "RIFF" && ascii(bytes, 8, 4) == "WEBP"
-            mediaType == "image/heic" -> bytes.size >= 12 && ascii(bytes, 4, 4) == "ftyp"
+            mediaType == "image/heic" -> bytes.size >= 12 && ascii(bytes, 4, 4) == "ftyp" && ascii(bytes, 8, 4) in HEIF_BRANDS
             else -> false
         }
 
+    /**
+     * Well-formed XML without a DOCTYPE (no entities), not just something starting with `<`. A byte-order
+     * mark and whitespace before the declaration are tolerated, as before.
+     */
     private fun looksLikeXml(bytes: ByteArray): Boolean {
         var i = 0
         if (startsWith(bytes, byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))) i = 3
         while (i < bytes.size && bytes[i].toInt().toChar().isWhitespace()) i++
-        return i < bytes.size && bytes[i] == '<'.code.toByte()
+        return i < bytes.size && bytes[i] == '<'.code.toByte() && wellFormed(bytes.inputStream(i, bytes.size - i))
     }
+
+    private fun wellFormed(input: java.io.InputStream): Boolean =
+        try {
+            val factory =
+                javax.xml.parsers.SAXParserFactory.newInstance().apply {
+                    isNamespaceAware = true
+                    setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true)
+                    setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                    setFeature("http://xml.org/sax/features/external-general-entities", false)
+                    setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+                }
+            factory.newSAXParser().parse(
+                input,
+                org.xml.sax.helpers
+                    .DefaultHandler(),
+            )
+            true
+        } catch (_: Exception) {
+            false
+        }
 
     private fun startsWith(
         bytes: ByteArray,

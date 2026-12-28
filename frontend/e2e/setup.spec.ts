@@ -112,6 +112,7 @@ test.describe("Stage 4: accounts, property and tenancy setup (full stack)", () =
     await signedIn(page, "konto");
     await page.getByRole("link", { name: "Konto" }).click();
     await expect(page.getByRole("heading", { name: "Zwei-Faktor-Anmeldung" })).toBeVisible();
+    await page.getByLabel("Passwort zur Bestätigung").fill(PASSWORD);
     await page.getByRole("button", { name: "Zwei-Faktor-Anmeldung einrichten" }).click();
     await expect(page.getByTestId("totp-secret")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Helfer" })).toBeVisible();

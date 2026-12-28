@@ -264,6 +264,14 @@ paths:
       tags: [me]
       operationId: startTotpEnrolment
       summary: Start turning on 2FA (returns the secret for the authenticator app)
+      description: Needs the current password, so a session alone can't put someone else's authenticator
+        on the account. Wrong passwords here and when turning 2FA off are limited per user (RATE_LIMITED).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordConfirmation"
       responses:
         "200":
           description: Secret and otpauth URI for a QR code.
@@ -427,6 +435,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Invitation"
+        default:
+          $ref: "#/components/responses/Problem"
+  /account/invitations/{invitationId}:
+    delete:
+      tags: [account]
+      operationId: withdrawInvitation
+      summary: Withdraw an open invitation (OWNER)
+      description: The link stops working at once. Sending a new invitation to the same address also
+        withdraws the older ones, and so do accepting one and removing the member.
+      parameters:
+        - name: invitationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Withdrawn.
         default:
           $ref: "#/components/responses/Problem"
   /invitations/{token}:

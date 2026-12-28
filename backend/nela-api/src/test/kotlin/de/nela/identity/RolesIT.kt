@@ -1,15 +1,21 @@
 package de.nela.identity
 
+import de.nela.platform.tenancy.TenantContext
 import de.nela.support.Accounts
 import de.nela.support.ApiIntegrationTest
 import de.nela.support.Mailbox
 import de.nela.support.items
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Requirements §2 and the Stage 4 exit gate: a helper enters data but can't reach owner functions. */
 class RolesIT : ApiIntegrationTest() {
+    @Autowired
+    lateinit var tenant: TenantContext
+
     @Test
     fun `a helper joins by invitation and enters master data`() {
         val owner = accounts.owner("team")
@@ -143,6 +149,89 @@ class RolesIT : ApiIntegrationTest() {
                 .tree
                 .size() == 1,
         )
+    }
+
+    @Test
+    fun `invitations can be withdrawn, and a newer one or a removal ends the older links`() {
+        val owner = accounts.owner("withdraw")
+        val email = accounts.email("helfer")
+        owner.client.create("/api/v1/account/invitations", mapOf("email" to email))
+        val first = Mailbox.token(email, "lädt Sie")
+        owner.client.create("/api/v1/account/invitations", mapOf("email" to email))
+        val second = newerToken(email, first)
+        assertEquals("INVITATION_INVALID", client().get("/api/v1/invitations/$first").code, "sending again replaces the older link")
+        val open = owner.client.get("/api/v1/account/invitations").tree
+        assertEquals(1, open.size())
+
+        // A helper can't withdraw; the owner can, and the link stops working.
+        val helper = accounts.helperOf(owner)
+        val id = open[0].path("id").asString()
+        assertEquals(403, helper.client.delete("/api/v1/account/invitations/$id").status)
+        assertEquals(204, owner.client.delete("/api/v1/account/invitations/$id").status)
+        assertEquals("INVITATION_INVALID", client().get("/api/v1/invitations/$second").code)
+        assertEquals(404, owner.client.delete("/api/v1/account/invitations/$id").status)
+        assertEquals(
+            0,
+            owner.client
+                .get("/api/v1/account/invitations")
+                .tree
+                .size(),
+        )
+
+        // Removing a helper also withdraws whatever is still open for their address (an invitation from
+        // before this fix, say), so an old link can't bring them back.
+        val members =
+            owner.client
+                .get("/api/v1/account/members")
+                .tree
+                .items()
+        val ownerId = UUID.fromString(members.first { it.path("role").asString() == "OWNER" }.path("userId").asString())
+        val helperId = members.first { it.path("role").asString() == "HELPER" }.path("userId").asString()
+        val accountId =
+            UUID.fromString(
+                owner.client
+                    .get("/api/v1/account")
+                    .tree
+                    .path("id")
+                    .asString(),
+            )
+        val stale = Tokens.newToken()
+        tx.execute {
+            tenant.enterAccount(accountId)
+            jdbc
+                .sql(
+                    "INSERT INTO invitation (id, account_id, email, role, token_hash, invited_by, expires_at) " +
+                        "VALUES (:id, :a, :e, 'HELPER', :h, :by, now() + interval '1 day')",
+                ).param("id", UUID.randomUUID())
+                .param("a", accountId)
+                .param("e", helper.email)
+                .param("h", Tokens.sha256(stale))
+                .param("by", ownerId)
+                .update()
+        }
+        assertEquals(
+            "VALID",
+            client()
+                .get("/api/v1/invitations/$stale")
+                .tree
+                .path("state")
+                .asString(),
+        )
+        assertEquals(204, owner.client.delete("/api/v1/account/members/$helperId").status)
+        assertEquals("INVITATION_INVALID", client().get("/api/v1/invitations/$stale").code)
+    }
+
+    /** Waits for an invitation mail whose token differs from [previous]. */
+    private fun newerToken(
+        email: String,
+        previous: String?,
+    ): String {
+        repeat(60) {
+            val token = Mailbox.token(email, "lädt Sie")
+            if (token != previous) return token
+            Thread.sleep(500)
+        }
+        error("no newer invitation mail for $email")
     }
 
     @Test

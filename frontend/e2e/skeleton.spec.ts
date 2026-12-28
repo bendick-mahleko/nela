@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible } from "./support";
+import { expectAccessible, signedIn } from "./support";
 
 /**
  * Build plan Stage 1: the walking skeleton in the browser. Public pages render in German, pass axe
@@ -53,4 +53,13 @@ test.describe("full stack", () => {
     await page.goto("/");
     await expect(page.getByTestId("health").getByRole("status")).toHaveAttribute("data-status", "UP");
   });
+});
+
+test("after sign-in, a return path that would leave the site leads to the wizard instead", async ({ page }) => {
+  await signedIn(page, "next");
+  for (const next of ["/%5Cevil.example", "/%09/evil.example", "//evil.example", "https://evil.example"]) {
+    await page.goto(`/anmelden?next=${next}`);
+    await expect(page).toHaveURL(/\/abrechnung/);
+    expect(new URL(page.url()).hostname).not.toContain("evil");
+  }
 });

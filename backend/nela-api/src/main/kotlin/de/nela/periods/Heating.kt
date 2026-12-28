@@ -220,7 +220,7 @@ object HeatingCsv {
     /** Splits one line at semicolons (or tabs), honouring double quotes. */
     internal fun split(line: String): List<String> = GermanCsv.split(line)
 
-    private fun quote(value: String): String = GermanCsv.quote(value)
+    private fun quote(value: String): String = GermanCsv.cell(value)
 }
 
 @Repository

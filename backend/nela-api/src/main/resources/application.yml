@@ -63,7 +63,10 @@ server:
         secure: ${NELA_SECURE_COOKIES:true}
         same-site: lax
   shutdown: graceful
-  forward-headers-strategy: framework
+  # Tomcat's RemoteIpValve: the client address comes from X-Forwarded-For only when the direct peer is an
+  # internal proxy (Caddy on the private Docker network). The "framework" strategy trusted the client's own
+  # Forwarded and X-Forwarded-Prefix headers, which let anyone choose their rate-limit key.
+  forward-headers-strategy: native
 
 management:
   # Actuator on a separate port that the reverse proxy doesn't route.

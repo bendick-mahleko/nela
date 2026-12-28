@@ -43,6 +43,14 @@ export function Helpers() {
     await load();
   }
 
+  async function withdraw(invitationId: string) {
+    const { error } = await browserApi.DELETE("/account/invitations/{invitationId}", {
+      params: { path: { invitationId } },
+    });
+    if (error) return setError(te("generic"));
+    await load();
+  }
+
   async function remove(userId: string) {
     const { error } = await browserApi.DELETE("/account/members/{userId}", { params: { path: { userId } } });
     if (error) return setError(te("generic"));
@@ -70,8 +78,13 @@ export function Helpers() {
           </li>
         ))}
         {invitations.map((i) => (
-          <li key={i.id} className="py-2 text-slate-700">
-            {i.email} – {t(`role${i.role}`)}, {t("invited")}
+          <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-slate-700">
+            <span>
+              {i.email} – {t(`role${i.role}`)}, {t("invited")}
+            </span>
+            <button type="button" onClick={() => withdraw(i.id)} className="text-red-800 underline">
+              {t("withdrawInvitation")}
+            </button>
           </li>
         ))}
       </ul>

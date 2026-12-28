@@ -195,6 +195,9 @@ internal class IdentityMails(
 
     fun alreadyRegistered(user: UserRow) = mail(user.email, "exists", user.displayName, "${props.webBaseUrl}/anmelden")
 
+    fun pendingRegistration(user: UserRow) =
+        mail(user.email, "pending", user.displayName, "${props.webBaseUrl}/anmelden/passwort-vergessen")
+
     fun passwordReset(
         user: UserRow,
         token: String,
@@ -206,6 +209,10 @@ internal class IdentityMails(
         accountName: String,
         deletionDate: String,
     ) = mail(to, "closure", name, accountName, deletionDate, "${props.webBaseUrl}/konto")
+
+    fun totpEnabled(user: UserRow) = mail(user.email, "totpon", user.displayName, "${props.webBaseUrl}/anmelden/passwort-vergessen")
+
+    fun totpDisabled(user: UserRow) = mail(user.email, "totpoff", user.displayName, "${props.webBaseUrl}/anmelden/passwort-vergessen")
 
     fun passwordChanged(user: UserRow) = mail(user.email, "pwchanged", user.displayName, "${props.webBaseUrl}/anmelden/passwort-vergessen")
 

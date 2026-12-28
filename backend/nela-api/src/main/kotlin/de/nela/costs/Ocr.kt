@@ -1,6 +1,11 @@
 package de.nela.costs
 
 import org.apache.pdfbox.Loader
+import org.apache.pdfbox.cos.COSArray
+import org.apache.pdfbox.cos.COSName
+import org.apache.pdfbox.cos.COSStream
+import org.apache.pdfbox.io.MemoryUsageSetting
+import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.rendering.ImageType
 import org.apache.pdfbox.rendering.PDFRenderer
 import org.apache.pdfbox.text.PDFTextStripper
@@ -14,6 +19,7 @@ import java.math.BigDecimal
 import java.nio.file.Files
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
+import java.util.zip.InflaterInputStream
 import javax.imageio.ImageIO
 import kotlin.math.sqrt
 
@@ -120,6 +126,7 @@ class ReceiptText(
     @param:Value("\${nela.ocr.enabled:false}") private val enabled: Boolean,
     @param:Value("\${nela.ocr.command:tesseract}") private val command: String,
     @param:Value("\${nela.ocr.timeout-seconds:60}") private val timeoutSeconds: Long = 60,
+    @param:Value("\${nela.ocr.max-decoded-bytes:134217728}") private val maxDecodedBytes: Long = MAX_DECODED,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -145,10 +152,17 @@ class ReceiptText(
     /**
      * The PDF's text layer; a scan without one has its first page rendered and read by OCR. The page is
      * rendered at 300 dpi but never above [MAX_PIXELS], and images larger than needed are subsampled, so a
-     * crafted page or image size can't exhaust the worker's memory.
+     * crafted page or image size can't exhaust the worker's memory. PDFBox decodes a compressed stream into
+     * memory in one piece, so a "zip bomb" PDF (20 MB of Flate data that inflates to gigabytes) is refused
+     * before any text is read: all Flate streams together may inflate to at most [maxDecodedBytes]
+     * (security review, Dec 2026).
      */
     private fun pdfText(bytes: ByteArray): String? =
-        Loader.loadPDF(bytes).use { doc ->
+        Loader.loadPDF(bytes, "", null, null, MemoryUsageSetting.setupMainMemoryOnly(MAX_PDF_MEMORY).streamCache).use { doc ->
+            if (!inflatesWithin(doc, maxDecodedBytes)) {
+                log.info("No text read from a receipt (compressed streams too large)")
+                return null
+            }
             val text = PDFTextStripper().apply { endPage = minOf(2, doc.numberOfPages) }.getText(doc)
             if (text.count { it.isLetterOrDigit() } >= MIN_TEXT) {
                 text
@@ -204,6 +218,41 @@ class ReceiptText(
 
     internal companion object {
         const val MIN_TEXT = 30
+        const val MAX_DECODED: Long = 128L * 1024 * 1024
+        const val MAX_PDF_MEMORY: Long = 256L * 1024 * 1024
+
+        /**
+         * Whether every Flate-compressed stream of [doc] together inflates to at most [limit] bytes. Reads the raw
+         * streams through a counting inflater and keeps nothing, so the check itself needs only a small buffer.
+         */
+        fun inflatesWithin(
+            doc: PDDocument,
+            limit: Long,
+        ): Boolean {
+            val cos = doc.document
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            for (key in cos.xrefTable.keys.toList()) {
+                val stream = cos.getObjectFromPool(key)?.`object` as? COSStream ?: continue
+                val first =
+                    when (val filters = stream.filters) {
+                        is COSName -> filters
+                        is COSArray -> filters.getObject(0) as? COSName
+                        else -> null
+                    }
+                if (first != COSName.FLATE_DECODE && first != COSName.FLATE_DECODE_ABBREVIATION) continue
+                InflaterInputStream(stream.createRawInputStream()).use { input ->
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        if (total > limit) return false
+                    }
+                }
+            }
+            return true
+        }
+
         const val MAX_PIXELS = 25_000_000.0
         const val MAX_IMAGE_PIXELS = 100_000_000.0
         const val MIN_DPI = 100f

@@ -246,8 +246,8 @@ internal class SessionView(
 internal class MeController(
     private val secondFactor: SecondFactorService,
 ) : MeApi {
-    override fun startTotpEnrolment(): ResponseEntity<TotpEnrolment> {
-        val (secret, uri) = secondFactor.start(NelaPrincipal.current())
+    override fun startTotpEnrolment(passwordConfirmation: PasswordConfirmation): ResponseEntity<TotpEnrolment> {
+        val (secret, uri) = secondFactor.start(NelaPrincipal.current(), passwordConfirmation.password)
         return ResponseEntity.ok(TotpEnrolment(secret, uri))
     }
 
@@ -330,6 +330,11 @@ internal class AccountController(
 
     override fun removeMember(userId: UUID): ResponseEntity<Unit> {
         accounts.remove(NelaPrincipal.current(), userId)
+        return ResponseEntity.noContent().build()
+    }
+
+    override fun withdrawInvitation(invitationId: UUID): ResponseEntity<Unit> {
+        accounts.withdrawInvitation(NelaPrincipal.current(), invitationId)
         return ResponseEntity.noContent().build()
     }
 

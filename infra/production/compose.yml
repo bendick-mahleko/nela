@@ -14,7 +14,7 @@ x-backend: &backend
   # Two JVMs on the app server next to ERIKA's: cap the heap at 70 % of each limit.
   mem_limit: ${NELA_BACKEND_MEMORY:-1536m}
   environment: &backend-env
-    JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError
     NELA_ENVIRONMENT: production
     NELA_DB_URL: jdbc:postgresql://${NELA_DB_HOST:?private address of the database server}:5432/nela?currentSchema=nela
     NELA_DB_APP_PASSWORD: ${NELA_DB_APP_PASSWORD:?}

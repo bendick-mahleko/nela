@@ -58,8 +58,8 @@ class MasterDataImportService(
             properties.unitsOf(propertyId).forEach { u ->
                 append(
                     listOf(
-                        GermanCsv.quote(u.data.name),
-                        GermanCsv.quote(u.data.floor.orEmpty()),
+                        GermanCsv.cell(u.data.name),
+                        GermanCsv.cell(u.data.floor.orEmpty()),
                         GermanCsv.germanAmount(u.data.livingArea),
                         u.data.occupants.toString(),
                     ).joinToString(";"),

@@ -14,6 +14,24 @@ import kotlin.test.assertTrue
 /** Unit tests for the receipt checks that need no containers. */
 class ReceiptRulesTest {
     @Test
+    fun `stored names carry the extension of the checked type and no hidden characters`() {
+        assertEquals("Nebenkosten.xml", FileTypes.storedName("Nebenkosten.hta", "application/xml", "beleg"))
+        assertEquals("rechnung.pdf", FileTypes.storedName("C:\\Temp\\rechnung.PDF", "application/pdf", "beleg"))
+        assertEquals("scan.jpg", FileTypes.storedName("scan", "image/jpeg", "beleg"))
+        assertEquals("Fotoexe.png", FileTypes.storedName("Foto\u202Eexe.png", "image/png", "beleg"))
+        assertEquals("beleg.pdf", FileTypes.storedName("/.pdf", "application/pdf", "beleg"))
+        assertEquals("a.b.pdf", FileTypes.storedName("a.b.exe", "application/pdf", "beleg"))
+    }
+
+    @Test
+    fun `XML must be well-formed and without a DOCTYPE, HEIC must have a HEIF brand`() {
+        assertFalse(FileTypes.matches("application/xml", "<HTA:APPLICATION/><script>x</script>".toByteArray()))
+        assertFalse(FileTypes.matches("application/xml", "<?xml version=\"1.0\"?><!DOCTYPE a [<!ENTITY e \"x\">]><a>&e;</a>".toByteArray()))
+        assertFalse(FileTypes.matches("application/xml", "<a>".toByteArray()))
+        assertFalse(FileTypes.matches("image/heic", "\u0000\u0000\u0000\u0018ftypisom".toByteArray(Charsets.ISO_8859_1)))
+    }
+
+    @Test
     fun `file content must match the declared type`() {
         assertTrue(FileTypes.matches("application/pdf", "%PDF-1.7\n".toByteArray()))
         assertFalse(FileTypes.matches("application/pdf", "<?xml version".toByteArray()))

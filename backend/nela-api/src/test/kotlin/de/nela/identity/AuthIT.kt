@@ -96,6 +96,43 @@ class AuthIT : ApiIntegrationTest() {
     }
 
     @Test
+    fun `an unconfirmed sign-up with someone else's address doesn't block it`() {
+        val email = accounts.email("besetzt")
+        // Someone signs up with the address and never confirms it.
+        assertEquals(
+            202,
+            client().post("/api/v1/auth/signup", signup(email, password = "fremdes-langes-passwort", accountName = "Fremdes Haus")).status,
+        )
+        // The real owner signs up too and is pointed to the password reset.
+        assertEquals(202, client().post("/api/v1/auth/signup", signup(email, accountName = "Mein Haus")).status)
+        assertTrue("/anmelden/passwort-vergessen" in Mailbox.latest(email, "schon angemeldet"))
+        assertEquals(202, client().post("/api/v1/auth/password-reset", mapOf("email" to email)).status)
+        val token = Mailbox.token(email, "Neues Passwort")
+        assertEquals(204, client().post("/api/v1/auth/password-reset/confirm", mapOf("token" to token, "newPassword" to PASSWORD)).status)
+
+        assertEquals(
+            "AUTHENTICATED",
+            client()
+                .post("/api/v1/auth/login", mapOf("email" to email, "password" to PASSWORD))
+                .tree
+                .path("state")
+                .asString(),
+            "the reset confirmed the address",
+        )
+        assertEquals(
+            "INVALID_CREDENTIALS",
+            client()
+                .post(
+                    "/api/v1/auth/login",
+                    mapOf(
+                        "email" to email,
+                        "password" to "fremdes-langes-passwort",
+                    ),
+                ).code,
+        )
+    }
+
+    @Test
     fun `wrong passwords count towards a temporary lockout`() {
         val owner = accounts.owner("lock")
         val client = client()
@@ -119,7 +156,8 @@ class AuthIT : ApiIntegrationTest() {
     @Test
     fun `optional 2FA with TOTP and recovery codes`() {
         val owner = accounts.owner("totp")
-        val enrolment = owner.client.post("/api/v1/me/totp")
+        assertEquals("CURRENT_PASSWORD_WRONG", owner.client.post("/api/v1/me/totp", mapOf("password" to "falsch-falsch-falsch")).code)
+        val enrolment = owner.client.post("/api/v1/me/totp", mapOf("password" to PASSWORD))
         assertEquals(200, enrolment.status, enrolment.toString())
         val secret = enrolment.tree.path("secret").asString()
         assertTrue(
@@ -136,6 +174,7 @@ class AuthIT : ApiIntegrationTest() {
                 .items()
                 .map { it.asString() }
         assertEquals(10, recoveryCodes.size)
+        assertTrue("eingeschaltet" in Mailbox.latest(owner.email, "Zwei-Faktor-Anmeldung bei NELA eingeschaltet"))
 
         val client = client()
         val password = client.post("/api/v1/auth/login", mapOf("email" to owner.email, "password" to PASSWORD))
@@ -164,8 +203,22 @@ class AuthIT : ApiIntegrationTest() {
             owner.client.post("/api/v1/me/totp/disable", mapOf("password" to "falsch-falsch-falsch")).code,
         )
         assertEquals(204, owner.client.post("/api/v1/me/totp/disable", mapOf("password" to PASSWORD)).status)
+        assertTrue("ausgeschaltet" in Mailbox.latest(owner.email, "Zwei-Faktor-Anmeldung bei NELA ausgeschaltet"))
         val withoutTotp = client().post("/api/v1/auth/login", mapOf("email" to owner.email, "password" to PASSWORD))
         assertEquals("AUTHENTICATED", withoutTotp.tree.path("state").asString())
+    }
+
+    @Test
+    fun `a session alone can't guess the password on the 2FA pages`() {
+        val owner = accounts.owner("totpguess")
+        repeat(5) {
+            assertEquals(
+                "CURRENT_PASSWORD_WRONG",
+                owner.client.post("/api/v1/me/totp", mapOf("password" to "falsch-$it-falsch-falsch")).code,
+            )
+        }
+        assertEquals("RATE_LIMITED", owner.client.post("/api/v1/me/totp", mapOf("password" to PASSWORD)).code, "even the right one waits")
+        assertEquals("RATE_LIMITED", owner.client.post("/api/v1/me/totp/disable", mapOf("password" to PASSWORD)).code)
     }
 
     @Test

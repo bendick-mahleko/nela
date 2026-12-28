@@ -18,12 +18,16 @@ export function TwoFactor({ enabled }: { enabled: boolean }) {
 
   function fail(e: unknown) {
     const code = problemCode(e);
-    setError(te(["INVALID_CODE", "CURRENT_PASSWORD_WRONG"].includes(code) ? code : "generic"));
+    setError(te(["INVALID_CODE", "CURRENT_PASSWORD_WRONG", "RATE_LIMITED"].includes(code) ? code : "generic"));
   }
 
-  async function start() {
+  async function start(form: FormData) {
     setError(null);
-    const { data, error } = await browserApi.POST("/me/totp");
+    setBusy(true);
+    const { data, error } = await browserApi.POST("/me/totp", {
+      body: { password: String(form.get("enablePassword")) },
+    });
+    setBusy(false);
     if (error || !data) return fail(error);
     setEnrolment(data);
   }
@@ -88,16 +92,11 @@ export function TwoFactor({ enabled }: { enabled: boolean }) {
           <SubmitButton busy={busy}>{t("disable")}</SubmitButton>
         </form>
       ) : (
-        <div className="space-y-3">
+        <form action={start} method="post" className="space-y-3">
           <p>{t("twoFactorOff")}</p>
-          <button
-            type="button"
-            onClick={start}
-            className="rounded bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-900"
-          >
-            {t("enable")}
-          </button>
-        </div>
+          <Field id="enablePassword" type="password" label={t("password")} autoComplete="current-password" required />
+          <SubmitButton busy={busy}>{t("enable")}</SubmitButton>
+        </form>
       )}
     </section>
   );

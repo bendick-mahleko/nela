@@ -137,6 +137,7 @@
     "invite": "Einladen",
     "invited": "Eingeladen, noch nicht angenommen",
     "remove": "Entfernen",
+    "withdrawInvitation": "Einladung zurückziehen",
     "roleOWNER": "Inhaber",
     "roleHELPER": "Helfer",
     "helperNote": "Sie sind als Helfer in diesem Konto. Helfer verwaltet der Kontoinhaber.",

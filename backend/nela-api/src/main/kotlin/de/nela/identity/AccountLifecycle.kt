@@ -6,6 +6,7 @@ import de.nela.platform.jobs.JobQueue
 import de.nela.platform.runtime.RuntimeInstance
 import de.nela.platform.security.AccountRole
 import de.nela.platform.storage.ObjectStorage
+import de.nela.platform.tenancy.TenantContext
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Profile
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -71,11 +72,17 @@ internal class AccountDeletionSchedule(
     }
 }
 
-/** Deletes one account's rows and files. Idempotent: an account that is gone is skipped. */
+/**
+ * Deletes one account's rows and files. Idempotent: an account that is gone only has its files removed
+ * (again). The files go only once the account row is really gone: if an earlier attempt failed and the
+ * owner has withdrawn the closure meanwhile, the account is no longer due and keeps its receipts and
+ * statements, which landlords must keep (security review, Dec 2026).
+ */
 @Component
 class DeleteAccountJob(
     private val jdbc: JdbcClient,
     private val storage: ObjectStorage,
+    private val tenant: TenantContext,
 ) : JobHandler<DeleteAccountJob.Payload> {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -103,6 +110,17 @@ class DeleteAccountJob(
                 .param("id", id)
                 .query { _, _ -> 1 }
                 .list()
+        }
+        tenant.enterAccount(id)
+        val exists =
+            jdbc
+                .sql("SELECT count(*) FROM account WHERE id = :id")
+                .param("id", id)
+                .query(Int::class.java)
+                .single() > 0
+        if (exists) {
+            log.info("Account {} is no longer due for deletion; its files are kept", id)
+            return
         }
         storage.deletePrefix("acc/$id/")
         storage.deletePrefix("upload/$id/")

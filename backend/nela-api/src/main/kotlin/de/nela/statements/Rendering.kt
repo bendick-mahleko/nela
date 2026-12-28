@@ -206,5 +206,7 @@ object LandlordCsv {
 
     private fun decimal(v: BigDecimal): String = v.setScale(2).toPlainString().replace('.', ',')
 
-    private fun cell(v: String): String = if (v.any { it == ';' || it == '"' || it == '\n' }) "\"" + v.replace("\"", "\"\"") + "\"" else v
+    private fun cell(v: String): String =
+        de.nela.platform.csv.GermanCsv
+            .cell(v)
 }

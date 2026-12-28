@@ -274,15 +274,7 @@ class ErikaIntakeService(
 
         val receiptId = UUID.randomUUID()
         val key = ObjectKeys.upload(account, receiptId)
-        val name =
-            fileName
-                .substringAfterLast(
-                    '/',
-                ).substringAfterLast('\\')
-                .filter { !it.isISOControl() }
-                .trim()
-                .take(200)
-                .ifEmpty { "rechnung" }
+        val name = FileTypes.storedName(fileName, contentType, "rechnung")
         storage.put(key, content, contentType)
         receipts.insert(receiptId, account, name, contentType, content.size.toLong(), key, link.userId)
         receipts.markReceived(receiptId)

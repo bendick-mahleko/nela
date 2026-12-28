@@ -35,3 +35,27 @@ reason) or **open** (to fix before the beta). Evidence points at code or tests i
 | 2 | XML parsing hardening relies on invoice-core's parser settings | accepted | Tested with XXE and billion-laughs payloads (`ProductionReadinessIT`); invoice-core is pinned (ADR 0003) |
 | 3 | No WAF; rate limits only for sign-in | accepted | Same as ERIKA; Caddy logs and the 5xx alert watch for abuse |
 | 4 | Penetration test by a third party | open (after beta) | Planned before the public launch (Stage 12) |
+
+## Internal review before the pen test (28 Dec 2026)
+
+A code review of sign-in and roles, account isolation, uploads and parsing, integrations and the web surface.
+No path from one account to another account's data was found. Fixed, each with a test:
+
+| # | Finding | Fix | Test |
+| --- | --- | --- | --- |
+| R1 | The internal-port guard compared the raw URI: `/api/v1/%69nternal/...` or `X-Forwarded-Prefix` reached the ERIKA endpoints on the public port without mutual TLS | Guard on the decoded servlet path; forwarded headers only from internal proxies (`forward-headers-strategy: native`) | `ErikaLinkIT` |
+| R2 | Sign-in rate limit keyed on a client-chosen `Forwarded` header (reported) | Not reproducible with Spring 7, but the native strategy trusts `X-Forwarded-For` only from the private network | `ForwardedHeadersIT` (regression guard) |
+| R3 | Uploads kept the uploader's extension (`.hta` as XML), XML checked only for a leading `<` | Stored name gets the extension of the checked type, format characters removed; XML must parse without DOCTYPE; HEIC needs a HEIF brand | `ReceiptRulesTest` |
+| R4 | OCR loaded PDFs without a memory limit (Flate bomb) | Flate streams may inflate to 128 MB in total, checked before reading; memory-capped loading; production JVM exits on OOM | `OcrTest` |
+| R5 | A deletion job retry deleted the files of an account whose closure was withdrawn | Files go only once the account row is gone | `LifecycleIT` |
+| R6 | Invitations couldn't be withdrawn and stayed valid after removal | `DELETE /account/invitations/{id}`; a new invitation, an acceptance or a removal withdraws older ones | `RolesIT` |
+| R7 | `past_due`/`unpaid` subscriptions counted as a licence | Only `active`, `trialing` and beta licences | `BillingIT` |
+| R8 | Open redirect after sign-in via `/\evil.example` | `lib/safeNext.ts`: one leading `/`, no backslash or control characters | `skeleton.spec.ts` |
+| R9 | CSV exports ran formulas (`=HYPERLINK(...)`) | `GermanCsv.cell` puts `'` before `= + - @` (numbers excepted) in every export; imports remove it again | `OcrTest` |
+| R10 | 2FA could be set up with a session alone; password guesses on the 2FA pages unlimited | Set-up needs the password; 5 wrong passwords per user in 15 min; mail on every change | `AuthIT` |
+| R11 | An unconfirmed sign-up blocked the address for good | A second sign-up points to the password reset, which confirms the address and replaces the password | `AuthIT` |
+
+Lower findings are kept for later: archives built in memory, upload size read before checking, token links in Caddy's
+access log, staging on the same site as production (CSRF), mail-webhook signature without timestamp, management port
+on the shared network, composite foreign keys, stricter policy checks in `TenancyDatabaseIT`, outbox jobs without
+account id or retention.

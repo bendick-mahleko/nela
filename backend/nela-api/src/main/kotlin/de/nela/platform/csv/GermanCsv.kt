@@ -115,7 +115,7 @@ object GermanCsv {
                 }
 
                 c == separator && !quoted -> {
-                    cells += cell.toString()
+                    cells += plain(cell.toString())
                     cell.clear()
                 }
 
@@ -125,9 +125,29 @@ object GermanCsv {
             }
             i++
         }
-        cells += cell.toString()
+        cells += plain(cell.toString())
         return cells
     }
+
+    /**
+     * A cell for a CSV a person opens in Excel: text that Excel would run as a formula (`=`, `+`, `-`, `@`,
+     * tab or CR first) gets a leading apostrophe, numbers stay numbers; then quoted as needed. Names come from
+     * landlords and from ERIKA's e-invoices, so `=HYPERLINK(...)` must stay text (security review, Dec 2026).
+     */
+    fun cell(value: String): String = quote(neutralise(value))
+
+    fun neutralise(value: String): String =
+        if (value.isNotEmpty() && value[0] in FORMULA_START && !NUMBER.matches(value)) "'$value" else value
+
+    /** Reverses [neutralise] when a template comes back: `'=x` is read as `=x`. */
+    private fun plain(cell: String): String =
+        if (cell.length > 1 && cell[0] == '\'' &&
+            cell[1] in FORMULA_START
+        ) {
+            cell.substring(1)
+        } else {
+            cell
+        }
 
     fun quote(value: String): String =
         if (value.any {
@@ -139,6 +159,8 @@ object GermanCsv {
             value
         }
 
+    private const val FORMULA_START = "=+-@\t\r"
+    private val NUMBER = Regex("^[+-]?\\d[\\d.]*(,\\d+)?$")
     private val THOUSANDS = Regex("^\\d{1,3}(\\.\\d{3})+$")
     private val GERMAN_DATE = Regex("^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2}|\\d{4})$")
     private val ISO_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")

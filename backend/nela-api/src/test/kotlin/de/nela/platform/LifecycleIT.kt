@@ -2,6 +2,9 @@ package de.nela.platform
 
 import de.nela.deadlines.DeadlineReminders
 import de.nela.identity.AccountDeletion
+import de.nela.identity.DeleteAccountJob
+import de.nela.platform.jobs.JobContext
+import de.nela.platform.storage.ObjectStorage
 import de.nela.platform.tenancy.TenantContext
 import de.nela.support.ApiIntegrationTest
 import de.nela.support.Houses
@@ -47,6 +50,12 @@ class LifecycleIT : ApiIntegrationTest() {
 
     @Autowired
     lateinit var tenant: TenantContext
+
+    @Autowired
+    lateinit var deleteJob: DeleteAccountJob
+
+    @Autowired
+    lateinit var storage: ObjectStorage
 
     private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build()
 
@@ -280,6 +289,18 @@ class LifecycleIT : ApiIntegrationTest() {
         assertEquals(listOf("Ehemalige Mieter"), anonymised.path("tenantNames").items().map { it.asString() })
         assertTrue(anonymised.path("email").isMissingNode || anonymised.path("email").isNull)
         assertTrue(anonymised.path("correspondenceAddress").isMissingNode || anonymised.path("correspondenceAddress").isNull)
+    }
+
+    @Test
+    fun `a deletion job for an account that is no longer due keeps its files`() {
+        // E.g. a retry after a failed attempt, when the owner has withdrawn the closure meanwhile.
+        val owner = accounts.owner("keepfiles")
+        val account = accountId(owner.client)
+        val key = "acc/$account/keep-test"
+        storage.put(key, "x".toByteArray(), "text/plain")
+        tx.execute { deleteJob.handle(DeleteAccountJob.Payload(account), JobContext(UUID.randomUUID(), null, 2)) }
+        assertEquals(1L, storage.size(key))
+        assertEquals(200, owner.client.get("/api/v1/account").status)
     }
 
     @Test

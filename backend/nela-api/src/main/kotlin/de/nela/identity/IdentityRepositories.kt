@@ -413,6 +413,28 @@ internal class InvitationRepository(
             .update() ==
             1
 
+    /** Withdraws an open invitation of [accountId]; false if there is none. */
+    fun withdraw(
+        accountId: UUID,
+        id: UUID,
+    ): Boolean =
+        jdbc
+            .sql("DELETE FROM invitation WHERE id = :id AND account_id = :a AND accepted_at IS NULL")
+            .param("id", id)
+            .param("a", accountId)
+            .update() == 1
+
+    /** Withdraws every open invitation of [accountId] to [email], so no older link still works. */
+    fun withdrawOpenTo(
+        accountId: UUID,
+        email: String,
+    ): Int =
+        jdbc
+            .sql("DELETE FROM invitation WHERE account_id = :a AND lower(trim(email)) = lower(trim(:e)) AND accepted_at IS NULL")
+            .param("a", accountId)
+            .param("e", email)
+            .update()
+
     fun open(accountId: UUID): List<InvitationRow> =
         jdbc
             .sql(

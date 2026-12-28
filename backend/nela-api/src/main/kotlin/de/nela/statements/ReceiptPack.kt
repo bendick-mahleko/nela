@@ -100,10 +100,11 @@ class ReceiptPackService(
     }
 
     private fun csv(text: String) =
-        if (text.any { it == ';' || it == '"' || it == '\n' }) "\"" + text.replace("\"", "\"\"") + "\"" else text
+        de.nela.platform.csv.GermanCsv
+            .cell(text)
 
     /** File names without path separators or control characters. */
-    private fun safe(name: String) = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(120)
+    private fun safe(name: String) = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}\\p{Cf}]"), "_").take(120)
 
     companion object {
         const val INDEX_HEADER = "Nr.;Kostenart;Beschreibung;Betrag (EUR);Datei"

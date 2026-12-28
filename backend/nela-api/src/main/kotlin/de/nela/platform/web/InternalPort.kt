@@ -98,7 +98,7 @@ class InternalPortGuard(
         response: HttpServletResponse,
         filterChain: FilterChain,
     ) {
-        val internalPath = request.requestURI.startsWith(INTERNAL_PREFIX)
+        val internalPath = routedPath(request).startsWith(INTERNAL_PREFIX)
         val internalPort = props.port != 0 && request.localPort == props.port
         if (internalPath != internalPort) {
             response.status = HttpServletResponse.SC_NOT_FOUND
@@ -109,5 +109,12 @@ class InternalPortGuard(
 
     companion object {
         const val INTERNAL_PREFIX = "/api/v1/internal/"
+
+        /**
+         * The path the request is routed by: decoded and normalised by Tomcat, without anything a proxy
+         * header adds. The raw request URI is not enough: `/api/v1/%69nternal/...` reaches the internal
+         * controllers too, and lower case covers any case-insensitive matching.
+         */
+        fun routedPath(request: HttpServletRequest): String = (request.servletPath + (request.pathInfo ?: "")).lowercase()
     }
 }

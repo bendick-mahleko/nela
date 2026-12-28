@@ -8,6 +8,7 @@ import de.nela.platform.mail.Outbox
 import de.nela.platform.runtime.RuntimeInstance
 import de.nela.platform.security.AccountRole
 import de.nela.platform.security.NelaPrincipal
+import de.nela.platform.security.RateLimiter
 import de.nela.platform.tenancy.TenantContext
 import de.nela.platform.web.NelaException
 import org.slf4j.LoggerFactory
@@ -119,6 +120,15 @@ data class InvitationAccepted(
     val invitationId: UUID,
 ) : AuditableEvent {
     override val action = "identity.invitation.accepted"
+    override val details get() = mapOf("invitation" to invitationId.toString())
+}
+
+data class InvitationWithdrawn(
+    override val accountId: UUID,
+    override val actorId: UUID,
+    val invitationId: UUID,
+) : AuditableEvent {
+    override val action = "identity.invitation.withdrawn"
     override val details get() = mapOf("invitation" to invitationId.toString())
 }
 
@@ -243,7 +253,17 @@ internal class AuthService(
         tx.executeWithoutResult {
             val existing = users.findByEmail(cmd.email)
             if (existing != null) {
-                outbox.send(mails.alreadyRegistered(existing))
+                // A sign-up nobody confirmed (perhaps someone else's, to block the address) points to the
+                // password reset, which proves the address and replaces that password (security review, Dec 2026).
+                outbox.send(
+                    if (existing.emailVerifiedAt ==
+                        null
+                    ) {
+                        mails.pendingRegistration(existing)
+                    } else {
+                        mails.alreadyRegistered(existing)
+                    },
+                )
                 return@executeWithoutResult
             }
             val userId = UUID.randomUUID()
@@ -394,10 +414,37 @@ internal class SecondFactorService(
     private val cipher: TotpSecretCipher,
     private val events: ApplicationEventPublisher,
     private val props: IdentityProperties,
+    private val outbox: Outbox,
+    private val mails: IdentityMails,
 ) {
-    /** Creates (or replaces) the not yet confirmed secret; returns Base32 secret and otpauth URI. */
-    fun start(principal: NelaPrincipal): Pair<String, String> {
+    /**
+     * Wrong passwords on these pages, per user: after [PASSWORD_CHECKS] within [PASSWORD_WINDOW] even the right
+     * one waits, so a stolen session can't be used to guess the password (security review, Dec 2026).
+     */
+    private val passwordFailures = RateLimiter(PASSWORD_CHECKS, PASSWORD_WINDOW)
+
+    private fun checkPassword(
+        user: UserRow,
+        password: String,
+    ) {
+        val key = user.id.toString()
+        if (passwordFailures.isLimited(key)) throw IdentityErrors.rateLimited()
+        if (hasher.matches(password, user.passwordHash)) return
+        passwordFailures.tryAcquire(key)
+        throw IdentityErrors.currentPasswordWrong()
+    }
+
+    /**
+     * Creates (or replaces) the not yet confirmed secret; returns Base32 secret and otpauth URI. Needs the
+     * current password, so whoever holds a session can't lock the real user out with their own authenticator
+     * (security review, Dec 2026).
+     */
+    fun start(
+        principal: NelaPrincipal,
+        password: String,
+    ): Pair<String, String> {
         val user = users.findById(principal.userId) ?: throw IdentityErrors.loginRequired()
+        checkPassword(user, password)
         val secret = Totp.newSecret()
         if (!users.setPendingTotpSecret(user.id, cipher.encrypt(secret))) throw IdentityErrors.wrongStep()
         return Base32.encode(secret) to Totp.otpauthUri(secret, user.email)
@@ -416,6 +463,7 @@ internal class SecondFactorService(
         val codes = List(props.recoveryCodeCount) { Tokens.newRecoveryCode() }
         users.replaceRecoveryCodes(user.id, codes.map { Tokens.sha256(Tokens.normaliseRecoveryCode(it)) })
         events.publishEvent(TotpEnabled(principal.accountId, user.id))
+        outbox.send(mails.totpEnabled(user))
         return codes
     }
 
@@ -424,10 +472,16 @@ internal class SecondFactorService(
         password: String,
     ) {
         val user = users.findById(principal.userId) ?: throw IdentityErrors.loginRequired()
-        if (!hasher.matches(password, user.passwordHash)) throw IdentityErrors.currentPasswordWrong()
+        checkPassword(user, password)
         if (!user.totpEnabled) throw IdentityErrors.wrongStep()
         users.disableTotp(user.id)
         events.publishEvent(TotpDisabled(principal.accountId, user.id))
+        outbox.send(mails.totpDisabled(user))
+    }
+
+    private companion object {
+        const val PASSWORD_CHECKS = 5
+        val PASSWORD_WINDOW: java.time.Duration = java.time.Duration.ofMinutes(15)
     }
 }
 
@@ -455,7 +509,8 @@ internal class PasswordService(
 
     fun requestReset(email: String) {
         tx.executeWithoutResult {
-            val user = users.findByEmail(email)?.takeIf { it.emailVerifiedAt != null } ?: return@executeWithoutResult
+            // Unconfirmed users too: the link in the mail proves the address (see confirmReset).
+            val user = users.findByEmail(email) ?: return@executeWithoutResult
             val token = Tokens.newToken()
             users.insertToken(Tokens.sha256(token), user.id, PASSWORD_RESET, props.resetTokenValidity)
             outbox.send(mails.passwordReset(user, token))
@@ -475,7 +530,14 @@ internal class PasswordService(
             sessions.endAll(user.id)
             outbox.send(mails.passwordChanged(user))
             tenant.enterUser(user.id)
-            accounts.membershipsOf(user.id).forEach { events.publishEvent(PasswordChanged(it.accountId, user.id, "reset")) }
+            val memberships = accounts.membershipsOf(user.id)
+            memberships.forEach { events.publishEvent(PasswordChanged(it.accountId, user.id, "reset")) }
+            if (user.emailVerifiedAt == null) {
+                // The reset link reached the mailbox, so the address is confirmed; whoever signed up with it
+                // before no longer knows the password.
+                users.markEmailVerified(user.id)
+                memberships.forEach { events.publishEvent(EmailVerified(it.accountId, user.id)) }
+            }
         }
     }
 
@@ -587,6 +649,8 @@ internal class AccountService(
         val inviter = checkNotNull(users.findById(principal.userId))
         val id = UUID.randomUUID()
         val token = Tokens.newToken()
+        // Sending again replaces the older invitation: only the newest link works (security review, Dec 2026).
+        invitations.withdrawOpenTo(principal.accountId, email)
         invitations.insert(id, principal.accountId, email, Tokens.sha256(token), principal.userId, props.invitationValidity, role)
         outbox.send(mails.invitation(email.trim(), inviter, account(principal).name, token))
         events.publishEvent(HelperInvited(principal.accountId, principal.userId, id))
@@ -594,6 +658,17 @@ internal class AccountService(
     }
 
     fun openInvitations(principal: NelaPrincipal): List<InvitationRow> = invitations.open(principal.accountId)
+
+    fun withdrawInvitation(
+        principal: NelaPrincipal,
+        id: UUID,
+    ) {
+        if (!invitations.withdraw(principal.accountId, id)) {
+            throw de.nela.platform.web
+                .notFound("INVITATION")
+        }
+        events.publishEvent(InvitationWithdrawn(principal.accountId, principal.userId, id))
+    }
 
     fun preview(token: String): InvitationRow? = invitations.byToken(Tokens.sha256(token))
 
@@ -609,6 +684,7 @@ internal class AccountService(
         if (accounts.membersOf(invitation.accountId).any { it.userId == user.id }) throw IdentityErrors.alreadyMember()
         if (!invitations.accept(invitation.id)) throw IdentityErrors.invitationInvalid()
         accounts.addMember(invitation.accountId, user.id, invitation.role)
+        invitations.withdrawOpenTo(invitation.accountId, user.email)
         accounts.recordTerms(invitation.accountId, user.id, props.termsVersion)
         events.publishEvent(InvitationAccepted(invitation.accountId, user.id, invitation.id))
         return NelaPrincipal(user.id, invitation.accountId, invitation.role)
@@ -623,6 +699,8 @@ internal class AccountService(
                 .notFound("MEMBER")
         if (member.role == AccountRole.OWNER) throw IdentityErrors.cannotRemoveOwner()
         accounts.removeMember(principal.accountId, userId)
+        // An older invitation to the same address must not let them back in.
+        invitations.withdrawOpenTo(principal.accountId, member.email)
         sessions.endAll(userId)
         events.publishEvent(MemberRemoved(principal.accountId, principal.userId, userId))
     }

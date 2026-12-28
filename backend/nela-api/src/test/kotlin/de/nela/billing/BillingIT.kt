@@ -14,6 +14,7 @@ import java.net.URLDecoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -215,6 +216,36 @@ class BillingIT : ApiIntegrationTest() {
                 .asString(),
         )
         assertEquals(customer, requests.single { it.first == "/v1/billing_portal/sessions" }.second["customer"])
+    }
+
+    @Test
+    fun `a subscription whose payment failed doesn't count as a licence`() {
+        val client = accounts.owner("pastdue").client
+        requests.clear()
+        client.create("/api/v1/billing/checkout", emptyMap<String, Any>()).ok()
+        val customer = requests.single { it.first == "/v1/checkout/sessions" }.second.getValue("customer")
+        val nextYear = Instant.now().plus(Duration.ofDays(365))
+        val start = Instant.now().minusSeconds(60)
+        assertEquals(
+            204,
+            webhook(event("customer.subscription.updated", customer, accountId(client), "active", nextYear, start)).statusCode(),
+        )
+        client.waitForLicence(true)
+        listOf("past_due", "unpaid", "incomplete_expired").forEachIndexed { i, status ->
+            val later = start.plusSeconds(i + 1L)
+            assertEquals(
+                204,
+                webhook(event("customer.subscription.updated", customer, accountId(client), status, nextYear, later)).statusCode(),
+            )
+            client.waitForLicence(false)
+            assertEquals(
+                204,
+                webhook(
+                    event("customer.subscription.updated", customer, accountId(client), "active", nextYear, later.plusMillis(500)),
+                ).statusCode(),
+            )
+            client.waitForLicence(true)
+        }
     }
 
     @Test
