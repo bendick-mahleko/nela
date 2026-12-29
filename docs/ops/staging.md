@@ -26,10 +26,16 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
    `infra/staging/.env.example` with new database passwords and TOTP key and lists the values still to fill in
    (bucket key, SMTP). Copy the file to `/opt/nela/.env` (mode 0600) and keep an encrypted copy outside the
    repository; step 3 uses its two database passwords.
+   **Mail (Brevo).** NELA sends through Brevo's SMTP relay (Sendinblue SAS, Paris; chosen Dec 2026). In Brevo:
+   accept the data-processing agreement (part of Brevo's terms), add `nela-app.de` as a sending domain and enter the
+   SPF, DKIM and DMARC records it shows at the registrar (DMARC `v=DMARC1; p=none; rua=mailto:<address>` first),
+   then create an SMTP key `nela-staging` under "SMTP & API". `NELA_SMTP_HOST=smtp-relay.brevo.com`, port 587
+   (STARTTLS; 2525 if 587 is blocked), `NELA_SMTP_USER` = the SMTP login shown there, `NELA_SMTP_PASSWORD` = the key.
+   Production gets its own key (`nela-production`), so either can be revoked alone.
    Since Stage 7, `NELA_MAIL_WEBHOOK_SECRET` (`openssl rand -hex 32`) enables delivery reports: the mail provider
    posts to `/api/v1/webhooks/mail` with `X-Nela-Signature: t=<unix time>,sha256=<HMAC of "time.body">` (ADR 0010;
-   more than 5 minutes off is refused). Leave it empty
-   until the provider is set up; statements are then shown as "sent", not "delivered".
+   more than 5 minutes off is refused). Brevo's webhooks don't sign in this format, so delivery reports need a small
+   adapter first; until then leave it empty and statements are shown as "sent", not "delivered".
    Since Stage 8: payments are off until `NELA_BILLING_ENABLED=true` and the Stripe settings in
    `docs/ops/billing.md` are set. The bucket needs a lifecycle rule expiring **non-current versions** after 30
    days; deleting a closed account (AC-03) also removes the older versions of its files right away.

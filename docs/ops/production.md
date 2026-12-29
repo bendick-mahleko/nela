@@ -14,7 +14,8 @@ server (private network only); the `nela` bucket with its own keys; the Caddy ro
 3. **Bucket.** `nela` at the object storage in Falkenstein, versioning on, own access key; CORS `PUT` from
    `https://nela-app.de`; lifecycle rules: `upload/` after 1 day (old versions too), other non-current versions after 30 days. A second
    bucket `nela-replica` in Helsinki for the nightly copy.
-4. **Secrets.** `/opt/nela/.env` from `infra/production/.env.example`; internal TLS files in
+4. **Secrets.** `/opt/nela/.env` from `infra/production/.env.example` (mail: Brevo with its own SMTP key
+   `nela-production`, see `docs/ops/staging.md` step 5); internal TLS files in
    `/opt/nela/internal-tls` (only when the ERIKA link goes live, ADR 0012); `/opt/nela/backup/backup.env` from
    `infra/backup/backup.env.example` and an age key pair for the dumps (private key offline).
 5. **Changes in ERIKA's production files** (made by ERIKA's operator, not from this repository):

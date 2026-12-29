@@ -373,7 +373,7 @@
       {
         "title": "4. Empfänger",
         "paragraphs": [
-          "Wir setzen sorgfältig ausgewählte Auftragsverarbeiter ein: Hetzner Online GmbH (Rechenzentren in Nürnberg, Falkenstein und Helsinki für Server, Datenbank, Speicher und Sicherungen), [E-Mail-Dienstleister mit Sitz in der EU] für den Versand von E-Mails und Stripe Payments Europe Ltd. für die Zahlung der Lizenz.",
+          "Wir setzen sorgfältig ausgewählte Auftragsverarbeiter ein: Hetzner Online GmbH (Rechenzentren in Nürnberg, Falkenstein und Helsinki für Server, Datenbank, Speicher und Sicherungen), Sendinblue SAS (Brevo), Paris, für den Versand von E-Mails und Stripe Payments Europe Ltd. für die Zahlung der Lizenz.",
           "Bei einem neuen Passwort prüfen wir, ob es in bekannten Datenlecks vorkommt. Dafür senden wir nur die ersten fünf Zeichen eines Prüfwerts (SHA-1) an den Dienst „Pwned Passwords“; Ihr Passwort selbst verlässt NELA nie."
         ]
       },
