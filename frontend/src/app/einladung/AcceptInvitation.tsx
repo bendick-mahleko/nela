@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorAlert } from "@/components/forms";
-import { browserApi, problemCode } from "@/lib/api/browser";
+import { browserApi, problemCode, type Session } from "@/lib/api/browser";
 
-export function AcceptInvitation({ token }: { token: string }) {
+export function AcceptInvitation({ token, role }: { token: string; role: NonNullable<Session["role"]> }) {
   const t = useTranslations("Invitation");
   const te = useTranslations("Errors");
   const router = useRouter();
@@ -23,7 +23,7 @@ export function AcceptInvitation({ token }: { token: string }) {
         te(["INVITATION_OTHER_ACCOUNT", "INVITATION_INVALID", "ALREADY_MEMBER"].includes(code) ? code : "generic"),
       );
     }
-    router.push("/abrechnung");
+    router.push(role === "TAX_ADVISOR" ? "/unterlagen" : "/abrechnung");
     router.refresh();
   }
 

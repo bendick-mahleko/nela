@@ -28,7 +28,10 @@ commercial leases and a read-only tax-advisor role. Several of these depend on d
 - **Tax advisor:** role `TAX_ADVISOR`, invited by the owner like a helper. It may only GET an allowlist
   (`SecurityConfiguration.TAX_ADVISOR_READS`: properties, units, periods, costs with receipts, statements with
   their documents and receipt packs) and use 2FA and support. No tenancy details, meters, billing, members, exports
-  or ERIKA link, and no writes. The web app sends the advisor to `/unterlagen` (statements' landlord documents and
+  or ERIKA link, and no writes. One exception (security review, Dec 2026): the advisor may accept another
+  landlord's invitation (`POST /invitations/{token}/accept`) and switch between its accounts
+  (`PUT /me/current-account`); both only change the advisor's own membership or session, never an account's data.
+  The invitation page tells the advisor what the role can see. The web app sends the advisor to `/unterlagen` (statements' landlord documents and
   the cost list per period) instead of the wizard. Statement PDFs name tenants; the advisor is bound by
   professional secrecy and is the landlord's choice, so this is stated in the privacy notice update, not blocked.
 - **OCR (CE-08):** runs in the worker on NELA's own server (Tesseract with German, installed in the back-end image;

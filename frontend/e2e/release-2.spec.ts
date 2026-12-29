@@ -129,6 +129,8 @@ test.describe("Stage 14: Release 2 (full stack)", () => {
     }
     expect(secondToken).not.toBe(firstToken);
     await advisor.goto(`/einladung?token=${secondToken}`);
+    await expect(advisor.getByText("Sie wurden als Steuerberater zu „Haus switch-zwei“ eingeladen.")).toBeVisible();
+    await expectAccessible(advisor);
     await advisor.getByRole("button", { name: "Einladung annehmen" }).click();
     await expect(advisor).toHaveURL(/\/unterlagen$/);
 

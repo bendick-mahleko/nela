@@ -2672,12 +2672,14 @@ components:
       enum: [VALID, EXPIRED, USED]
     InvitationPreview:
       type: object
-      required: [accountName, email, state]
+      required: [accountName, email, role, state]
       properties:
         accountName:
           type: string
         email:
           type: string
+        role:
+          $ref: "#/components/schemas/Role"
         state:
           $ref: "#/components/schemas/InvitationState"
 

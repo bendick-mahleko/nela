@@ -113,6 +113,7 @@
   "Invitation": {
     "title": "Einladung",
     "intro": "Sie wurden eingeladen, bei „{account}“ mitzuhelfen. Als Helfer erfassen Sie Daten und Kosten; Abrechnung und Zahlung bleiben beim Kontoinhaber.",
+    "introAdvisor": "Sie wurden als Steuerberater zu „{account}“ eingeladen. Sie sehen die abgeschlossenen Abrechnungen und die Kostenlisten mit Belegen und können nichts ändern.",
     "invalid": "Diese Einladung ist abgelaufen oder wurde schon angenommen.",
     "accept": "Einladung annehmen",
     "signupBelow": "Legen Sie dazu ein Konto mit der eingeladenen Adresse an:",

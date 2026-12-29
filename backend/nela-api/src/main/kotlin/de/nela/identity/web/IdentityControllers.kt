@@ -400,7 +400,14 @@ internal class AccountController(
                 !invitation.usable(Instant.now()) -> InvitationState.EXPIRED
                 else -> InvitationState.VALID
             }
-        return ResponseEntity.ok(InvitationPreview(invitation.accountName, invitation.email, state))
+        return ResponseEntity.ok(
+            InvitationPreview(
+                accountName = invitation.accountName,
+                email = invitation.email,
+                role = invitation.role.api(),
+                state = state,
+            ),
+        )
     }
 
     override fun acceptInvitation(token: String): ResponseEntity<Session> {

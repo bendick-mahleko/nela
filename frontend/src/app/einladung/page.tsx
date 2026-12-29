@@ -5,7 +5,7 @@ import { api, fetchSession } from "@/lib/api/client";
 import { SignupForm } from "../registrieren/SignupForm";
 import { AcceptInvitation } from "./AcceptInvitation";
 
-/** A helper's invitation link (AC-03): sign up with the invited address, or accept while signed in. */
+/** An invitation link for a helper or tax advisor (AC-03): sign up with the invited address, or accept while signed in. */
 export default async function InvitationPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const t = await getTranslations("Invitation");
   const token = (await searchParams).token ?? "";
@@ -24,9 +24,9 @@ export default async function InvitationPage({ searchParams }: { searchParams: P
   return (
     <AuthCard title={t("title")}>
       <div className="space-y-4">
-        <p>{t("intro", { account: preview.accountName })}</p>
+        <p>{t(preview.role === "TAX_ADVISOR" ? "introAdvisor" : "intro", { account: preview.accountName })}</p>
         {session.state === "AUTHENTICATED" ? (
-          <AcceptInvitation token={token} />
+          <AcceptInvitation token={token} role={preview.role} />
         ) : (
           <>
             <p>{t("signupBelow")}</p>

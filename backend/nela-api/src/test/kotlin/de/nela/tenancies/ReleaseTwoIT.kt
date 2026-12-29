@@ -218,6 +218,14 @@ class ReleaseTwoIT : ApiIntegrationTest() {
             Thread.sleep(200)
             token2 = Mailbox.token(email, "lädt Sie")
         }
+        assertEquals(
+            "TAX_ADVISOR",
+            advisor
+                .get("/api/v1/invitations/$token2")
+                .ok()
+                .path("role")
+                .asString(),
+        )
         val joined = advisor.post("/api/v1/invitations/$token2/accept").ok()
         assertEquals("Haus kanzlei2", joined.path("account").path("name").asString())
         assertEquals(listOf("Haus kanzlei1", "Haus kanzlei2"), joined.path("accounts").items().map { it.path("name").asString() })
