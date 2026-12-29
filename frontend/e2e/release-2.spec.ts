@@ -84,35 +84,13 @@ test.describe("Stage 14: Release 2 (full stack)", () => {
 
   test("the tax advisor is invited and only reads the Unterlagen page, also at 375 px", async ({ page, browser }) => {
     await signedIn(page, "steuer-owner");
-    await page.goto("/konto");
     const advisorEmail = uniqueEmail("berater");
-    await page.getByLabel("E-Mail-Adresse der eingeladenen Person").fill(advisorEmail);
-    await page.getByLabel("Rolle").selectOption("TAX_ADVISOR");
-    await page.getByRole("button", { name: "Einladen" }).click();
-    await expect(page.getByTestId("members")).toContainText("Steuerberater (nur lesen)");
+    await invite(page, advisorEmail);
 
     const context = await browser.newContext({ viewport: { width: 375, height: 800 } });
     const advisor = await context.newPage();
     await simulateClient(advisor);
-    const policy = await (await advisor.request.get("/api/v1/auth/signup-policy")).json();
-    await advisor.request.get("/api/v1/auth/session");
-    const xsrf = (await context.cookies()).find((c) => c.name === "XSRF-TOKEN")?.value ?? "";
-    const signup = await advisor.request.post("/api/v1/auth/signup", {
-      headers: { "X-XSRF-TOKEN": decodeURIComponent(xsrf) },
-      data: {
-        email: advisorEmail,
-        password: PASSWORD,
-        displayName: "Stefan Berater",
-        termsAccepted: true,
-        termsVersion: policy.termsVersion,
-        invitationToken: await tokenFromMail(advisor.request, advisorEmail, "lädt Sie"),
-      },
-    });
-    expect(signup.status()).toBe(202);
-    await advisor.goto("/anmelden");
-    await advisor.getByLabel("E-Mail-Adresse").fill(advisorEmail);
-    await advisor.getByLabel("Passwort").fill(PASSWORD);
-    await advisor.getByRole("button", { name: "Anmelden" }).click();
+    await signUpInvited(advisor, advisorEmail, await tokenFromMail(advisor.request, advisorEmail, "lädt Sie"));
 
     await expect(advisor).toHaveURL(/\/unterlagen$/);
     await expect(advisor.getByRole("heading", { level: 1 })).toContainText("Unterlagen");
@@ -124,4 +102,81 @@ test.describe("Stage 14: Release 2 (full stack)", () => {
     await expectAccessible(advisor);
     await context.close();
   });
+
+  test("a tax advisor accepts a second landlord's invitation and switches between the accounts at 375 px", async ({
+    page,
+    browser,
+  }) => {
+    const advisorEmail = uniqueEmail("berater-zwei");
+    await signedIn(page, "switch-eins");
+    await invite(page, advisorEmail);
+
+    const context = await browser.newContext({ viewport: { width: 375, height: 800 } });
+    const advisor = await context.newPage();
+    await simulateClient(advisor);
+    const firstToken = await tokenFromMail(advisor.request, advisorEmail, "lädt Sie");
+    await signUpInvited(advisor, advisorEmail, firstToken);
+    await expect(advisor).toHaveURL(/\/unterlagen$/);
+
+    // The second landlord invites the same address; the advisor accepts while signed in.
+    const second = await (await browser.newContext()).newPage();
+    await signedIn(second, "switch-zwei");
+    await invite(second, advisorEmail);
+    let secondToken = firstToken;
+    for (let i = 0; i < 60 && secondToken === firstToken; i++) {
+      await advisor.waitForTimeout(500);
+      secondToken = await tokenFromMail(advisor.request, advisorEmail, "lädt Sie");
+    }
+    expect(secondToken).not.toBe(firstToken);
+    await advisor.goto(`/einladung?token=${secondToken}`);
+    await advisor.getByRole("button", { name: "Einladung annehmen" }).click();
+    await expect(advisor).toHaveURL(/\/unterlagen$/);
+
+    await advisor.goto("/konto");
+    const accounts = advisor.getByTestId("accounts").getByRole("listitem");
+    await expect(accounts).toHaveCount(2);
+    await expect(accounts.filter({ hasText: "Haus switch-zwei" })).toContainText("Aktuelles Konto");
+    const overflow = await advisor.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+    await expectAccessible(advisor);
+
+    await advisor.getByRole("button", { name: "Zum Konto Haus switch-eins wechseln" }).click();
+    await expect(advisor).toHaveURL(/\/unterlagen$/);
+    await advisor.goto("/konto");
+    await expect(accounts.filter({ hasText: "Haus switch-eins" })).toContainText("Aktuelles Konto");
+    await expect(advisor.getByRole("button", { name: "Zum Konto Haus switch-zwei wechseln" })).toBeVisible();
+    await second.context().close();
+    await context.close();
+  });
 });
+
+async function invite(owner: Page, email: string) {
+  await owner.goto("/konto");
+  await owner.getByLabel("E-Mail-Adresse der eingeladenen Person").fill(email);
+  await owner.getByLabel("Rolle").selectOption("TAX_ADVISOR");
+  await owner.getByRole("button", { name: "Einladen" }).click();
+  await expect(owner.getByTestId("members")).toContainText("Steuerberater (nur lesen)");
+}
+
+/** Signs up with the invited address through the API, then signs in through the form. */
+async function signUpInvited(advisor: Page, email: string, invitationToken: string) {
+  const policy = await (await advisor.request.get("/api/v1/auth/signup-policy")).json();
+  await advisor.request.get("/api/v1/auth/session");
+  const xsrf = (await advisor.context().cookies()).find((c) => c.name === "XSRF-TOKEN")?.value ?? "";
+  const signup = await advisor.request.post("/api/v1/auth/signup", {
+    headers: { "X-XSRF-TOKEN": decodeURIComponent(xsrf) },
+    data: {
+      email,
+      password: PASSWORD,
+      displayName: "Stefan Berater",
+      termsAccepted: true,
+      termsVersion: policy.termsVersion,
+      invitationToken,
+    },
+  });
+  expect(signup.status()).toBe(202);
+  await advisor.goto("/anmelden");
+  await advisor.getByLabel("E-Mail-Adresse").fill(email);
+  await advisor.getByLabel("Passwort").fill(PASSWORD);
+  await advisor.getByRole("button", { name: "Anmelden" }).click();
+}

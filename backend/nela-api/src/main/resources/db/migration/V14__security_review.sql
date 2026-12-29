@@ -4,6 +4,21 @@
 --    them would be a contract step); the composite ones below add the account. RLS WITH CHECK only checks a
 --    row's own account_id and foreign-key checks ignore RLS, so without these a service that skipped its
 --    RLS lookup could attach a row to another account's property, period or statement.
+--    PostgreSQL checks the existing rows of a new foreign key as the table owner, and FORCE ROW LEVEL SECURITY
+--    still hides rows from the owner during that check: a forced child table looked empty (nothing checked)
+--    and a forced parent hid its rows from an unforced child (delivery_event failed on real data). So FORCE
+--    is lifted for this migration's transaction only and restored right after the keys.
+SELECT set_config('nela.v14_forced', coalesce(string_agg(c.oid::text, ','), ''), true)
+FROM pg_class c
+WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind = 'r' AND c.relforcerowsecurity;
+DO $$
+DECLARE t oid;
+BEGIN
+    FOR t IN SELECT unnest(string_to_array(current_setting('nela.v14_forced'), ','))::oid LOOP
+        EXECUTE format('ALTER TABLE %s NO FORCE ROW LEVEL SECURITY', t::regclass);
+    END LOOP;
+END $$;
+
 ALTER TABLE property ADD CONSTRAINT property_account_id_key UNIQUE (account_id, id);
 ALTER TABLE unit ADD CONSTRAINT unit_account_id_key UNIQUE (account_id, id);
 ALTER TABLE tenancy ADD CONSTRAINT tenancy_account_id_key UNIQUE (account_id, id);
@@ -66,6 +81,14 @@ ALTER TABLE meter ADD CONSTRAINT meter_unit_id_same_account
     FOREIGN KEY (account_id, unit_id) REFERENCES unit (account_id, id) ON DELETE CASCADE;
 ALTER TABLE meter_reading ADD CONSTRAINT meter_reading_meter_id_same_account
     FOREIGN KEY (account_id, meter_id) REFERENCES meter (account_id, id) ON DELETE CASCADE;
+
+DO $$
+DECLARE t oid;
+BEGIN
+    FOR t IN SELECT unnest(string_to_array(current_setting('nela.v14_forced'), ','))::oid LOOP
+        EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY', t::regclass);
+    END LOOP;
+END $$;
 
 -- 2. delete_account removes a user only when no other account has them. The membership check ran under the
 --    deleted account's scope and so never saw other memberships; only the foreign key on account_user kept

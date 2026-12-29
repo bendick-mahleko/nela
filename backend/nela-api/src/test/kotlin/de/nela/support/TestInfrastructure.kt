@@ -83,6 +83,27 @@ object TestInfrastructure {
     fun jdbcUrl(database: String = "nela"): String =
         "jdbc:postgresql://$host:$pgPort/$database" + if (database == "nela") "?currentSchema=nela" else ""
 
+    /**
+     * A new, empty database set up like `nela` by `01-roles.sql` (schema `nela` owned by nela_owner, btree_gist),
+     * for tests that run the migrations themselves. Returns its JDBC URL; [superuser] connects to it.
+     */
+    fun freshDatabase(name: String): String {
+        superuser("postgres").use { it.createStatement().execute("CREATE DATABASE $name") }
+        superuser(name).use {
+            it.createStatement().execute(
+                """
+                CREATE SCHEMA nela AUTHORIZATION nela_owner;
+                GRANT USAGE ON SCHEMA nela TO nela_app;
+                CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA nela;
+                """.trimIndent(),
+            )
+        }
+        return jdbcUrl(name) + "?currentSchema=nela"
+    }
+
+    fun superuser(database: String): java.sql.Connection =
+        java.sql.DriverManager.getConnection(jdbcUrl(database), postgres.username, postgres.password)
+
     val s3Endpoint: String
         get() = "http://${s3.host}:${s3.getMappedPort(S3_PORT)}"
 
