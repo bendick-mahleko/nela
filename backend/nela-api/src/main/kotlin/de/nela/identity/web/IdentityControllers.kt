@@ -7,6 +7,7 @@ import de.nela.contract.api.AccountApi
 import de.nela.contract.api.AuthApi
 import de.nela.contract.api.MeApi
 import de.nela.contract.model.Account
+import de.nela.contract.model.AccountChoice
 import de.nela.contract.model.AccountExport
 import de.nela.contract.model.AccountUpdate
 import de.nela.contract.model.ClosureRequest
@@ -26,6 +27,7 @@ import de.nela.contract.model.Role
 import de.nela.contract.model.SecondFactorRequest
 import de.nela.contract.model.Session
 import de.nela.contract.model.SessionAccount
+import de.nela.contract.model.SessionMembership
 import de.nela.contract.model.SessionState
 import de.nela.contract.model.SessionUser
 import de.nela.contract.model.SignupPolicy
@@ -224,11 +226,24 @@ internal class SessionView(
                     tenant.enterAccount(principal.accountId)
                     accounts.find(principal.accountId)?.name
                 } ?: return Session(state = SessionState.ANONYMOUS)
+            // The request's own transaction, so a membership added in this request (accepting an invitation)
+            // is listed; the user scope is ended again at once so it never widens later reads.
+            val memberships =
+                tx
+                    .execute {
+                        tenant.enterUser(principal.userId)
+                        try {
+                            accounts.accountsOf(principal.userId)
+                        } finally {
+                            tenant.leaveUser()
+                        }
+                    }.orEmpty()
             return Session(
                 state = SessionState.AUTHENTICATED,
                 user = SessionUser(user.id, user.email, user.displayName, user.totpEnabled),
                 account = SessionAccount(principal.accountId, accountName),
                 role = principal.role.api(),
+                accounts = memberships.map { SessionMembership(it.id, it.name, it.role.api()) },
             )
         }
         return if (sessions.pending() !=
@@ -245,7 +260,16 @@ internal class SessionView(
 @Profile(RuntimeInstance.PROFILE_API)
 internal class MeController(
     private val secondFactor: SecondFactorService,
+    private val auth: AuthService,
+    private val sessions: SessionManager,
+    private val sessionView: SessionView,
 ) : MeApi {
+    override fun switchAccount(accountChoice: AccountChoice): ResponseEntity<Session> {
+        val principal = auth.switchAccount(NelaPrincipal.current(), accountChoice.accountId)
+        sessions.signIn(principal)
+        return ResponseEntity.ok(sessionView.current())
+    }
+
     override fun startTotpEnrolment(passwordConfirmation: PasswordConfirmation): ResponseEntity<TotpEnrolment> {
         val (secret, uri) = secondFactor.start(NelaPrincipal.current(), passwordConfirmation.password)
         return ResponseEntity.ok(TotpEnrolment(secret, uri))

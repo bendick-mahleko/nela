@@ -11,6 +11,7 @@ import de.nela.platform.security.NelaPrincipal
 import de.nela.platform.security.RateLimiter
 import de.nela.platform.tenancy.TenantContext
 import de.nela.platform.web.NelaException
+import de.nela.platform.web.notFound
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.annotation.Profile
@@ -55,6 +56,14 @@ data class LoginSucceeded(
 ) : AuditableEvent {
     override val action = "identity.login.succeeded"
     override val details get() = mapOf("method" to method)
+}
+
+/** A signed-in user continued in another of their accounts (audited in the account they entered). */
+data class AccountEntered(
+    override val accountId: UUID,
+    override val actorId: UUID,
+) : AuditableEvent {
+    override val action = "identity.account.entered"
 }
 
 data class LoginFailed(
@@ -369,6 +378,22 @@ internal class AuthService(
             tenant.enterAccount(accountId)
             events.publishEvent(LoginSucceeded(accountId, userId, method))
         }
+    }
+
+    /**
+     * The signed-in user continues in another account they belong to (a tax advisor for several landlords).
+     * Not a member: NOT_FOUND, as for any account id that isn't the caller's.
+     */
+    fun switchAccount(
+        principal: NelaPrincipal,
+        accountId: UUID,
+    ): NelaPrincipal {
+        val membership = membershipsOf(principal.userId).firstOrNull { it.accountId == accountId } ?: throw notFound("ACCOUNT")
+        tx.executeWithoutResult {
+            tenant.enterAccount(accountId)
+            events.publishEvent(AccountEntered(accountId, principal.userId))
+        }
+        return NelaPrincipal(principal.userId, accountId, membership.role)
     }
 
     fun logout(principal: NelaPrincipal) {

@@ -259,6 +259,29 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /me/current-account:
+    put:
+      tags: [me]
+      operationId: switchAccount
+      summary: Continue in another account the signed-in user belongs to
+      description: >-
+        For users with more than one membership, e.g. a tax advisor working for several landlords. The session
+        gets a new ID and the role of the chosen membership; an account the user doesn't belong to is NOT_FOUND.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountChoice"
+      responses:
+        "200":
+          description: The session now works in the chosen account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Problem"
   /me/totp:
     post:
       tags: [me]
@@ -478,6 +501,7 @@ paths:
       tags: [account]
       operationId: acceptInvitation
       summary: Join the inviting account with the signed-in user (same email address)
+      description: Open to every signed-in role, including TAX_ADVISOR (a tax advisor joining a second landlord).
       parameters:
         - $ref: "#/components/parameters/InvitationToken"
       responses:
@@ -2383,6 +2407,29 @@ components:
           $ref: "#/components/schemas/SessionAccount"
         role:
           $ref: "#/components/schemas/Role"
+        accounts:
+          type: array
+          description: Every account the user belongs to, for switching (PUT /me/current-account); sorted by name.
+          items:
+            $ref: "#/components/schemas/SessionMembership"
+    SessionMembership:
+      type: object
+      required: [id, name, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+    AccountChoice:
+      type: object
+      required: [accountId]
+      properties:
+        accountId:
+          type: string
+          format: uuid
     SignupPolicy:
       type: object
       required: [termsVersion]

@@ -26,9 +26,12 @@ class TenantContext(
     /** Lets the user see their own memberships before an account is chosen (sign-in only). */
     fun enterUser(userId: UUID) = set(USER, userId)
 
+    /** Ends the user scope again inside the same transaction (NELA only: the session's account list). */
+    fun leaveUser() = set(USER, "")
+
     private fun set(
         name: String,
-        value: UUID,
+        value: Any,
     ) {
         check(TransactionSynchronizationManager.isActualTransactionActive()) {
             "Tenant scope ($name) needs an active transaction"

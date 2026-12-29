@@ -231,6 +231,12 @@ internal data class AccountRow(
     val deletionDueAt: Instant? = null,
 )
 
+internal data class UserAccount(
+    val id: UUID,
+    val name: String,
+    val role: AccountRole,
+)
+
 internal data class MembershipRow(
     val accountId: UUID,
     val userId: UUID,
@@ -325,6 +331,17 @@ internal class AccountRepository(
 
     /** Members of an account, oldest first (needs `app.account_id`). */
     fun membersOf(accountId: UUID): List<MembershipRow> = members("au.account_id = :v", accountId)
+
+    /** The accounts a user belongs to, with name and role, sorted by name (needs the user scope). */
+    fun accountsOf(userId: UUID): List<UserAccount> =
+        jdbc
+            .sql(
+                "SELECT a.id, a.name, au.role FROM account_user au JOIN account a ON a.id = au.account_id " +
+                    "WHERE au.user_id = :u ORDER BY lower(a.name), a.id",
+            ).param("u", userId)
+            .query { rs, _ ->
+                UserAccount(rs.getObject("id", UUID::class.java), rs.getString("name"), AccountRole.valueOf(rs.getString("role")))
+            }.list()
 
     private fun members(
         where: String,

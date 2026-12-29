@@ -8,6 +8,7 @@ import de.nela.support.Mailbox
 import de.nela.support.TestClient
 import de.nela.support.items
 import org.junit.jupiter.api.Test
+import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -187,5 +188,74 @@ class ReleaseTwoIT : ApiIntegrationTest() {
         assertEquals(403, advisor.create("/api/v1/periods/${house.period}/reopen", emptyMap<String, Any>()).status)
         assertEquals(403, advisor.create("/api/v1/properties/${house.property}/import", mapOf<String, Any>()).status)
         assertEquals(201, advisor.create("/api/v1/support", mapOf("topic" to "QUESTION", "message" to "Wo finde ich die Anlage V?")).status)
+    }
+
+    @Test
+    fun `a tax advisor joins a second landlord while signed in and switches between the accounts`() {
+        val first = accounts.owner("kanzlei1")
+        Houses.create(first.client)
+        val second = accounts.owner("kanzlei2")
+        val email = accounts.email("berater2")
+
+        first.client.create("/api/v1/account/invitations", mapOf("email" to email, "role" to "TAX_ADVISOR")).ok()
+        val advisor = TestClient(baseUrl)
+        val token = Mailbox.token(email, "lädt Sie")
+        assertEquals(202, advisor.post("/api/v1/auth/signup", Accounts.signup(email, invitationToken = token)).status)
+        assertEquals(
+            "TAX_ADVISOR",
+            advisor
+                .post("/api/v1/auth/login", mapOf("email" to email, "password" to Accounts.PASSWORD))
+                .ok()
+                .path("role")
+                .asString(),
+        )
+
+        // The second landlord's invitation: accepted while signed in as TAX_ADVISOR (was 403).
+        second.client.create("/api/v1/account/invitations", mapOf("email" to email, "role" to "TAX_ADVISOR")).ok()
+        var token2 = token
+        val deadline = System.currentTimeMillis() + 20_000
+        while (token2 == token && System.currentTimeMillis() < deadline) {
+            Thread.sleep(200)
+            token2 = Mailbox.token(email, "lädt Sie")
+        }
+        val joined = advisor.post("/api/v1/invitations/$token2/accept").ok()
+        assertEquals("Haus kanzlei2", joined.path("account").path("name").asString())
+        assertEquals(listOf("Haus kanzlei1", "Haus kanzlei2"), joined.path("accounts").items().map { it.path("name").asString() })
+        assertEquals(0, advisor.get("/api/v1/properties").ok().size())
+
+        // Switching back: the first landlord's data, still read-only.
+        val firstId =
+            joined
+                .path("accounts")
+                .items()
+                .first { it.path("name").asString() == "Haus kanzlei1" }
+                .path("id")
+                .asString()
+        val switched = advisor.send("PUT", "/api/v1/me/current-account", mapOf("accountId" to firstId)).ok()
+        assertEquals("Haus kanzlei1", switched.path("account").path("name").asString())
+        assertEquals("TAX_ADVISOR", switched.path("role").asString())
+        assertEquals(1, advisor.get("/api/v1/properties").ok().size())
+        assertEquals(403, advisor.get("/api/v1/account/members").status)
+
+        // An account the user doesn't belong to looks like any unknown id.
+        assertEquals(404, advisor.send("PUT", "/api/v1/me/current-account", mapOf("accountId" to UUID.randomUUID().toString())).status)
+        val otherOwner = accounts.owner("fremd")
+        val otherId =
+            otherOwner.client
+                .get("/api/v1/auth/session")
+                .tree
+                .path("account")
+                .path("id")
+                .asString()
+        assertEquals(404, advisor.send("PUT", "/api/v1/me/current-account", mapOf("accountId" to otherId)).status)
+        assertEquals(
+            "Haus kanzlei1",
+            advisor
+                .get("/api/v1/auth/session")
+                .tree
+                .path("account")
+                .path("name")
+                .asString(),
+        )
     }
 }

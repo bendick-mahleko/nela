@@ -126,6 +126,10 @@ class SecurityConfiguration {
                     .access(readers)
                     .requestMatchers("/api/v1/me/**")
                     .access(readers)
+                    // Joining another account by invitation is the user's own step, not a change to the current
+                    // account: a tax advisor accepts a second landlord's invitation too (security review 2026-12).
+                    .requestMatchers(HttpMethod.POST, "/api/v1/invitations/*/accept")
+                    .access(readers)
                     .requestMatchers(HttpMethod.POST, "/api/v1/support")
                     .access(readers)
                     .requestMatchers("/api/v1/**")
