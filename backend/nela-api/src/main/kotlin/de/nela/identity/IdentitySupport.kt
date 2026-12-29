@@ -5,6 +5,7 @@ package de.nela.identity
 import de.nela.platform.mail.Mail
 import de.nela.platform.mail.MailProperties
 import de.nela.platform.runtime.RuntimeInstance
+import de.nela.platform.security.AccountRole
 import de.nela.platform.web.NelaException
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -226,7 +227,14 @@ internal class IdentityMails(
         inviter: UserRow,
         accountName: String,
         token: String,
-    ) = mail(to, "invitation", inviter.displayName, accountName, "${props.webBaseUrl}/einladung?token=$token")
+        role: AccountRole,
+    ) = mail(
+        to,
+        if (role == AccountRole.TAX_ADVISOR) "invitationadvisor" else "invitation",
+        inviter.displayName,
+        accountName,
+        "${props.webBaseUrl}/einladung?token=$token",
+    )
 
     private fun mail(
         to: String,

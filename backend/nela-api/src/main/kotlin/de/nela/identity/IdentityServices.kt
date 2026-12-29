@@ -701,7 +701,7 @@ internal class AccountService(
         // Sending again replaces the older invitation: only the newest link works (security review, Dec 2026).
         invitations.withdrawOpenTo(principal.accountId, email)
         invitations.insert(id, principal.accountId, email, Tokens.sha256(token), principal.userId, props.invitationValidity, role)
-        outbox.send(mails.invitation(email.trim(), inviter, account(principal).name, token))
+        outbox.send(mails.invitation(email.trim(), inviter, account(principal).name, token, role))
         events.publishEvent(HelperInvited(principal.accountId, principal.userId, id))
         return id
     }
