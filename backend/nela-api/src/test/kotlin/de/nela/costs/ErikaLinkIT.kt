@@ -106,6 +106,10 @@ class ErikaLinkIT : ApiIntegrationTest() {
         private val rogueCaKeys = keys()
         private val rogueKeys = keys()
         val rogueClient = rogueKeys to cert("CN=erika-api", rogueKeys, "CN=Rogue CA", rogueCaKeys, ca = false)
+        private val otherServiceKeys = keys()
+
+        /** Another of ERIKA's services with a certificate from the same CA (not the API). */
+        val otherService = otherServiceKeys to cert("CN=erika-billing", otherServiceKeys, "CN=ERIKA Link CA", erikaCaKeys, ca = false)
         private val nelaKeys = keys()
         val nelaServer = cert("CN=nela-api", nelaKeys, "CN=nela-api", nelaKeys, ca = false, localhost = true)
 
@@ -121,6 +125,7 @@ class ErikaLinkIT : ApiIntegrationTest() {
             registry.add("nela.internal.certificate") { certFile.toString() }
             registry.add("nela.internal.private-key") { keyFile.toString() }
             registry.add("nela.internal.client-ca") { caFile.toString() }
+            registry.add("nela.internal.client-name") { "erika-api" }
         }
 
         /** ERIKA's HTTP client: its client certificate (or none), trusting NELA's server certificate. */
@@ -383,6 +388,8 @@ class ErikaLinkIT : ApiIntegrationTest() {
         val token3 = link(client, house.property)
         assertFailsWith<java.io.IOException> { push(token3, http = erikaHttp(rogueClient)) }
         assertFailsWith<java.io.IOException> { push(token3, http = erikaHttp(null)) }
+        // A certificate from ERIKA's CA, but for another of its services: refused by name.
+        assertEquals(403, push(token3, http = erikaHttp(otherService)).statusCode())
         assertEquals(201, push(token3).statusCode())
 
         // The internal endpoints don't exist on the public port, and the public API doesn't exist on the internal one.

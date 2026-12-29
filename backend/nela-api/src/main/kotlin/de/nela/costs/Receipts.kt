@@ -163,8 +163,11 @@ class ProcessReceiptJob(
     ) {
         val receipt = repository.find(payload.receiptId) ?: return
         if (receipt.state != ReceiptState.RECEIVED) return
-        val bytes = storage.get(receipt.uploadKey)
-        if (bytes == null) return reject(receipt, "FILE_MISSING")
+        // Size first, from the object's metadata: a store that doesn't enforce the signed Content-Length
+        // must not make the worker read gigabytes into memory.
+        val stored = storage.size(receipt.uploadKey) ?: return reject(receipt, "FILE_MISSING")
+        if (stored != receipt.size || stored > ReceiptsService.MAX_BYTES) return reject(receipt, "SIZE_MISMATCH")
+        val bytes = storage.get(receipt.uploadKey) ?: return reject(receipt, "FILE_MISSING")
         if (bytes.size.toLong() != receipt.size) return reject(receipt, "SIZE_MISMATCH")
         // Scan first: nothing looks inside a file before ClamAV has seen it.
         val scan = scanner.scan(bytes)

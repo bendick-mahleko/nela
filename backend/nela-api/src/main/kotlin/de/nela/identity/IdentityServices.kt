@@ -526,6 +526,8 @@ internal class PasswordService(
             val user = checkNotNull(users.findById(userId))
             policy.check(newPassword, user.email)
             users.updatePassword(user.id, hasher.hash(newPassword))
+            // Older reset links (an earlier request, or one seen in a log) stop working.
+            users.useOpenTokens(user.id, PASSWORD_RESET)
             users.resetFailures(user.id)
             sessions.endAll(user.id)
             outbox.send(mails.passwordChanged(user))
@@ -550,9 +552,31 @@ internal class PasswordService(
 @org.springframework.stereotype.Component
 internal class SessionStore(
     private val jdbc: JdbcClient,
+    private val repository: org.springframework.beans.factory.ObjectProvider<
+        org.springframework.session.FindByIndexNameSessionRepository<*>,
+    >,
 ) {
     fun endAll(userId: UUID) {
         jdbc.sql("DELETE FROM spring_session WHERE principal_name = :user").param("user", userId.toString()).update()
+    }
+
+    /**
+     * Ends the user's sessions in [accountId] only. A helper removed from one account stays signed in to
+     * the accounts they own or help in elsewhere.
+     */
+    fun endIn(
+        userId: UUID,
+        accountId: UUID,
+    ) {
+        val sessions = repository.getIfAvailable() ?: return endAll(userId)
+        sessions.findByPrincipalName(userId.toString()).forEach { (id, session) ->
+            val context =
+                session.getAttribute<org.springframework.security.core.context.SecurityContext>(
+                    org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                )
+            val principal = context?.authentication?.principal as? NelaPrincipal
+            if (principal == null || principal.accountId == accountId) sessions.deleteById(id)
+        }
     }
 }
 
@@ -701,7 +725,7 @@ internal class AccountService(
         accounts.removeMember(principal.accountId, userId)
         // An older invitation to the same address must not let them back in.
         invitations.withdrawOpenTo(principal.accountId, member.email)
-        sessions.endAll(userId)
+        sessions.endIn(userId, principal.accountId)
         events.publishEvent(MemberRemoved(principal.accountId, principal.userId, userId))
     }
 }

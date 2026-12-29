@@ -27,15 +27,19 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
    (bucket key, SMTP). Copy the file to `/opt/nela/.env` (mode 0600) and keep an encrypted copy outside the
    repository; step 3 uses its two database passwords.
    Since Stage 7, `NELA_MAIL_WEBHOOK_SECRET` (`openssl rand -hex 32`) enables delivery reports: the mail provider
-   posts to `/api/v1/webhooks/mail` with `X-Nela-Signature: sha256=<HMAC of the body>` (ADR 0010). Leave it empty
+   posts to `/api/v1/webhooks/mail` with `X-Nela-Signature: t=<unix time>,sha256=<HMAC of "time.body">` (ADR 0010;
+   more than 5 minutes off is refused). Leave it empty
    until the provider is set up; statements are then shown as "sent", not "delivered".
    Since Stage 8: payments are off until `NELA_BILLING_ENABLED=true` and the Stripe settings in
    `docs/ops/billing.md` are set. The bucket needs a lifecycle rule expiring **non-current versions** after 30
-   days, so that deleting a closed account (AC-03) removes its files completely.
+   days; deleting a closed account (AC-03) also removes the older versions of its files right away.
    Since Stage 9 (ERIKA link, ADR 0012): put NELA's server certificate and key for the internal port
    (`nela-api.crt`, `nela-api.key`, with `nela-api` as subject alternative name) and the **public** CA certificate
    that signs ERIKA's client certificate (`erika-client-ca.crt`) into `/opt/nela/internal-tls` (mode 0750, key
-   0640). NELA never holds ERIKA's private key or any ERIKA secret. Then set `NELA_INTERNAL_PORT=8443`,
+   0640). ERIKA's client certificate must carry the name `erika-api` (DNS subject alternative name or common
+   name; `NELA_INTERNAL_CLIENT_NAME` to change it), so other services signed by the same CA can't call NELA.
+   NELA never holds ERIKA's private key or any ERIKA secret. ERIKA's ClamAV must run with `AlertExceedsMax yes` and
+   `StreamMaxLength 21M` (or more), so files over the scan limits are refused instead of passing as clean. Then set `NELA_INTERNAL_PORT=8443`,
    `NELA_ERIKA_ENABLED=true` and ERIKA's return address; the steps for ERIKA are in
    `docs/integration/erika-link.md`.
 6. **GitHub.** In NELA's repository set `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS` and `STAGING_SSH_TARGET`

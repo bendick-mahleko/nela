@@ -59,6 +59,7 @@ class DeliveryService(
     private val jobs: JobQueue,
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
+    @param:Value("\${nela.statements.mails-per-day:100}") private val mailsPerDay: Int,
 ) {
     fun deliver(
         versionId: UUID,
@@ -87,6 +88,15 @@ class DeliveryService(
                         "DOCUMENTS_NOT_READY",
                         HttpStatus.CONFLICT,
                         "The PDF is still being prepared; try again in a moment.",
+                    )
+                }
+                // Mails go out from NELA's domain with free text in them: a daily cap per account keeps an
+                // abused account from becoming a spam or phishing relay.
+                if (repository.emailsQueuedOn(today) >= mailsPerDay) {
+                    throw NelaException(
+                        "MAIL_LIMIT_REACHED",
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "Today's limit of emails for this account is reached. Please send the rest tomorrow or by post.",
                     )
                 }
                 repository.insertDelivery(principal.accountId, tenant.id, channel, DeliveryStatus.QUEUED, today, null, principal.userId)
@@ -201,6 +211,7 @@ class MailWebhookService(
     private val tenant: TenantContext,
     transactionManager: PlatformTransactionManager,
     @param:Value("\${nela.mail.webhook-secret:}") private val secret: String,
+    private val clock: java.time.Clock,
 ) {
     private val tx = TransactionTemplate(transactionManager)
 
@@ -241,13 +252,33 @@ class MailWebhookService(
         }
     }
 
+    /**
+     * `t=<unix time>,sha256=<hex HMAC-SHA256 of "t." + body>`, as Stripe signs: the time is signed with the
+     * body, so a captured request can't be replayed after [TOLERANCE].
+     */
     private fun valid(
         body: ByteArray,
         signature: String?,
     ): Boolean {
-        val given = signature?.removePrefix("sha256=")?.trim()?.lowercase() ?: return false
+        val parts =
+            signature
+                ?.split(',')
+                ?.mapNotNull { it.split('=', limit = 2).takeIf { p -> p.size == 2 } }
+                ?.associate { it[0].trim() to it[1].trim() } ?: return false
+        val time = parts["t"]?.toLongOrNull() ?: return false
+        if (java.time.Duration
+                .between(java.time.Instant.ofEpochSecond(time), clock.instant())
+                .abs() > TOLERANCE
+        ) {
+            return false
+        }
+        val given = parts["sha256"]?.lowercase() ?: return false
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(secret.toByteArray(), "HmacSHA256")) }
-        val expected = HexFormat.of().formatHex(mac.doFinal(body))
+        val expected = HexFormat.of().formatHex(mac.doFinal("$time.".toByteArray() + body))
         return MessageDigest.isEqual(expected.toByteArray(), given.toByteArray())
+    }
+
+    private companion object {
+        val TOLERANCE: java.time.Duration = java.time.Duration.ofMinutes(5)
     }
 }

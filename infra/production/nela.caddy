@@ -21,6 +21,10 @@ __NELA_DOMAIN__, www.__NELA_DOMAIN__ {
 	}
 
 	handle /api/* {
+		# The largest legitimate body is a CSV import (200 000 characters); files go to the bucket directly.
+		request_body {
+			max_size 2MB
+		}
 		reverse_proxy nela-api:8080 {
 			header_up X-Request-Id {http.request.uuid}
 		}
@@ -30,8 +34,15 @@ __NELA_DOMAIN__, www.__NELA_DOMAIN__ {
 		reverse_proxy nela-web:3000
 	}
 
+	# One-time tokens (reset, verification, invitation links) and cookies never reach the access log.
 	log {
 		output stdout
-		format json
+		format filter {
+			wrap json
+			request>uri regexp "(token=|/invitations/)[^&/]+" "${1}REDACTED"
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+			request>headers>Stripe-Signature delete
+		}
 	}
 }

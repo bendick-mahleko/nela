@@ -19,6 +19,7 @@ GENERATED = {
     "NELA_DB_OWNER_PASSWORD": lambda: secrets.token_urlsafe(32),
     "NELA_DB_APP_PASSWORD": lambda: secrets.token_urlsafe(32),
     "NELA_TOTP_ENCRYPTION_KEY": lambda: base64.b64encode(secrets.token_bytes(32)).decode(),
+    "NELA_METRICS_TOKEN": lambda: secrets.token_urlsafe(32),
 }
 # Optional or switched off by default; empty is a valid value for these.
 MAY_STAY_EMPTY = {

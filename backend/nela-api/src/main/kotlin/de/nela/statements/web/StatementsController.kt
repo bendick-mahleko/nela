@@ -160,8 +160,10 @@ internal class StatementsController(
                     .build()
                     .toString(),
             ).body(
-                org.springframework.core.io
-                    .ByteArrayResource(pack.bytes),
+                // Streams the temporary file and deletes it once sent.
+                object : org.springframework.core.io.InputStreamResource(pack.open()) {
+                    override fun contentLength() = pack.size
+                },
             )
     }
 

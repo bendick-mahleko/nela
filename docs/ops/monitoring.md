@@ -39,6 +39,11 @@ The oldest job waits more than 15 minutes: worker down, stuck lease, or database
 ## NelaStripeEventsPending
 Stripe events stored but not applied after 10 minutes: worker down or a failing `billing.stripe-event` job.
 
+## NelaJobRetentionNotRun
+Succeeded jobs older than 7 days or failed ones older than 30 days are still in `job`: the worker's daily purge
+(03:15, `JobRetention`) didn't run. Check the worker log for "Purged … finished jobs"; job payloads hold names and
+email addresses, so they must not pile up.
+
 ## NelaReproducibilityDifference
 A frozen statement no longer recalculates to its stored result (N5). **Freeze deploys.** The run's
 `failed_versions` (`SELECT * FROM reproducibility_run ORDER BY started_at DESC LIMIT 1`) name the versions; recalculate

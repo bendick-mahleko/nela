@@ -152,6 +152,29 @@ class RolesIT : ApiIntegrationTest() {
     }
 
     @Test
+    fun `removing a member ends only their sessions in that account`() {
+        val host = accounts.owner("host2")
+        val guest = accounts.owner("guest2")
+        host.client.create("/api/v1/account/invitations", mapOf("email" to guest.email))
+        val token = Mailbox.token(guest.email, "lädt Sie")
+        val inHost = client()
+        assertEquals(200, inHost.post("/api/v1/auth/login", mapOf("email" to guest.email, "password" to guest.password)).status)
+        assertEquals(200, inHost.post("/api/v1/invitations/$token/accept").status)
+        // guest.client is still in the guest's own account; inHost is now in the host's account.
+        val guestId =
+            host.client
+                .get("/api/v1/account/members")
+                .tree
+                .first { it.path("role").asString() == "HELPER" }
+                .path("userId")
+                .asString()
+
+        assertEquals(204, host.client.delete("/api/v1/account/members/$guestId").status)
+        assertEquals(401, inHost.get("/api/v1/properties").status, "signed out of the host's account")
+        assertEquals(200, guest.client.get("/api/v1/properties").status, "still signed in to their own account")
+    }
+
+    @Test
     fun `invitations can be withdrawn, and a newer one or a removal ends the older links`() {
         val owner = accounts.owner("withdraw")
         val email = accounts.email("helfer")

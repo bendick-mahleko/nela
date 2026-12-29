@@ -96,6 +96,10 @@ logging:
 
 nela:
   version: ${NELA_VERSION:dev}
+  # Prometheus sends this as a bearer token for /actuator/prometheus; empty = metrics refused. The management
+  # port is reachable from every container on ERIKA's shared network, so the metrics need a credential.
+  management:
+    metrics-token: ${NELA_METRICS_TOKEN:}
   storage:
     endpoint: ${NELA_S3_ENDPOINT:}
     region: ${NELA_S3_REGION:eu-central-1}
@@ -146,6 +150,8 @@ nela:
     certificate: ${NELA_INTERNAL_TLS_CERT:}
     private-key: ${NELA_INTERNAL_TLS_KEY:}
     client-ca: ${NELA_INTERNAL_CLIENT_CA:}
+    # The name in ERIKA's client certificate (DNS SAN or CN); empty = any certificate from the client CA.
+    client-name: ${NELA_INTERNAL_CLIENT_NAME:}
   # Annual licence with Stripe (Stage 8, ADR 0011). Off until the payments go live; then everything is unlocked.
   billing:
     enabled: ${NELA_BILLING_ENABLED:false}

@@ -122,6 +122,27 @@ class WalkingSkeletonIT {
     }
 
     @Test
+    fun `metrics on the management port need Prometheus's bearer token`() {
+        val port = api.environment.getRequiredProperty("local.management.port")
+
+        fun metrics(vararg headers: String) =
+            http.send(
+                HttpRequest
+                    .newBuilder(URI.create("http://localhost:$port/actuator/prometheus"))
+                    .apply { if (headers.isNotEmpty()) headers(*headers) }
+                    .GET()
+                    .build(),
+                HttpResponse.BodyHandlers.ofString(),
+            )
+        // Refused (the management port answers 403) – any container on the shared network could read them otherwise.
+        assertTrue(metrics().statusCode() in setOf(401, 403), "without a token")
+        assertTrue(metrics("Authorization", "Bearer wrong").statusCode() in setOf(401, 403), "with a wrong token")
+        val ok = metrics("Authorization", "Bearer ${TestInfrastructure.METRICS_TOKEN}")
+        assertEquals(200, ok.statusCode())
+        assertTrue(ok.body().contains("jvm_memory_used_bytes"))
+    }
+
+    @Test
     fun `responses carry a request id`() {
         val response = get("/api/v1/health", "X-Request-Id" to "walking-skeleton-1")
         assertEquals("walking-skeleton-1", response.headers().firstValue("X-Request-Id").orElse(null))

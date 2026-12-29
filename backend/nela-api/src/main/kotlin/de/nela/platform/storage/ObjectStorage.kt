@@ -18,6 +18,7 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
+import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
@@ -26,6 +27,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
 import java.net.URI
+import java.nio.file.Path
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -127,6 +129,13 @@ interface ObjectStorage {
         contentType: String,
     )
 
+    /** Stores a file from disk without reading it into memory (large archives). */
+    fun putFile(
+        key: String,
+        file: Path,
+        contentType: String,
+    )
+
     /** Reads an object, or null if it doesn't exist. */
     fun get(key: String): ByteArray?
 
@@ -136,7 +145,11 @@ interface ObjectStorage {
     /** Deletes an object; no error if it doesn't exist. */
     fun delete(key: String)
 
-    /** Deletes every object whose key starts with [prefix] (account deletion, AC-03); returns how many. */
+    /**
+     * Deletes every object whose key starts with [prefix] (account deletion, AC-03), including the older
+     * versions a versioned bucket keeps for 30 days, so nothing of a deleted account stays recoverable.
+     * Returns how many keys were removed.
+     */
     fun deletePrefix(prefix: String): Int
 
     /** A link the browser can PUT exactly [size] bytes of [contentType] to, valid for [validFor]. */
@@ -182,6 +195,22 @@ class S3ObjectStorage(
         )
     }
 
+    override fun putFile(
+        key: String,
+        file: Path,
+        contentType: String,
+    ) {
+        s3.putObject(
+            PutObjectRequest
+                .builder()
+                .bucket(props.bucket)
+                .key(key)
+                .contentType(contentType)
+                .build(),
+            RequestBody.fromFile(file),
+        )
+    }
+
     override fun get(key: String): ByteArray? =
         try {
             s3
@@ -224,7 +253,9 @@ class S3ObjectStorage(
 
     override fun deletePrefix(prefix: String): Int {
         require(prefix.endsWith("/") && prefix.count { it == '/' } >= 2) { "Refusing to delete a broad prefix" }
-        var count = 0
+        val keys = HashSet<String>()
+        purgeVersions(prefix, keys)
+        // Whatever the version listing didn't cover (an unversioned store without that call).
         s3
             .listObjectsV2Paginator(
                 ListObjectsV2Request
@@ -235,9 +266,50 @@ class S3ObjectStorage(
             ).contents()
             .forEach {
                 delete(it.key())
-                count++
+                keys += it.key()
             }
-        return count
+        return keys.size
+    }
+
+    /** Deletes every version and delete marker under [prefix] for good; a store without versioning is skipped. */
+    private fun purgeVersions(
+        prefix: String,
+        keys: MutableSet<String>,
+    ) {
+        val pages =
+            try {
+                s3
+                    .listObjectVersionsPaginator(
+                        ListObjectVersionsRequest
+                            .builder()
+                            .bucket(props.bucket)
+                            .prefix(prefix)
+                            .build(),
+                    ).toList()
+            } catch (e: S3Exception) {
+                if (e.statusCode() in UNSUPPORTED) return else throw e
+            }
+        val versions =
+            pages.flatMap { page ->
+                page.versions().map { it.key() to it.versionId() } +
+                    page.deleteMarkers().map { it.key() to it.versionId() }
+            }
+        versions.forEach { (key, version) ->
+            s3.deleteObject(
+                DeleteObjectRequest
+                    .builder()
+                    .bucket(props.bucket)
+                    .key(key)
+                    .apply { if (version != null) versionId(version) }
+                    .build(),
+            )
+            keys += key
+        }
+    }
+
+    private companion object {
+        /** Answers of a store that doesn't implement version listing. */
+        val UNSUPPORTED = setOf(400, 404, 405, 501)
     }
 
     override fun presignUpload(

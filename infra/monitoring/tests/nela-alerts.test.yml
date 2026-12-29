@@ -148,3 +148,20 @@ tests:
             exp_annotations:
               summary: "No successful NELA backup pg_dump for 1d 3h 0m 0s"
               runbook: docs/ops/monitoring.md#nelabackupmissing
+
+  - name: finished jobs past retention make a ticket after a missed daily purge
+    interval: 1m
+    input_series:
+      - series: "nela_jobs_past_retention"
+        values: "0x60 3x1800"
+    alert_rule_test:
+      - eval_time: 20h
+        alertname: NelaJobRetentionNotRun
+        exp_alerts: []
+      - eval_time: 30h
+        alertname: NelaJobRetentionNotRun
+        exp_alerts:
+          - exp_labels: { severity: ticket, app: nela }
+            exp_annotations:
+              summary: "3 finished jobs are past their retention and weren't purged"
+              runbook: docs/ops/monitoring.md#nelajobretentionnotrun

@@ -257,6 +257,45 @@ class AuthIT : ApiIntegrationTest() {
     }
 
     @Test
+    fun `the CSRF token counts only in the header, not as a form field`() {
+        val owner = accounts.owner("csrf")
+        val raw = checkNotNull(owner.client.cookie("XSRF-TOKEN")).toByteArray()
+        // The masked form Spring accepts for a parameter, as a page that set the cookie itself could compute.
+        val masked =
+            java.util.Base64
+                .getUrlEncoder()
+                .encodeToString(ByteArray(raw.size) + raw)
+        val form = "_csrf=" + java.net.URLEncoder.encode(masked, Charsets.UTF_8)
+        val logout = owner.client.sendText("POST", "/api/v1/auth/logout", form, "application/x-www-form-urlencoded", csrf = false)
+        assertEquals("CSRF_TOKEN_INVALID", logout.code, logout.toString())
+        assertEquals(200, owner.client.get("/api/v1/properties").status, "still signed in")
+        assertEquals(204, owner.client.post("/api/v1/auth/logout").status, "the header still works")
+    }
+
+    @Test
+    fun `a successful reset ends the other reset links`() {
+        val owner = accounts.owner("reset2")
+        assertEquals(202, client().post("/api/v1/auth/password-reset", mapOf("email" to owner.email)).status)
+        val older = Mailbox.token(owner.email, "Neues Passwort")
+        assertEquals(202, client().post("/api/v1/auth/password-reset", mapOf("email" to owner.email)).status)
+        var newer = older
+        val deadline = System.currentTimeMillis() + 20_000
+        while (newer == older && System.currentTimeMillis() < deadline) {
+            Thread.sleep(200)
+            newer = Mailbox.token(owner.email, "Neues Passwort")
+        }
+        check(newer != older) { "second reset mail" }
+
+        val confirm = mapOf("token" to newer, "newPassword" to "ganz-neue-lange-passphrase")
+        assertEquals(204, client().post("/api/v1/auth/password-reset/confirm", confirm).status)
+        assertEquals(
+            "INVALID_TOKEN",
+            client().post("/api/v1/auth/password-reset/confirm", confirm + ("token" to older)).code,
+            "the older link no longer works",
+        )
+    }
+
+    @Test
     fun `sign-in and changes are written to the hash-chained audit log`() {
         val owner = accounts.owner("audit")
         val accountId =

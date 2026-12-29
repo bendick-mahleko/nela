@@ -32,6 +32,12 @@ data class InternalPortProperties(
     val privateKey: String = "",
     /** The CA that signs ERIKA's client certificate (PEM): a public certificate, no secret. */
     val clientCa: String = "",
+    /**
+     * The name ERIKA's client certificate must carry (DNS subject alternative name or common name), e.g.
+     * `erika-api`. If the CA also signs ERIKA's other services, only this one may call NELA. Empty = any
+     * certificate from [clientCa] (security review, Dec 2026).
+     */
+    val clientName: String = "",
 )
 
 @Component
@@ -104,11 +110,34 @@ class InternalPortGuard(
             response.status = HttpServletResponse.SC_NOT_FOUND
             return
         }
+        if (internalPort && props.clientName.isNotBlank() && props.clientName !in clientNames(request)) {
+            response.status = HttpServletResponse.SC_FORBIDDEN
+            return
+        }
         filterChain.doFilter(request, response)
+    }
+
+    /** DNS subject alternative names and common name of the client certificate the TLS handshake verified. */
+    private fun clientNames(request: HttpServletRequest): Set<String> {
+        val chain = request.getAttribute("jakarta.servlet.request.X509Certificate") as? Array<*>
+        val certificate = chain?.firstOrNull() as? java.security.cert.X509Certificate ?: return emptySet()
+        val dns =
+            certificate.subjectAlternativeNames
+                .orEmpty()
+                .filter { it[0] == DNS_NAME }
+                .map { it[1].toString() }
+        val cn =
+            javax.naming.ldap
+                .LdapName(certificate.subjectX500Principal.name)
+                .rdns
+                .filter { it.type.equals("CN", ignoreCase = true) }
+                .map { it.value.toString() }
+        return (dns + cn).toSet()
     }
 
     companion object {
         const val INTERNAL_PREFIX = "/api/v1/internal/"
+        private const val DNS_NAME = 2
 
         /**
          * The path the request is routed by: decoded and normalised by Tomcat, without anything a proxy

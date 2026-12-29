@@ -44,7 +44,8 @@ ERIKA renders its report PDFs with PDFBox in the worker and checks PDF/A with ve
   hand delivery are recorded as `HANDED_OVER` with the day (between finalising and today). The mail body has no
   amounts. The first delivery marks the period `SENT`.
 - **Mail webhook** `POST /api/v1/webhooks/mail`: no session, no CSRF; authenticated by HMAC-SHA256 of the raw body
-  with `NELA_MAIL_WEBHOOK_SECRET` (off when empty). The account is found by Message-ID through the SECURITY DEFINER
+  with `NELA_MAIL_WEBHOOK_SECRET` (off when empty); since the security review (Dec 2026) the signed text is
+  `<unix time>.<body>`, header `t=…,sha256=…`, and a time more than 5 minutes off is refused (no replay). The account is found by Message-ID through the SECURITY DEFINER
   function `delivery_account_by_message`, so RLS on `delivery_event` is enabled but not forced (listed in
   `TenancyDatabaseIT`). The payload `{messageId, event, occurredAt}` is NELA's; the EU provider's format is mapped
   onto it when the provider is chosen (Stage 10).

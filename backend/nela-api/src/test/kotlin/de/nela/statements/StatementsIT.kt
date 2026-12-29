@@ -491,7 +491,12 @@ class StatementsIT : ApiIntegrationTest() {
 
         // The provider reports delivery; a wrong signature is refused.
         val event = """{"messageId":"$messageId","event":"DELIVERED","occurredAt":"${today}T10:00:00+01:00"}"""
-        assertEquals(401, webhook(event, "sha256=" + "0".repeat(64)).statusCode())
+        assertEquals(401, webhook(event, "t=${java.time.Instant.now().epochSecond},sha256=" + "0".repeat(64)).statusCode())
+        val stale =
+            java.time.Instant
+                .now()
+                .epochSecond - 600
+        assertEquals(401, webhook(event, sign(event, stale)).statusCode(), "a captured report can't be replayed later")
         assertEquals(204, webhook(event, sign(event)).statusCode())
         assertEquals(204, webhook(event, sign(event)).statusCode(), "a repeated report changes nothing")
         val delivered =
@@ -514,6 +519,14 @@ class StatementsIT : ApiIntegrationTest() {
                     .list()
             }
         assertEquals(listOf("QUEUED", "SENT", "DELIVERED"), events)
+
+        // A daily cap on emails per account (3 in the tests): two more go out, the next is refused.
+        val again = mapOf("tenantStatementId" to anna.path("id").asString(), "channel" to "EMAIL")
+        assertEquals(201, owner.create("/api/v1/statements/$versionId/deliveries", again).status)
+        assertEquals(201, owner.create("/api/v1/statements/$versionId/deliveries", again).status)
+        val capped = owner.create("/api/v1/statements/$versionId/deliveries", again)
+        assertEquals(429, capped.status, capped.toString())
+        assertEquals("MAIL_LIMIT_REACHED", capped.code)
     }
 
     @Test
@@ -612,13 +625,19 @@ class StatementsIT : ApiIntegrationTest() {
         error("condition not reached")
     }
 
-    private fun sign(body: String): String {
+    private fun sign(
+        body: String,
+        time: Long =
+            java.time.Instant
+                .now()
+                .epochSecond,
+    ): String {
         val mac =
             Mac
                 .getInstance(
                     "HmacSHA256",
                 ).apply { init(SecretKeySpec(TestInfrastructure.MAIL_WEBHOOK_SECRET.toByteArray(), "HmacSHA256")) }
-        return "sha256=" + HexFormat.of().formatHex(mac.doFinal(body.toByteArray()))
+        return "t=$time,sha256=" + HexFormat.of().formatHex(mac.doFinal("$time.$body".toByteArray()))
     }
 
     private fun webhook(

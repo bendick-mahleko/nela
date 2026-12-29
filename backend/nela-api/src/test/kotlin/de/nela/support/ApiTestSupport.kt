@@ -82,6 +82,7 @@ class TestClient(
         text: String,
         contentType: String,
         vararg headers: Pair<String, String>,
+        csrf: Boolean = true,
     ): Response {
         if (method != "GET" && cookie("XSRF-TOKEN") == null) get("/api/v1/auth/session")
         val builder =
@@ -89,7 +90,7 @@ class TestClient(
                 .newBuilder(URI.create("$baseUrl$path"))
                 .header("X-Forwarded-For", ip)
                 .header("Content-Type", contentType)
-        cookie("XSRF-TOKEN")?.let { builder.header("X-XSRF-TOKEN", it) }
+        if (csrf) cookie("XSRF-TOKEN")?.let { builder.header("X-XSRF-TOKEN", it) }
         headers.forEach { (k, v) -> builder.header(k, v) }
         val response =
             http.send(

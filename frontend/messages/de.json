@@ -788,6 +788,7 @@
       "DELIVERY_DATE_INVALID": "Das Datum muss zwischen dem Abschluss der Abrechnung und heute liegen.",
       "DELIVERY_DATE_REQUIRED": "Bitte geben Sie das Datum an.",
       "STATEMENT_SUPERSEDED": "Es gibt eine neuere Fassung. Bitte versenden Sie diese.",
+      "MAIL_LIMIT_REACHED": "Für heute ist die Höchstzahl an E-Mails erreicht. Bitte senden Sie die übrigen morgen oder tragen Sie eine Zustellung per Post ein.",
       "FORBIDDEN": "Nur der Kontoinhaber kann Abrechnungen versenden.",
       "generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
     },

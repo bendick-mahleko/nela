@@ -12,7 +12,7 @@ server (private network only); the `nela` bucket with its own keys; the Caddy ro
    new passwords. Its last query must print `f | f` (ERIKA's role can't open `nela`, NELA's can't open `erika`).
    The cluster is already in ERIKA's pgBackRest backup (WAL + nightly full).
 3. **Bucket.** `nela` at the object storage in Falkenstein, versioning on, own access key; CORS `PUT` from
-   `https://nela-app.de`; lifecycle rules: `upload/` after 1 day, non-current versions after 30 days. A second
+   `https://nela-app.de`; lifecycle rules: `upload/` after 1 day (old versions too), other non-current versions after 30 days. A second
    bucket `nela-replica` in Helsinki for the nightly copy.
 4. **Secrets.** `/opt/nela/.env` from `infra/production/.env.example`; internal TLS files in
    `/opt/nela/internal-tls` (only when the ERIKA link goes live, ADR 0012); `/opt/nela/backup/backup.env` from
@@ -20,7 +20,8 @@ server (private network only); the `nela` bucket with its own keys; the Caddy ro
 5. **Changes in ERIKA's production files** (made by ERIKA's operator, not from this repository):
    - Caddy: import `/etc/caddy/sites/*.caddy` and mount NELA's sites directory (as on staging);
    - Prometheus: the lines in `infra/monitoring/prometheus-nela.yml` (scrape `nela-api`, load `nela-alerts.yml`,
-     probe `https://nela-app.de/api/v1/health`);
+     probe `https://nela-app.de/api/v1/health`); `NELA_METRICS_TOKEN` from `/opt/nela/.env` goes into
+     `/etc/prometheus/secrets/nela-metrics-token` (mode 0400), since the metrics need it as a bearer token;
    - Uptime Kuma (status page): monitors "NELA Web" (`https://nela-app.de`) and "NELA API"
      (`https://nela-app.de/api/v1/health`, keyword `"UP"`).
 6. **Timers.** Copy `infra/backup/*.sh` to `/opt/nela/backup/` and the units in `infra/backup/systemd/` to

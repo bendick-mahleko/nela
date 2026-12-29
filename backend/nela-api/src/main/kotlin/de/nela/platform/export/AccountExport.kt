@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
-import java.io.ByteArrayOutputStream
+import java.io.BufferedOutputStream
+import java.nio.file.Files
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.sql.ResultSet
 import java.time.Clock
@@ -189,19 +191,24 @@ class BuildExportJob(
         val accountId = context.accountId ?: return
         val export = repository.find(payload.exportId) ?: return
         if (export.state != ExportState.PENDING) return
-        val bytes =
-            ByteArrayOutputStream()
-                .also { out ->
-                    ZipOutputStream(out).use { zip ->
-                        val archive = ExportArchive(zip, json, jdbc)
-                        archive.file("LIESMICH.txt", README.toByteArray())
-                        contributors.sortedBy { it.folder }.forEach { it.contribute(archive) }
-                    }
-                }.toByteArray()
-        val sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
-        val key = ObjectKeys.accountFile(accountId, sha)
-        if (storage.size(key) == null) storage.put(key, bytes, "application/zip")
-        repository.markReady(export.id, key, bytes.size.toLong())
+        // Written to a temporary file, not memory: an account with hundreds of receipts makes a large ZIP.
+        val file = Files.createTempFile("nela-export-", ".zip")
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            DigestOutputStream(BufferedOutputStream(Files.newOutputStream(file)), digest).use { out ->
+                ZipOutputStream(out).use { zip ->
+                    val archive = ExportArchive(zip, json, jdbc)
+                    archive.file("LIESMICH.txt", README.toByteArray())
+                    contributors.sortedBy { it.folder }.forEach { it.contribute(archive) }
+                }
+            }
+            val sha = HexFormat.of().formatHex(digest.digest())
+            val key = ObjectKeys.accountFile(accountId, sha)
+            if (storage.size(key) == null) storage.putFile(key, file, "application/zip")
+            repository.markReady(export.id, key, Files.size(file))
+        } finally {
+            Files.deleteIfExists(file)
+        }
     }
 
     companion object {

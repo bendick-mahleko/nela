@@ -4,7 +4,8 @@
       "ID": "expire-unscanned-uploads",
       "Status": "Enabled",
       "Filter": { "Prefix": "upload/" },
-      "Expiration": { "Days": 1 }
+      "Expiration": { "Days": 1 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
     },
     {
       "ID": "expire-noncurrent-versions",

@@ -1293,7 +1293,9 @@ paths:
         - name: X-Nela-Signature
           in: header
           required: true
-          description: '"sha256=" and the hex HMAC-SHA256 of the body with NELA_MAIL_WEBHOOK_SECRET.'
+          description: >-
+            "t=<unix time>,sha256=<hex>": the HMAC-SHA256 with NELA_MAIL_WEBHOOK_SECRET of the time, a dot and the
+            raw body. Refused when the time is more than 5 minutes off.
           schema:
             type: string
       requestBody:

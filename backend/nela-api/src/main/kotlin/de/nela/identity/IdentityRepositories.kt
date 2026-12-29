@@ -77,6 +77,18 @@ internal class UserRepository(
             .update()
     }
 
+    /** Marks every open token of [purpose] for the user used (a successful reset ends the other reset links). */
+    fun useOpenTokens(
+        userId: UUID,
+        purpose: String,
+    ) {
+        jdbc
+            .sql("UPDATE user_token SET used_at = now() WHERE user_id = :user AND purpose = :purpose AND used_at IS NULL")
+            .param("user", userId)
+            .param("purpose", purpose)
+            .update()
+    }
+
     /** Marks a valid, unused token as used and returns its user; null if invalid, expired or used. */
     fun consumeToken(
         hash: ByteArray,

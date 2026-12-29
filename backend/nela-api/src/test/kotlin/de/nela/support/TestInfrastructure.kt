@@ -113,6 +113,9 @@ object TestInfrastructure {
             // Every test client has its own IP (X-Forwarded-For), but the whole suite signs in a lot.
             "nela.identity.login-rate-limit" to "1000",
             "nela.mail.webhook-secret" to MAIL_WEBHOOK_SECRET,
+            "nela.management.metrics-token" to METRICS_TOKEN,
+            // Low enough for StatementsIT to reach the daily email cap.
+            "nela.statements.mails-per-day" to "3",
             // The breach check calls a public API; PasswordPolicyTest covers it with a local stand-in.
             "nela.passwords.breach-check" to "false",
         )
@@ -159,5 +162,6 @@ object TestInfrastructure {
     private const val SMTP_PORT = 1025
     private const val MAILPIT_API_PORT = 8025
     const val MAIL_WEBHOOK_SECRET = "test-webhook-secret"
+    const val METRICS_TOKEN = "test-metrics-token"
     private const val CLAMAV_PORT = 3310
 }

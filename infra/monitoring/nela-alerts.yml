@@ -119,6 +119,15 @@ groups:
           summary: "{{ $value | humanize }} Stripe events have not been applied for over 10 minutes"
           runbook: docs/ops/monitoring.md#nelastripeeventspending
 
+      # Finished jobs are purged daily at 03:15 (their payloads hold names and addresses).
+      - alert: NelaJobRetentionNotRun
+        expr: nela_jobs_past_retention > 0
+        for: 26h
+        labels: { severity: ticket, app: nela }
+        annotations:
+          summary: "{{ $value | humanize }} finished jobs are past their retention and weren't purged"
+          runbook: docs/ops/monitoring.md#nelajobretentionnotrun
+
   - name: nela-season
     rules:
       # N5: a frozen statement no longer recalculates to the same result. Stop deploys, find the cause.

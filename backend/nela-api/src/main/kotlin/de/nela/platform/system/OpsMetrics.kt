@@ -80,6 +80,7 @@ class OpsMetrics(
                 "statements_delivered_365d",
                 "statements_disputed_365d",
                 "support_requests_30d",
+                "jobs_past_retention",
             )
         private val LABELLED = setOf("jobs_failed_24h", "jobs_retrying")
     }

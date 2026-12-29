@@ -764,6 +764,7 @@ const DELIVERY_ERRORS = [
   "DELIVERY_DATE_INVALID",
   "DELIVERY_DATE_REQUIRED",
   "STATEMENT_SUPERSEDED",
+  "MAIL_LIMIT_REACHED",
   "FORBIDDEN",
 ];
 function knownDeliveryError(code: string) {

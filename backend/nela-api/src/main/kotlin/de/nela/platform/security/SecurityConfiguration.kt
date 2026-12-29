@@ -20,6 +20,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.csrf.CsrfException
+import org.springframework.security.web.csrf.CsrfFilter
 import tools.jackson.databind.json.JsonMapper
 
 /**
@@ -49,6 +50,7 @@ class SecurityConfiguration {
         contextRepository: SecurityContextRepository,
         json: JsonMapper,
         @Value("\${nela.identity.secure-cookies:true}") secureCookies: Boolean,
+        @Value("\${nela.management.metrics-token:}") metricsToken: String,
     ): SecurityFilterChain {
         val anyRole = AuthorityAuthorizationManager.hasAnyRole<RequestAuthorizationContext>("OWNER", "HELPER")
         val owner = AuthorityAuthorizationManager.hasRole<RequestAuthorizationContext>("OWNER")
@@ -63,7 +65,8 @@ class SecurityConfiguration {
                         setCookieCustomizer { cookie -> cookie.sameSite("Strict").secure(secureCookies) }
                     },
                 )
-            }.securityContext { it.securityContextRepository(contextRepository) }
+            }.addFilterBefore(CsrfHeaderOnlyFilter(), CsrfFilter::class.java)
+            .securityContext { it.securityContextRepository(contextRepository) }
             .sessionManagement { it.sessionFixation { fixation -> fixation.changeSessionId() } }
             .formLogin { it.disable() }
             .httpBasic { it.disable() }
@@ -83,8 +86,11 @@ class SecurityConfiguration {
                     // ERIKA's calls: mutual TLS on the internal port plus the link token (ADR 0012).
                     .requestMatchers("/api/v1/internal/**")
                     .permitAll()
-                    // Actuator runs on the separate management port, which the reverse proxy doesn't route.
-                    .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/health", "/actuator/info", "/actuator/prometheus")
+                    // Actuator runs on the separate management port, which the reverse proxy doesn't route. Health
+                    // stays open (deploy checks); the metrics need Prometheus's bearer token.
+                    .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/health", "/actuator/info")
+                    .permitAll()
+                    .requestMatchers(MetricsToken(metricsToken))
                     .permitAll()
                     .requestMatchers(HttpMethod.PATCH, "/api/v1/account")
                     .access(owner)
@@ -177,5 +183,51 @@ class SecurityConfiguration {
             response.outputStream,
             mapOf("type" to "about:blank", "title" to status.reasonPhrase, "status" to status.value(), "detail" to detail, "code" to code),
         )
+    }
+}
+
+/**
+ * The CSRF token counts only in the `X-XSRF-TOKEN` header, never as a `_csrf` form field (NELA addition,
+ * security review 2026-12). A page on a sibling subdomain (staging) can set an `XSRF-TOKEN` cookie for the
+ * whole site and send a plain form with that token; a custom header, however, needs a CORS preflight,
+ * which the API never grants.
+ */
+internal class CsrfHeaderOnlyFilter : org.springframework.web.filter.OncePerRequestFilter() {
+    override fun doFilterInternal(
+        request: jakarta.servlet.http.HttpServletRequest,
+        response: HttpServletResponse,
+        chain: jakarta.servlet.FilterChain,
+    ) {
+        chain.doFilter(
+            object : jakarta.servlet.http.HttpServletRequestWrapper(request) {
+                override fun getParameter(name: String): String? = if (name == PARAMETER) null else super.getParameter(name)
+
+                override fun getParameterValues(name: String): Array<String>? =
+                    if (name == PARAMETER) null else super.getParameterValues(name)
+
+                override fun getParameterMap(): Map<String, Array<String>> = super.getParameterMap().filterKeys { it != PARAMETER }
+
+                override fun getParameterNames(): java.util.Enumeration<String> =
+                    java.util.Collections.enumeration(super.getParameterMap().keys.filter { it != PARAMETER })
+            },
+            response,
+        )
+    }
+
+    private companion object {
+        const val PARAMETER = "_csrf"
+    }
+}
+
+/** `GET /actuator/prometheus` with `Authorization: Bearer <nela.management.metrics-token>` (NELA addition). */
+internal class MetricsToken(
+    token: String,
+) : org.springframework.security.web.util.matcher.RequestMatcher {
+    private val expected = token.trim().takeIf { it.isNotEmpty() }?.let { "Bearer $it".toByteArray() }
+
+    override fun matches(request: jakarta.servlet.http.HttpServletRequest): Boolean {
+        if (expected == null || request.method != "GET" || request.requestURI != "/actuator/prometheus") return false
+        val given = request.getHeader("Authorization")?.toByteArray() ?: return false
+        return java.security.MessageDigest.isEqual(expected, given)
     }
 }

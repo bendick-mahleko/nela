@@ -417,6 +417,49 @@ class LifecycleIT : ApiIntegrationTest() {
     }
 
     @Test
+    fun `deleting an account keeps a helper who belongs to another account, with their 2FA and links`() {
+        val host = accounts.owner("closehost")
+        val guest = accounts.owner("closeguest")
+        host.client.create("/api/v1/account/invitations", mapOf("email" to guest.email))
+        val token = Mailbox.token(guest.email, "lädt Sie")
+        val inHost = client()
+        inHost.post("/api/v1/auth/login", mapOf("email" to guest.email, "password" to guest.password)).ok()
+        inHost.post("/api/v1/invitations/$token/accept").ok()
+        assertEquals(202, client().post("/api/v1/auth/password-reset", mapOf("email" to guest.email)).status)
+        val reset = Mailbox.token(guest.email, "Neues Passwort")
+
+        val account = accountId(host.client)
+        val name =
+            host.client
+                .get("/api/v1/account")
+                .tree
+                .path("name")
+                .asString()
+        host.client.post("/api/v1/account/closure", mapOf("confirmation" to name)).ok()
+        asOwner {
+            it.prepareStatement("UPDATE account SET deletion_due_at = now() - interval '1 minute' WHERE id = '$account'").executeUpdate()
+        }
+        assertTrue(deletion.run() >= 1)
+        waitFor {
+            asOwner { c ->
+                c.prepareStatement("SELECT count(*) FROM account WHERE id = '$account'").executeQuery().use {
+                    it.next()
+                    it.getInt(1)
+                }
+            } == 0
+        }
+
+        // The guest still has their own account, and their open reset link (user_token) was not deleted.
+        assertEquals(200, guest.client.get("/api/v1/properties").status)
+        assertEquals(
+            204,
+            client()
+                .post("/api/v1/auth/password-reset/confirm", mapOf("token" to reset, "newPassword" to "ganz-neue-lange-passphrase"))
+                .status,
+        )
+    }
+
+    @Test
     fun `outside the beta the beta tools don't exist`() {
         val client = accounts.owner("no-beta").client
         val house = Houses.create(client)

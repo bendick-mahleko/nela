@@ -429,6 +429,14 @@ class StatementRepository(
             .list()
             .associateBy { it.tenantStatementId }
 
+    /** Emails the account queued on [day] (the daily sending cap). */
+    fun emailsQueuedOn(day: java.time.LocalDate): Int =
+        jdbc
+            .sql("SELECT count(*) FROM delivery_event WHERE channel = 'EMAIL' AND status = 'QUEUED' AND occurred_on = :day")
+            .param("day", day)
+            .query(Int::class.java)
+            .single()
+
     fun deliveriesOf(tenantStatementId: UUID): List<DeliveryRow> =
         jdbc
             .sql("SELECT * FROM delivery_event WHERE tenant_statement_id = :t ORDER BY created_at, id")

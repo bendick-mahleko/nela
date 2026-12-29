@@ -55,7 +55,33 @@ No path from one account to another account's data was found. Fixed, each with a
 | R10 | 2FA could be set up with a session alone; password guesses on the 2FA pages unlimited | Set-up needs the password; 5 wrong passwords per user in 15 min; mail on every change | `AuthIT` |
 | R11 | An unconfirmed sign-up blocked the address for good | A second sign-up points to the password reset, which confirms the address and replaces the password | `AuthIT` |
 
-Lower findings are kept for later: archives built in memory, upload size read before checking, token links in Caddy's
-access log, staging on the same site as production (CSRF), mail-webhook signature without timestamp, management port
-on the shared network, composite foreign keys, stricter policy checks in `TenancyDatabaseIT`, outbox jobs without
-account id or retention.
+The lower findings, fixed on 29 Dec 2026:
+
+| # | Finding | Fix | Test |
+| --- | --- | --- | --- |
+| L1 | Account export and receipt pack built in memory | Both written to a temporary file and streamed; receipt packs one at a time per account, 30 per hour | `LifecycleIT`, `StatementsIT` (regression) |
+| L2 | The worker read an upload before checking its size | Size from the object's metadata first; above the declared size or 20 MB it is rejected unread | `CostsAndReceiptsIT` (regression) |
+| L3 | Deleted files stayed recoverable as old versions for 30 days; unscanned uploads for about 31 | Account deletion removes every version and delete marker; old versions under `upload/` expire after 1 day | `LifecycleIT` |
+| L4 | One-time tokens in Caddy's access log; older reset links valid after a reset | Caddy redacts `token=` and invitation tokens and drops cookies from the log; a successful reset ends the other reset links | `AuthIT`; log filter checked in Caddy 2.11 |
+| L5 | Staging on the same site: a staging page could set the CSRF cookie and send a form | The CSRF token counts only in the `X-XSRF-TOKEN` header, never as a `_csrf` form field (a custom header needs a CORS preflight) | `AuthIT` |
+| L6 | Mail webhook signature without a time | Signed text `<unix time>.<body>`, header `t=…,sha256=…`, 5 minutes tolerance | `StatementsIT` |
+| L7 | Statement mails usable as a spam or phishing relay | At most 100 emails per account and day (`MAIL_LIMIT_REACHED`) | `StatementsIT` |
+| L8 | Metrics on the management port open to every container on the shared network | `/actuator/prometheus` needs `Authorization: Bearer NELA_METRICS_TOKEN`; health stays open for deploy checks | `WalkingSkeletonIT` |
+| L9 | Single-column foreign keys: a child row could point to another account's parent | `UNIQUE (account_id, id)` on parents and composite foreign keys for all 26 references (V14) | `TenancyDatabaseIT` |
+| L10 | `TenancyDatabaseIT` only looked for `current_account_id()` in the policy text | Exact `USING` and `WITH CHECK` per table (two listed exceptions), one policy per table, the `SECURITY DEFINER` functions pinned, no views | `TenancyDatabaseIT` |
+| L11 | `delete_account`'s membership check could never see other memberships | The check runs under the user's scope (V14) | `LifecycleIT` (regression guard) |
+| L12 | Removing a member signed them out of every account | Only their sessions in that account end | `RolesIT` |
+| L13 | Finished jobs (names, addresses) kept for ever | Purged daily: succeeded after 7 days, failed after 30; figure `jobs_past_retention`, alert `NelaJobRetentionNotRun` | `JobRetentionIT`, promtool |
+| L14 | Any client certificate from ERIKA's CA accepted on the internal port | The certificate must name `erika-api` (`NELA_INTERNAL_CLIENT_NAME`) | `ErikaLinkIT` |
+| L15 | No limit on request bodies | Caddy: 2 MB for `/api/*` (files go to the bucket directly) | Caddy validate |
+
+Left as they are, with the reason:
+- HELPER may `GET /billing`: the dispatch step shows helpers whether finalising is licensed; read only.
+- Outbox mails still carry no account id: `delete_account` removes an account's jobs, which would drop the closure
+  mails; the retention above limits how long their payloads stay.
+- A separate domain for staging and ERIKA binding `state` to the browser session are decisions outside this
+  repository; the header-only CSRF check closes the path the review described.
+- ERIKA's ClamAV must run with `AlertExceedsMax yes` and `StreamMaxLength` of at least 21 MB, otherwise files over the
+  scan limits pass as clean: check on the server during set-up (docs/ops/staging.md).
+- Not security, but broken: a signed-in tax advisor can't accept a second invitation, and there is no way to switch
+  between accounts.
