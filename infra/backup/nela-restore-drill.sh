@@ -36,8 +36,20 @@ source "$(dirname "$0")/nela-metrics.sh"
 start=$(date +%s)
 work=$(mktemp -d)
 container="nela-restore-drill-$$"
-cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; rm -rf "$work"; }
-trap cleanup EXIT
+# Metrics are written on every exit, also when fetching or decrypting the dump stops the script early;
+# otherwise the alert would still see last month's success.
+finish() {
+  local code=$?
+  docker rm -f "$container" >/dev/null 2>&1 || true
+  rm -rf "$work"
+  write_nela_metrics "$TEXTFILE_DIR" restore "$code" "$start" nela_restore_drill 2>/dev/null || true
+  if [[ $code -ne 0 ]]; then
+    echo "RESTORE DRILL FAILED (exit $code)" >&2
+  else
+    echo "RESTORE DRILL PASSED in $(($(date +%s) - start)) s"
+  fi
+}
+trap finish EXIT
 
 case "$MODE" in
   local)
@@ -71,6 +83,7 @@ exact_counts() {
 docker run -d --name "$container" -e POSTGRES_PASSWORD=drill -e POSTGRES_DB=nela "$IMAGE" >/dev/null || fail "drill container did not start"
 # The image runs a temporary server for initialisation first; wait for the real one.
 for _ in $(seq 1 90); do
+  [[ $status -eq 0 ]] || break
   docker logs "$container" 2>&1 | grep -q "PostgreSQL init process complete" &&
     docker exec "$container" pg_isready -U postgres -d nela >/dev/null 2>&1 && break
   sleep 1
@@ -108,9 +121,4 @@ if [[ $status -eq 0 ]]; then
   fi
 fi
 
-write_nela_metrics "$TEXTFILE_DIR" restore "$status" "$start" nela_restore_drill 2>/dev/null || true
-if [[ $status -ne 0 ]]; then
-  echo "RESTORE DRILL FAILED (exit $status)" >&2
-  exit "$status"
-fi
-echo "RESTORE DRILL PASSED in $(($(date +%s) - start)) s"
+exit "$status"

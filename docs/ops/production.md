@@ -61,5 +61,7 @@ alert `NelaRestoreDrillFailed`.
 `nela` from there.
 
 **Rehearsal on 1 Dec 2026** with the local stack (`nela-restore-drill.sh --local`): 35 tables, identical row counts,
-schema version 8, RLS on every account table – passed in 6 s. The drill on the production backup follows after
+schema version 8, RLS on every account table – passed in 6 s. **Again on 29 Dec 2026**: 43 tables, identical row
+counts, schema version 14, RLS on every account table – passed in 49 s; a missing source or a container that doesn't
+start fails with exit 1 and `nela_restore_drill_last_status 0`. The drill on the production backup follows after
 the first production deploy.
