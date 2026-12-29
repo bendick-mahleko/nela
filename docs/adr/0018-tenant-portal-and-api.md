@@ -1,7 +1,8 @@
 # ADR 0018 – Tenant portal and tenant API (OD-07)
 
-Status: **proposed (draft), 29 Dec 2026**. Nothing is built. Needs the owner's decision on the options below and the
-GDPR/AVV review named in the build plan (Stage 14) before any code.
+Status: **proposed, 29 Dec 2026**. Nothing is built. The owner chose option B (access links) and deferred the tenant
+API (option 4b) on 29 Dec 2026. Waits for the GDPR/AVV review named in the build plan (Stage 14): the questions
+below went into `docs/legal/mieterportal-pruefung.md`.
 
 ## Context
 
