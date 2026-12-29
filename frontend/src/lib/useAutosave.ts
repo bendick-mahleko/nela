@@ -54,7 +54,19 @@ export function useAutosave<T>(value: T, valid: boolean, save: (value: T) => Pro
 
   useEffect(() => {
     latest.current = value;
-    if (!valid || JSON.stringify(value) === savedJson.current) return;
+    const unchanged = JSON.stringify(value) === savedJson.current;
+    if (!valid || unchanged) {
+      // Nothing to send: an invalid value waits for the form's own message, a value back at the saved one is saved.
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      if (!inFlight.current) {
+        setState((current) => (current.kind === "saving" ? { kind: unchanged ? "saved" : "idle" } : current));
+      }
+      return;
+    }
+    // From the first change on, not after the delay: until then "Gespeichert" would be shown for an edit that
+    // hasn't been sent yet, and someone closing the page would believe it was saved.
+    setState((current) => (current.kind === "saving" ? current : { kind: "saving" }));
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void run(), delay);
   }, [value, valid, delay, run]);
