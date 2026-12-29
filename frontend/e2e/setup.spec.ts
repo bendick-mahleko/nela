@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, PASSWORD, signedIn, simulateClient, tokenFromMail, uniqueEmail } from "./support";
+import {
+  expectAccessible,
+  expectSaved,
+  PASSWORD,
+  signedIn,
+  simulateClient,
+  tokenFromMail,
+  uniqueEmail,
+} from "./support";
 
 /**
  * Build plan Stage 4 exit gate in the browser: a landlord signs up, confirms the address, sets up a
@@ -37,7 +45,7 @@ test.describe("Stage 4: accounts, property and tenancy setup (full stack)", () =
     await page.getByLabel("Ort", { exact: true }).fill("Leipzig");
     await page.getByLabel("Gesamtwohnfläche (m²)").fill("210");
     await page.getByLabel("Energieträger").selectOption("ERDGAS");
-    await expect(page.locator('[data-save-state="saved"]').first()).toBeVisible();
+    await expectSaved(page.getByRole("region", { name: "Ihr Haus" }));
 
     const units = [
       ["Erdgeschoss", "72", "2"],
@@ -50,7 +58,7 @@ test.describe("Stage 4: accounts, property and tenancy setup (full stack)", () =
       await unit.getByLabel("Bezeichnung").fill(name!);
       await unit.getByLabel("Wohnfläche (m²)").fill(area!);
       await unit.getByLabel("Personen").fill(persons!);
-      await expect(unit.locator('[data-save-state="saved"]')).toBeVisible();
+      await expectSaved(unit);
     }
     await expect(page.getByTestId("area-check")).toHaveAttribute("data-status", "OK");
     await expectAccessible(page);
@@ -62,7 +70,7 @@ test.describe("Stage 4: accounts, property and tenancy setup (full stack)", () =
 
     // NF-03: after a reload everything is still there.
     await page.reload();
-    await expect(page.getByLabel("Straße und Hausnummer")).toHaveValue("Lindenstraße 5");
+    await expect(page.getByLabel("Straße und Hausnummer")).toHaveValue("Lindenstraße 5", { timeout: 15_000 });
     await expect(page.getByRole("group", { name: "Wohnung 3" }).getByLabel("Bezeichnung")).toHaveValue("Dachgeschoss");
 
     await page.getByRole("link", { name: "Weiter" }).click();
@@ -77,13 +85,13 @@ test.describe("Stage 4: accounts, property and tenancy setup (full stack)", () =
     await first.getByLabel("Betriebskosten (€)").fill("150,00");
     await first.getByLabel("Heizkosten (€)").fill("90");
     await first.getByRole("checkbox", { name: "Gartenpflege" }).uncheck();
-    await expect(first.locator('[data-save-state="saved"]')).toBeVisible();
+    await expectSaved(first);
 
     await middle.getByRole("button", { name: "Mietverhältnis hinzufügen" }).click();
     const second = middle.getByRole("group", { name: "Mietverhältnis 2" });
     await second.getByLabel("Mieter", { exact: true }).fill("Clara Neu, Tom Neu");
     await second.getByLabel("Mietbeginn").fill("2027-06-01");
-    await expect(second.locator('[data-save-state="saved"]')).toBeVisible();
+    await expectSaved(second);
     await expect(middle.getByTestId("vacancies")).toContainText("Leerstand: 01.05.2027 bis 31.05.2027");
     await expectAccessible(page);
 
@@ -92,13 +100,13 @@ test.describe("Stage 4: accounts, property and tenancy setup (full stack)", () =
     const third = middle.getByRole("group", { name: "Mietverhältnis 3" });
     await third.getByLabel("Mieter", { exact: true }).fill("Dora Doppelt");
     await third.getByLabel("Mietbeginn").fill("2027-04-01");
-    await expect(third.locator('[data-save-state="error"]')).toContainText("überschneidet");
+    await expect(third.locator('[data-save-state="error"]')).toContainText("überschneidet", { timeout: 15_000 });
 
     await page.reload();
     const reloaded = page.getByRole("region", { name: "1. Obergeschoss" });
     await expect(
       reloaded.getByRole("group", { name: "Mietverhältnis 1" }).getByLabel("Mieter", { exact: true }),
-    ).toHaveValue("Bernd Alt");
+    ).toHaveValue("Bernd Alt", { timeout: 15_000 });
     await expect(
       reloaded.getByRole("group", { name: "Mietverhältnis 1" }).getByRole("checkbox", { name: "Gartenpflege" }),
     ).not.toBeChecked();

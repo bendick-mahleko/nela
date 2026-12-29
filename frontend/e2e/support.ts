@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page, type Locator } from "@playwright/test";
 
 /** Mailpit catches NELA's mails in the local stack (infra/local/compose.yml). */
 const mailpit = process.env.E2E_MAILPIT_URL ?? "http://localhost:8035";
@@ -65,6 +65,17 @@ export async function signedIn(page: Page, prefix: string): Promise<string> {
   await page.getByLabel("E-Mail-Adresse").fill(email);
   await page.getByLabel("Passwort").fill(PASSWORD);
   await page.getByRole("button", { name: "Anmelden" }).click();
-  await expect(page).toHaveURL(/\/abrechnung\/objekt$/);
+  // Generous: the first sign-ins after a restart, or on a busy machine, take longer than the 5 s default.
+  await expect(page).toHaveURL(/\/abrechnung\/objekt$/, { timeout: 15_000 });
   return email;
+}
+
+/**
+ * Waits until autosave (useAutosave, NF-03) has stored the latest edit in [scope]. Saving starts 600 ms after the
+ * last change and the status still shows the previous "saved" until then, so first wait past that delay; then give
+ * the save itself time on a slow machine.
+ */
+export async function expectSaved(scope: Locator) {
+  await scope.page().waitForTimeout(700);
+  await expect(scope.locator('[data-save-state="saved"]').first()).toBeVisible({ timeout: 15_000 });
 }
