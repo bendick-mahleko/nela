@@ -2,7 +2,7 @@
 
 Stand: 01.12.2026 · Status: **Entwurf zur Prüfung durch einen Fachanwalt für Mietrecht** (Freigabe vor der Saison 2029, spätestens Oktober 2028)
 
-Das Regelwerk 2028 gilt für Abrechnungszeiträume, die 2028 enden. Es übernimmt alle Regeln des Regelwerks 2027 (siehe `regelwerk-pruefung-2027.md`) unverändert und ergänzt drei Dinge. Wir bitten Sie, diese drei Ergänzungen zu prüfen, die offenen Fragen in Abschnitt 4 zu beantworten und die Referenzfälle rc35 bis rc45 stichprobenartig nachzurechnen (`reference-cases.xlsx`, Blätter rc35–rc45).
+Das Regelwerk 2028 gilt für Abrechnungszeiträume, die 2028 enden. Es übernimmt alle Regeln des Regelwerks 2027 (siehe `regelwerk-pruefung-2027.md`) unverändert und ergänzt drei Dinge. Wir bitten Sie, diese drei Ergänzungen zu prüfen, die offenen Fragen in Abschnitt 4 zu beantworten und die Referenzfälle rc35 bis rc45 stichprobenartig nachzurechnen (`reference-cases.xlsx`, Fälle rc35–rc45; jede Ergebniszeile ist eine Zeile der Tabelle).
 
 **Wichtig:** Die Parameter der hälftigen CO2-Teilung (BR-08) sind **vorläufig**. Sie beruhen auf unserem Verständnis der Änderung vom 23.07.2026 und werden nach Ihrer Antwort auf `frage-co2-5050.md` angepasst. Eine Änderung führt zu einer neuen Regelwerksversion (2028.2.0); bis dahin erstellte Abrechnungen behalten ihre Regeln.
 

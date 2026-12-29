@@ -1,6 +1,6 @@
 # Anfrage: Aufteilung der CO2-Kosten nach der Änderung des CO2KostAufG vom 23.07.2026
 
-Entwurf zum Versand an den Fachanwalt für Mietrecht · Stand 30.11.2026 · Antwort erbeten bis Mai 2027
+Stand 29.12.2026 · Antwort erbeten bis 31. Mai 2027
 
 Sehr geehrte Damen und Herren,
 

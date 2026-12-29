@@ -81,4 +81,4 @@ Die Erklärtexte zu den Kostenarten (für Vermieter beim Erfassen) und alle Hinw
 
 Jeder Fall wird zweimal unabhängig gerechnet: von NELA und von einem getrennt geschriebenen Prüfprogramm mit exakten Brüchen. Beide Ergebnisse stimmen auf den Cent überein. Die Tabelle `reference-cases.xlsx` enthält jede Ergebniszeile mit der Formel `=RUNDEN(Betrag × Zähler / Nenner; 2)` und den Vergleich mit dem erwarteten Wert.
 
-**Bitte geben Sie uns zurück:** Ihre Antworten zu Abschnitt 3, Anmerkungen zu Abschnitt 1 und 2 und die schriftliche Freigabe der Regelwerke 2026 und 2027, der Abrechnungsvorlage und des Anschreibens (die Vorlagen folgen im August 2027).
+**Bitte geben Sie uns zurück:** Ihre Antworten zu Abschnitt 3, Anmerkungen zu Abschnitt 1 und 2 und die schriftliche Freigabe der Regelwerke 2026 und 2027, der Abrechnungsvorlage und des Anschreibens (siehe `vorlagen-pruefung-2027.md`).
