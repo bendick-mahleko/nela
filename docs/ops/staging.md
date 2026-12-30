@@ -27,9 +27,14 @@ Do these once, in this order. Steps 1 and 2 change ERIKA's staging set-up, so ma
    (bucket key, SMTP). Copy the file to `/opt/nela/.env` (mode 0600) and keep an encrypted copy outside the
    repository; step 3 uses its two database passwords.
    **Mail (Brevo).** NELA sends through Brevo's SMTP relay (Sendinblue SAS, Paris; chosen Dec 2026). In Brevo:
-   accept the data-processing agreement (part of Brevo's terms), add `nela-app.de` as a sending domain and enter the
-   SPF, DKIM and DMARC records it shows at the registrar (DMARC `v=DMARC1; p=none; rua=mailto:<address>` first),
-   then create an SMTP key `nela-staging` under "SMTP & API". `NELA_SMTP_HOST=smtp-relay.brevo.com`, port 587
+   accept the data-processing agreement (part of Brevo's terms, appendix 3), add `nela-app.de` as a sending domain and
+   enter the records it shows at the registrar: the Brevo code (TXT), DKIM (two CNAMEs `brevo1._domainkey`,
+   `brevo2._domainkey`) and DMARC (`v=DMARC1; p=none; rua=mailto:<address>` first; keep an existing DMARC record).
+   Brevo no longer asks for an SPF record. Add and verify the sender `no-reply@nela-app.de`. A new account can't send
+   over SMTP yet and shows no SMTP login: open a support ticket (help icon → Support and Tickets) asking to activate
+   transactional sending, with the use (sign-up, password reset, invitations, statements to tenants) and the
+   expected volume; the review takes a business day or two. Then create an SMTP key `nela-staging` under
+   "SMTP & API" → SMTP (shown only once). `NELA_SMTP_HOST=smtp-relay.brevo.com`, port 587
    (STARTTLS; 2525 if 587 is blocked), `NELA_SMTP_USER` = the SMTP login shown there, `NELA_SMTP_PASSWORD` = the key.
    Production gets its own key (`nela-production`), so either can be revoked alone.
    Since Stage 7, `NELA_MAIL_WEBHOOK_SECRET` (`openssl rand -hex 32`) enables delivery reports: the mail provider
