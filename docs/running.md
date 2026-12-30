@@ -233,6 +233,7 @@ Pop-Location
 | Symptom | Fix |
 | --- | --- |
 | `docker compose … --build` fails with "failed to execute bake" or "context canceled" | A Gradle build was writing into the build context at the same time. Wait for it to finish and run the command again. |
+| `docker compose … --build` fails with "frontend grpc server closed unexpectedly" (`failed to solve`) | Docker Compose's Bake build mode crashed. Build the classic way: Git Bash `COMPOSE_BAKE=false docker compose -f infra/local/compose.yml --profile app up -d --build --wait`; PowerShell `$env:COMPOSE_BAKE = "false"; docker compose -f infra/local/compose.yml --profile app up -d --build --wait`. The images are the same. If it still fails, restart Docker Desktop. |
 | Health shows the worker DOWN | The worker is still starting or crashed: `docker compose -f infra/local/compose.yml logs nela-worker` (same in both shells) |
 | `Port 8080 was already in use` (or 8180) when starting the API with `bootRun` | Another app holds the port (often ERIKA's API on 8080, or NELA's own `nela-api` container on 8180). Stop NELA's app containers and set `NELA_HTTP_PORT=8180`, `NELA_MANAGEMENT_PORT=8181` as in A3 step 2. Find the holder: `docker ps` or, in PowerShell, `Get-NetTCPConnection -LocalPort 8080 -State Listen` |
 | `curl -s …` asks for "Uri" in PowerShell | `curl` is PowerShell's alias for `Invoke-WebRequest`: press Ctrl+C, then use `curl.exe -s …` or `Invoke-RestMethod …` |
